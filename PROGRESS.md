@@ -2,9 +2,7 @@
 
 ## Needs you
 
-- **Public source.** Explicit approval is needed to publish the Heirloan scaffold and its committed history to the public GitHub repository dadadave80/heirloan. Automatic approval review blocked public disclosure. Local commits are the default until approved. This gates hosted CI and branch protection.
-
-- **Hedera deployment.** Designate the funded testnet ECDSA keystore alias and public admin address for Heirloan, or configure a project-specific signer locally. No project signer is configured. S1 stays at simulation until the intended account can sign. Keep passwords and keys local.
+- **Hedera deployment.** The owner named a local keystore and will confirm the signer separately. The S1 broadcast is pending signer and public admin address confirmation.
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -22,6 +20,8 @@ Finish and verify all of sections 2.2 and 2.4. Build the core in demo-path order
 Keep tests and invariants ahead of features. Investigate difficult cases and refactor incorrect designs. Keep main green and deployed after every slice. SPEC.md and the stretch list bound product scope. The prize criteria, integrity rules, owner stop list and blocker reporting remain in force.
 
 ## Verified
+
+- Published the [Heirloan repository](https://github.com/dadadave80/heirloan) with the original scaffold history. [Hosted CI passed](https://github.com/dadadave80/heirloan/actions/runs/47434066439). Main requires a pull request and the up-to-date GitHub Actions check `Foundry project`, including for admins. Force pushes and deletion are blocked.
 
 - The [production scaffold](https://heirloan.vercel.app) returned HTTP 200 without credentials and served the Heirloan heading.
 - S1 passed an unsigned simulation on a chain 296 fork at block 43936722. Foundry estimated 9,958,619 gas. Broadcast and source verification remain open.
