@@ -82,3 +82,11 @@ The Blocky402 testnet facilitator advertises x402 v2 exact payments on hedera:te
 **Passed on Hedera testnet.** The buyer received 0.010000 test USDC, made an unpaid GET that returned 402, then resubmitted with its signed x402 proof and received HTTP 200. Mirror Node independently confirms the buyer debit and seller credit of 10,000 base units. The native transaction fee was 0.02371387 test HBAR. Both accounts are in-house, so the transfer contributes no outside revenue. [Buyer funding](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x8ba4157140b44fe4e19672372943eecd1e78f3b34f239b2fb09f41baee9bdf00) · [Settled payment](https://hashscan.io/testnet/transaction/1796427238.510220488)
 
 **Decision.** Use the facilitator’s advertised cryptoTransfer flow and native USDC for paid endpoints. Recheck the supported scheme and fee payer at runtime.
+
+## S5 · Nested ENSv2 names on Sepolia
+
+At Sepolia block 12272490, heirloan.eth was available. The one-year quote was 8.000021 ENS MockUSDC. The designated owner is `0xDAdaDA4E8038641212262Fd94E816d4A57CDC751`. At preflight it held 3.999788393379347244 test ETH and zero MockUSDC.
+
+The runner reads the [ENS deployment catalog](https://docs.ens.domains/learn/deployments/) and uses the official [ENS CLI revision](https://github.com/ensdomains/ens-cli/tree/9aa8a8cc3d5804b0c094babce135fed3089646c2) to prepare calldata and resolve names with viem through Sepolia’s Universal Resolver. Set ENS_CLI_DIR to that checkout after installing its frozen Bun lockfile. The check and verify modes are read-only. The run mode registers the parent, creates seed.heirloan.eth and applicant.seed.heirloan.eth, and writes an agent-context record on the applicant.
+
+ENSIP-28 can describe an ECDSA-controlled Hedera EVM address using EVM chain ID 296 and account-signed consent. ENSIP-31 can identify Hedera and the native USDC ERC-20 address for payment preferences. These are representation findings; live consent and payment-preference records belong to the product integration. [ENSIP-28](https://docs.ens.domains/ensip/28/) · [ENSIP-31](https://docs.ens.domains/ensip/31/)

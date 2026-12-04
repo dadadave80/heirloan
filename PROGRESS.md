@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **S5 signing.** The owner designated a Sepolia keystore for ENS. Registration and record updates require its local signing prompt. Resume the existing run and verify live names before rerunning writes.
+
 
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
