@@ -2,10 +2,6 @@
 
 ## Needs you
 
-- **S5 signing.** The parent and both nested names are registered on Sepolia. The applicant’s agent-context record still needs a confirmed local signature and readback.
-
-
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -24,7 +20,7 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
-- S5 registration and address resolution passed for heirloan.eth, seed.heirloan.eth and applicant.seed.heirloan.eth. A separate read confirmed that all three registry owners and all three resolved addresses match the designated Sepolia owner. See [receipts](docs/spikes.md).
+- S5 passed. The applicant’s ENSIP-26 record identifies it as in-house. Registration and address resolution passed for heirloan.eth, seed.heirloan.eth and applicant.seed.heirloan.eth. A separate read confirmed that all three registry owners and all three resolved addresses match the designated Sepolia owner. See [receipts](docs/spikes.md).
 
 - S4 passed. The in-house buyer paid 0.010000 test USDC through Blocky402 and obtained HTTP 200 after HTTP 402. Mirror Node confirmed both transfer amounts. See [settlement evidence](docs/spikes.md).
 
@@ -45,4 +41,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Finish the applicant text record and verify it through the Universal Resolver.
+Use the five spike results to specify the walking skeleton and its accounting checks.
