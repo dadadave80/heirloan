@@ -26,13 +26,13 @@ contract S3ScheduleTest is Test {
     function mockBooking(address _schedule, int64 _code) private {
         vm.mockCall(
             HSS,
-            abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (block.timestamp + 60, 200_000)),
+            abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (block.timestamp + 68, 200_000)),
             abi.encode(true)
         );
         address payer = vm.computeCreateAddress(address(probe), vm.getNonce(address(probe)));
         bytes memory booking = abi.encodeCall(
             IHederaScheduleService.scheduleCall,
-            (address(probe), block.timestamp + 60, 200_000, 0, abi.encodeCall(probe.fire, (payer)))
+            (address(probe), block.timestamp + 68, 200_000, 0, abi.encodeCall(probe.fire, (payer)))
         );
         vm.mockCall(HSS, booking, abi.encode(_code, _schedule));
         vm.expectCall(HSS, booking);
@@ -60,7 +60,7 @@ contract S3ScheduleTest is Test {
         vm.stopPrank();
         (,, fired) = probe.status(payer);
         assertEq(fired, due);
-        vm.warp(due + 1);
+        vm.warp(due + 9);
         S3Payer(payer).refund();
         assertEq(payer.balance, 0);
     }
@@ -89,7 +89,7 @@ contract S3ScheduleTest is Test {
     function testUnavailableSecondRejected() public {
         vm.mockCall(
             HSS,
-            abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (block.timestamp + 60, 200_000)),
+            abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (block.timestamp + 68, 200_000)),
             abi.encode(false)
         );
         vm.expectRevert(S3Payer.NoCapacity.selector);
