@@ -37,3 +37,4 @@ The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/t
 
 - Custody facet used 376,941 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xf9961e47fbc1fbe8ef019e3a2d9ea6996d23789abc8a445cfaac625c2f54cb85)
 - Factory deployment used 1,773,233 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xb9ffb121bf5d59933fbf846cc14e09e1597aed3e70a534a1e282f162077744c2)
+- The Diamond explicitly associated with native USDC in 734,644 gas. Mirror Node reports an unfrozen association, zero balance and six token decimals. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xab05ef655284eaabad54b5bca8e81aa2667934026ddd22424ac76662add0edbc)
