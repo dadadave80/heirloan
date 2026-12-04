@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **S2 test funds.** The custody Diamond is associated. The signer account (0.0.10499114) has no Circle testnet USDC (0.0.429274). Circle confirmed submission of the 20 test USDC claim. The first live ERC-20 balance read returned zero and Mirror Node showed no pending airdrop. Recheck settlement before requesting any more funds. The custody transfer needs at least one base unit and a distinct recipient able to receive this token.
+- **S2 test funds.** The signer and custody Diamond are both associated. The signer account (0.0.10499114) has no Circle testnet USDC (0.0.429274). Circle confirmed submission of the 20 test USDC claim. After signer association, Mirror Node still reported a zero balance and no pending airdrop. If available, the faucet transfer hash or Hedera transaction ID will help trace the claim. Recheck settlement before requesting any more funds. The custody transfer needs at least one base unit and a distinct recipient able to receive this token.
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
