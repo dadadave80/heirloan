@@ -1,0 +1,9 @@
+cache/
+out/
+broadcast/
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+.env*
+!.env.example

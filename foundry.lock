@@ -1,0 +1,8 @@
+{
+  "lib/lattice": {
+    "branch": {
+      "name": "dev",
+      "rev": "47af60dca2356da6699cd1cc6873566ac50e4014"
+    }
+  }
+}

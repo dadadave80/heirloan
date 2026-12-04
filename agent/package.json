@@ -1,0 +1,12 @@
+{
+  "name": "@heirloan/agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "network": "bun src/network.ts",
+    "test": "bun test test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "viem": "2.58.10" },
+  "devDependencies": { "@types/bun": "1.4.5", "typescript": "5.9.3" }
+}

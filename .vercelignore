@@ -1,0 +1,14 @@
+lib/
+src/
+test/
+spikes/
+docs/
+broadcast/
+cache/
+out/
+node_modules/
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
+.env*
+.git/
