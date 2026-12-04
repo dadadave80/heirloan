@@ -47,3 +47,11 @@ The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/t
 - The Diamond paid one base unit to 0.0.6495762. The native token emitted the transfer from the Diamond to the recipient, and the closing Diamond balance was zero. Gas used was 47,876. [Payout receipt](https://hashscan.io/testnet/transaction/1796425773.381037634)
 
 **Decision.** Use native testnet USDC for the vault. S2 demonstrated association, approval, custody and payout through a Lattice Diamond.
+
+## S3 · Scheduled callback
+
+The Diamond creates a fresh payer for each trial. That payer makes an ordinary call to the Hedera Schedule Service at 0x16b, reserving a callback to the Diamond 60 seconds later. This isolates the trial balances and avoids booking directly from a delegated facet frame, a path that previously produced a payer-signature failure on testnet. [Hiero issue 27263](https://github.com/hiero-ledger/hiero-consensus-node/issues/27263)
+
+Run the funded case with `start(false)` and test HBAR, then the empty case with `start(true)` and zero value. The Booked event identifies the payer, schedule and due second. Read the native schedule and scheduled transaction from Mirror Node after expiry. Check `status(payer)` against the native receipt and Fired event. A booking receipt alone does not establish execution. Record the booking fee and scheduled transaction fee separately, and refund any unused reserve only after the native terminal result.
+
+The local suite checks capacity rejection, a rejected booking returning the reserve, authenticated callbacks, expiry and replay. Live execution and underfunded behavior await testnet receipts.
