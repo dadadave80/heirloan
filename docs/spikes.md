@@ -15,4 +15,25 @@ forge verify-contract "$DIAMOND" lib/lattice/src/Lattice.sol:Lattice --chain-id 
 
 An unsigned run against the Hedera testnet fork at block 43936722 passed the factory, role and selector checks. Foundry estimated 9,958,619 gas across the probe transactions. The simulation used a placeholder admin address and produced no public transaction.
 
-The live acceptance check requires the broadcast receipts, gas for each transaction, a successful role read and a verified Diamond on HashScan. Pending a designated signer. S2–S5 follow in order.
+**Passed on Hedera testnet.** Diamond [0.0.11735654](https://hashscan.io/testnet/contract/0.0.11735654) is `0x9a98B81Fbf4ce94A78f74f1A1987F0182367800E`. Sourcify reported [an exact source match](https://sourcify.dev/server/verify-ui/jobs/4c6651f6-6085-414c-b77f-6494d3f4e8a0). The DEFAULT_ADMIN_ROLE read returned true for `0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd`. The loupe resolved hasRole to `0x23CB5cd508A9604F958fCd8316279C3f3b5cCDCF`. S2 can reuse this Diamond’s loupe and factory `0xB4706aAf35D64Cc2ab9e67daAC1cad94101280a2`.
+
+All six receipt statuses and gas totals matched the Mirror Node results.
+
+| Operation | Gas used | Transaction |
+| --- | ---: | --- |
+| LatticeRegistry | 1,680,957 | [0xa1acf2d27c22ce50da2b132bac7c9478f2f70b7bae98c375b0a9d5b1a4ecaf49](https://hashscan.io/testnet/transaction/1796422359.614929104) |
+| LatticeFactory | 2,911,472 | [0x8c2396c928b3fbace033de9d27a348a6032ddb761339441a8f6816822af8d1b0](https://hashscan.io/testnet/transaction/1796422364.107210501) |
+| DiamondLoupeFacet | 505,535 | [0x3e5ccc285c70aefdeb7724e0ec992925db1df96a104034effaad3046004e0722](https://hashscan.io/testnet/transaction/1796422368.434836104) |
+| HeirloanAccess | 394,439 | [0x713aaa7e7349effcffaed31e6aad6e543acffa806c49053061f5004aba311697](https://hashscan.io/testnet/transaction/1796422372.178384671) |
+| AccessControlInit | 258,832 | [0xcfd9988d0236068dfc522412181839f8c339aa21952a2993fb951755dbd81ec8](https://hashscan.io/testnet/transaction/1796422376.259695104) |
+| Factory deployStrict | 1,797,367 | [0xb6203f38d0d3b7ce0394740f0ad17ce62b8398648cf79904b88843d140a7cd0e](https://hashscan.io/testnet/transaction/1796422380.459613104) |
+| **Total** | **7,548,602** | |
+
+## S2 · Native USDC custody
+
+The disposable S2 Diamond calls the Token Service to associate itself with Circle testnet USDC (0.0.429274). An approved transfer must reach the Diamond and a subsequent payout must reach a distinct recipient. Local tests cover both transfers, failed association and unauthorized payout. Live transfer receipts are pending.
+
+The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/testnet/contract/0.0.11735667), EVM address `0xf60BDD6a24051040528cC8A5E603492c48a0d6Ab`.
+
+- Custody facet used 376,941 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xf9961e47fbc1fbe8ef019e3a2d9ea6996d23789abc8a445cfaac625c2f54cb85)
+- Factory deployment used 1,773,233 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xb9ffb121bf5d59933fbf846cc14e09e1597aed3e70a534a1e282f162077744c2)
