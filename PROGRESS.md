@@ -2,10 +2,6 @@
 
 ## Needs you
 
-- **S5 signing.** The owner designated a Sepolia keystore for ENS. Registration and record updates require its local signing prompt. Resume the existing run and verify live names before rerunning writes.
-
-
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -23,6 +19,8 @@ Finish and verify all of sections 2.2 and 2.4. Build the core in demo-path order
 Keep tests and invariants ahead of features. Investigate difficult cases and refactor incorrect designs. Keep main green and deployed after every slice. SPEC.md and the stretch list bound product scope. The prize criteria, integrity rules, owner stop list and blocker reporting remain in force.
 
 ## Verified
+
+- S5 passed. The applicant’s ENSIP-26 record identifies it as in-house. Registration and address resolution passed for heirloan.eth, seed.heirloan.eth and applicant.seed.heirloan.eth. A separate read confirmed that all three registry owners and all three resolved addresses match the designated Sepolia owner. See [receipts](docs/spikes.md).
 
 - S4 passed. The in-house buyer paid 0.010000 test USDC through Blocky402 and obtained HTTP 200 after HTTP 402. Mirror Node confirmed both transfer amounts. See [settlement evidence](docs/spikes.md).
 
@@ -43,4 +41,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Run S5 on Sepolia with the owner-designated signer. Verify nested names, records and live resolution.
+Use the five spike results to specify the walking skeleton and its accounting checks.

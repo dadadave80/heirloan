@@ -90,3 +90,15 @@ At Sepolia block 12272490, heirloan.eth was available. The one-year quote was 8.
 The runner reads the [ENS deployment catalog](https://docs.ens.domains/learn/deployments/) and uses the official [ENS CLI revision](https://github.com/ensdomains/ens-cli/tree/9aa8a8cc3d5804b0c094babce135fed3089646c2) to prepare calldata and resolve names with viem through Sepolia’s Universal Resolver. Set ENS_CLI_DIR to that checkout after installing its frozen Bun lockfile. The check and verify modes are read-only. The run mode registers the parent, creates seed.heirloan.eth and applicant.seed.heirloan.eth, and writes an agent-context record on the applicant.
 
 ENSIP-28 can describe an ECDSA-controlled Hedera EVM address using EVM chain ID 296 and account-signed consent. ENSIP-31 can identify Hedera and the native USDC ERC-20 address for payment preferences. These are representation findings; live consent and payment-preference records belong to the product integration. [ENSIP-28](https://docs.ens.domains/ensip/28/) · [ENSIP-31](https://docs.ens.domains/ensip/31/)
+
+The registrar accepted the one-year reveal. The runner then set the parent address, installed the two subregistries, created the nested names and set their addresses. Each receipt below returned success on Sepolia.
+
+| Name | Registry transaction | Address record |
+| --- | --- | --- |
+| heirloan.eth | [Reveal](https://sepolia.etherscan.io/tx/0xb3dfb42e4cea8bf94ef49a818de8b05c149f7a799e0aa5592c796cf076cd8a59) | [Set address](https://sepolia.etherscan.io/tx/0xdf1ca612070afde6b7c24a21474e14ea257167007cd39503e970b8b159d0ebfe) |
+| seed.heirloan.eth | [Create](https://sepolia.etherscan.io/tx/0xe22068052c5e6fe9527d5946a892d852c127a28c04cf98255013e859769ae589) | [Set address](https://sepolia.etherscan.io/tx/0x4c982c0e2614aeb161d6a34afba6527f34a46a4f93cf55fedd4459c0f3bb69a3) |
+| applicant.seed.heirloan.eth | [Create](https://sepolia.etherscan.io/tx/0x95e04a544147afbaf39d7fc95e814ced5d1a064a167e02ba1bf8a169a85d4471) | [Set address](https://sepolia.etherscan.io/tx/0x5df8fe068df00f3201e4dc118762798acc3779cbe0e6128a8ec5a7df38bd39be) |
+
+**Passed on Sepolia.** All three ENSv2 registrations reported the designated owner, and viem resolved each address to that owner. The applicant text read returned exactly “Heirloan's in-house credit applicant on Hedera testnet.” [ENSIP-26 record transaction](https://sepolia.etherscan.io/tx/0xf9a72259b516f12908915b9812ad81367a9e112c404ecedf534ceccfe4900719)
+
+**Decision.** Use nested ENSv2 registries for sponsor relationships and verify records through the Universal Resolver. This spike establishes the Sepolia naming path. Product agents still need their own Hedera address records and consent.
