@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **S3 signing.** The new schedule-probe deployment passed its chain 296 fork simulation. Check the active Forge broadcast and its receipts before retrying. Local Touch ID may be required for each signing operation.
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -19,6 +21,8 @@ Finish and verify all of sections 2.2 and 2.4. Build the core in demo-path order
 Keep tests and invariants ahead of features. Investigate difficult cases and refactor incorrect designs. Keep main green and deployed after every slice. SPEC.md and the stretch list bound product scope. The prize criteria, integrity rules, owner stop list and blocker reporting remain in force.
 
 ## Verified
+
+- S3 probe built locally. Four scheduling tests passed against a mock service, ten Forge tests overall. Bun tests, both typechecks and the web production build also passed. Live callback and empty-payer receipts remain pending.
 
 - S2 passed on Hedera testnet. The signer received six test USDC, approved one base unit, and the Diamond pulled and paid out that unit. Both the remaining allowance and closing Diamond balance were zero. See [spike receipts](docs/spikes.md).
 
