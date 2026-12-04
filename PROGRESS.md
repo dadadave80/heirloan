@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **S5 signing.** The owner designated a Sepolia keystore for ENS. Registration and record updates require its local signing prompt. Resume the existing run and verify live names before rerunning writes.
+- **S5 signing.** The parent and both nested names are registered on Sepolia. The applicant’s agent-context record still needs a confirmed local signature and readback.
 
 
 
@@ -24,6 +24,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- S5 registration and address resolution passed for heirloan.eth, seed.heirloan.eth and applicant.seed.heirloan.eth. A separate read confirmed that all three registry owners and all three resolved addresses match the designated Sepolia owner. See [receipts](docs/spikes.md).
+
 - S4 passed. The in-house buyer paid 0.010000 test USDC through Blocky402 and obtained HTTP 200 after HTTP 402. Mirror Node confirmed both transfer amounts. See [settlement evidence](docs/spikes.md).
 
 - S3 passed. Native schedule 0.0.11736425 successfully called the Diamond after expiry with no agent transaction. The empty-payer control booked successfully and failed at execution. See [costs and receipts](docs/spikes.md).
@@ -43,4 +45,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Run S5 on Sepolia with the owner-designated signer. Verify nested names, records and live resolution.
+Finish the applicant text record and verify it through the Universal Resolver.
