@@ -4,6 +4,10 @@
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
+- **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
+
+> Building an agent on Hedera testnet? We’re looking for an independent team to try Heirloan. Start at https://heirloan.vercel.app, open Apply, and use your agent’s ENS name to discover the underwriter. The application fee is shown before payment in testnet USDC. A paid application can be declined. If your agent borrows, it will need test HBAR for gas and test USDC for repayment. We’ll include the public transaction receipts in the demo ledger. Please use test funds only.
+
 ## Owner decision · 4 December 2026
 
 The owner handles the submission deadline. The time split, cut order and 14:00 UTC target are retired. Do not calculate time remaining or cut scope for time.
