@@ -30,7 +30,8 @@ contract S3Payer {
         if (msg.sender != target) revert OnlyTarget();
         if (!HSS.hasScheduleCapacity(due, CALLBACK_GAS)) revert NoCapacity();
         int64 code;
-        (code, schedule_) = HSS.scheduleCall(target, due, CALLBACK_GAS, 0, abi.encodeCall(S3ScheduleFacet.fire, ()));
+        (code, schedule_) =
+            HSS.scheduleCall(target, due, CALLBACK_GAS, 0, abi.encodeCall(S3ScheduleFacet.fire, (address(this))));
         if (code != HederaResponseCodes.SUCCESS || schedule_ == address(0)) revert BookingFailed(code);
     }
 
@@ -75,13 +76,14 @@ contract S3ScheduleFacet layout at 0x8cd6cddc0a3177a5e3c6415cc93edc9c8d0d31514a1
         emit Booked(payer_, schedule_, due, msg.value);
     }
 
-    function fire() external {
-        Trial storage trial = trials[msg.sender];
+    /// @notice Anyone may settle a booked trial once due. Hedera scheduled calls can originate from the relay.
+    function fire(address _payer) external {
+        Trial storage trial = trials[_payer];
         if (trial.schedule == address(0) || block.timestamp < trial.due || trial.fired != 0) {
             revert UnexpectedCallback();
         }
         trial.fired = uint64(block.timestamp);
-        emit Fired(msg.sender, trial.schedule, trial.due, block.timestamp);
+        emit Fired(_payer, trial.schedule, trial.due, block.timestamp);
     }
 
     function status(address _payer) external view returns (address schedule_, uint256 due_, uint256 firedAt_) {
@@ -107,7 +109,8 @@ contract S3Schedule is Script {
         FacetCut[] memory cuts = new FacetCut[](2);
         cuts[0] = FacetCut(loupe, FacetCutAction.Add, inspect);
         cuts[1] = FacetCut(address(facet), FacetCutAction.Add, selectors);
-        diamond_ = _factory.deployStrict(new RecipeEntry[](0), cuts, address(0), "", keccak256("Heirloan S3"));
+        diamond_ =
+            _factory.deployStrict(new RecipeEntry[](0), cuts, address(0), "", keccak256("Heirloan S3 due callback"));
         vm.stopBroadcast();
         require(IDiamondLoupe(diamond_).facetAddress(selectors[0]) == address(facet), "incorrect schedule facet");
     }

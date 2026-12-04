@@ -29,15 +29,16 @@ contract S3ScheduleTest is Test {
             abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (block.timestamp + 60, 200_000)),
             abi.encode(true)
         );
+        address payer = vm.computeCreateAddress(address(probe), vm.getNonce(address(probe)));
         bytes memory booking = abi.encodeCall(
             IHederaScheduleService.scheduleCall,
-            (address(probe), block.timestamp + 60, 200_000, 0, abi.encodeCall(probe.fire, ()))
+            (address(probe), block.timestamp + 60, 200_000, 0, abi.encodeCall(probe.fire, (payer)))
         );
         vm.mockCall(HSS, booking, abi.encode(_code, _schedule));
         vm.expectCall(HSS, booking);
     }
 
-    function testFundedScheduleAuthenticatesPayerDueAndSingleUse() public {
+    function testFundedScheduleRequiresBookedTrialDueAndSingleUse() public {
         mockBooking(SCHEDULE, 22);
         (address payer, address schedule) = probe.start{value: 1e8}(false);
         assertEq(schedule, SCHEDULE);
@@ -47,15 +48,15 @@ contract S3ScheduleTest is Test {
         assertEq(fired, 0);
         vm.startPrank(payer);
         vm.expectRevert(S3ScheduleFacet.UnexpectedCallback.selector);
-        probe.fire();
+        probe.fire(payer);
         vm.stopPrank();
         vm.warp(due);
         vm.expectRevert(S3ScheduleFacet.UnexpectedCallback.selector);
-        probe.fire();
-        vm.startPrank(payer);
-        probe.fire();
+        probe.fire(address(123));
+        vm.startPrank(address(0xBEEF));
+        probe.fire(payer);
         vm.expectRevert(S3ScheduleFacet.UnexpectedCallback.selector);
-        probe.fire();
+        probe.fire(payer);
         vm.stopPrank();
         (,, fired) = probe.status(payer);
         assertEq(fired, due);
