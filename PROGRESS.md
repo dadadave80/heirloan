@@ -2,7 +2,6 @@
 
 ## Needs you
 
-- **S2 test funds.** The signer and custody Diamond are both associated. The signer account (0.0.10499114) has no Circle testnet USDC (0.0.429274). Circle confirmed submission of the 20 test USDC claim. After signer association, Mirror Node still reported a zero balance and no pending airdrop. If available, the faucet transfer hash or Hedera transaction ID will help trace the claim. Recheck settlement before requesting any more funds. The custody transfer needs at least one base unit and a distinct recipient able to receive this token.
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -21,6 +20,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- S2 passed on Hedera testnet. The signer received six test USDC, approved one base unit, and the Diamond pulled and paid out that unit. Both the remaining allowance and closing Diamond balance were zero. See [spike receipts](docs/spikes.md).
+
 - Published the [Heirloan repository](https://github.com/dadadave80/heirloan) with the original scaffold history. [Hosted CI passed](https://github.com/dadadave80/heirloan/actions/runs/47434066439). Main requires a pull request and the up-to-date GitHub Actions check `Foundry project`, including for admins. Force pushes and deletion are blocked.
 
 - The [production scaffold](https://heirloan.vercel.app) returned HTTP 200 without credentials and served the Heirloan heading.
@@ -32,4 +33,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-After funding, verify the signer balance and complete the S2 USDC approval, pull and payout. Then run S3 through S5 in order. The landing page is the scaffold; lending is pending.
+Run S3 to verify scheduled execution and underfunded behavior on Hedera testnet. Then run S4 and S5 in order.
