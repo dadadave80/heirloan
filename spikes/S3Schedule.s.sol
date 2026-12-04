@@ -28,16 +28,18 @@ contract S3Payer {
 
     function book() external returns (address schedule_) {
         if (msg.sender != target) revert OnlyTarget();
-        if (!HSS.hasScheduleCapacity(due, CALLBACK_GAS)) revert NoCapacity();
+        // A native expiry can fall in an EVM block whose timestamp precedes that second.
+        uint256 expiry = due + 8;
+        if (!HSS.hasScheduleCapacity(expiry, CALLBACK_GAS)) revert NoCapacity();
         int64 code;
         (code, schedule_) =
-            HSS.scheduleCall(target, due, CALLBACK_GAS, 0, abi.encodeCall(S3ScheduleFacet.fire, (address(this))));
+            HSS.scheduleCall(target, expiry, CALLBACK_GAS, 0, abi.encodeCall(S3ScheduleFacet.fire, (address(this))));
         if (code != HederaResponseCodes.SUCCESS || schedule_ == address(0)) revert BookingFailed(code);
     }
 
     /// @notice Return unused test HBAR after checking the terminal native receipt (including failed execution).
     function refund() external {
-        if (msg.sender != admin || block.timestamp <= due) revert RefundUnavailable();
+        if (msg.sender != admin || block.timestamp <= due + 8) revert RefundUnavailable();
         (bool ok,) = admin.call{value: address(this).balance}("");
         if (!ok) revert RefundUnavailable();
     }
@@ -110,7 +112,7 @@ contract S3Schedule is Script {
         cuts[0] = FacetCut(loupe, FacetCutAction.Add, inspect);
         cuts[1] = FacetCut(address(facet), FacetCutAction.Add, selectors);
         diamond_ =
-            _factory.deployStrict(new RecipeEntry[](0), cuts, address(0), "", keccak256("Heirloan S3 due callback"));
+            _factory.deployStrict(new RecipeEntry[](0), cuts, address(0), "", keccak256("Heirloan S3 native expiry"));
         vm.stopBroadcast();
         require(IDiamondLoupe(diamond_).facetAddress(selectors[0]) == address(facet), "incorrect schedule facet");
     }
