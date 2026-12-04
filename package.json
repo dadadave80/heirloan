@@ -6,6 +6,12 @@
   "scripts": {
     "build": "bun run --cwd web build",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun run --cwd agent test"
+    "test": "bun run --cwd agent test && bun test spikes/S4Payment.test.ts"
+  },
+  "devDependencies": {
+    "@hiero-ledger/sdk": "2.90.1",
+    "@x402/core": "2.33.0",
+    "@x402/hedera": "2.33.0",
+    "ethers": "6.16.0"
   }
 }
