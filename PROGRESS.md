@@ -2,7 +2,6 @@
 
 ## Needs you
 
-- **S3 signing.** The original funded schedule reached the Diamond and exposed a caller mismatch. The empty payer failed at execution. The revised callback needs a successful live funded run. Check the active Forge broadcast and its receipts before retrying. Local Touch ID may be required for each signing operation.
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
@@ -22,6 +21,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- S3 passed. Native schedule 0.0.11736425 successfully called the Diamond after expiry with no agent transaction. The empty-payer control booked successfully and failed at execution. See [costs and receipts](docs/spikes.md).
+
 - S3 probe built locally. Four scheduling tests passed against a mock service, ten Forge tests overall. Bun tests, both typechecks and the web production build also passed. The first funded and empty-payer results are recorded in the spike evidence.
 
 - S2 passed on Hedera testnet. The signer received six test USDC, approved one base unit, and the Diamond pulled and paid out that unit. Both the remaining allowance and closing Diamond balance were zero. See [spike receipts](docs/spikes.md).
@@ -37,4 +38,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Run S3 to verify scheduled execution and underfunded behavior on Hedera testnet. Then run S4 and S5 in order.
+Run S4 with a separate in-house test buyer and the native x402 facilitator, then S5 on Sepolia.
