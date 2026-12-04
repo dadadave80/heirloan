@@ -32,3 +32,8 @@ All six receipt statuses and gas totals matched the Mirror Node results.
 ## S2 · Native USDC custody
 
 The disposable S2 Diamond calls the Token Service to associate itself with Circle testnet USDC (0.0.429274). An approved transfer must reach the Diamond and a subsequent payout must reach a distinct recipient. Local tests cover both transfers, failed association and unauthorized payout. Live transfer receipts are pending.
+
+The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/testnet/contract/0.0.11735667), EVM address `0xf60BDD6a24051040528cC8A5E603492c48a0d6Ab`.
+
+- Custody facet used 376,941 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xf9961e47fbc1fbe8ef019e3a2d9ea6996d23789abc8a445cfaac625c2f54cb85)
+- Factory deployment used 1,773,233 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xb9ffb121bf5d59933fbf846cc14e09e1597aed3e70a534a1e282f162077744c2)
