@@ -31,7 +31,7 @@ All six receipt statuses and gas totals matched the Mirror Node results.
 
 ## S2 · Native USDC custody
 
-The disposable S2 Diamond calls the Token Service to associate itself with Circle testnet USDC (0.0.429274). An approved transfer must reach the Diamond and a subsequent payout must reach a distinct recipient. Local tests cover both transfers, failed association and unauthorized payout. Live transfer receipts are pending.
+The disposable S2 Diamond calls the Token Service to associate itself with Circle testnet USDC (0.0.429274). An approved transfer must reach the Diamond and a subsequent payout must reach a distinct recipient. Local tests cover both transfers, failed association and unauthorized payout. The live pull and payout passed.
 
 The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/testnet/contract/0.0.11735667), EVM address `0xf60BDD6a24051040528cC8A5E603492c48a0d6Ab`.
 
@@ -40,3 +40,10 @@ The S2 Diamond was deployed on chain 296 at [0.0.11735667](https://hashscan.io/t
 - The Diamond explicitly associated with native USDC in 734,644 gas. Mirror Node reports an unfrozen association, zero balance and six token decimals. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xab05ef655284eaabad54b5bca8e81aa2667934026ddd22424ac76662add0edbc)
 - The first explicit signer association used its full 650,000 gas limit and reverted with `INSUFFICIENT_GAS`. A fresh estimate was 770,094; the retry used a 1,100,000 gas limit. [Failed receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x13073392a0341a910908fa59827c324ef2124958e57a91af5d09e67c5776dcfb)
 - The signer association succeeded with 726,488 gas. Mirror Node confirmed an explicit, unfrozen association with token 0.0.429274. At this checkpoint its balance was zero and the account had no pending airdrops. [Receipt](https://hashscan.io/testnet/transaction/1796423649.996900687)
+- The signer received 6.000000 native test USDC from 0.0.6495762. Mirror Node confirmed 6,000,000 base units. This transfer funds the test. [Funding receipt](https://hashscan.io/testnet/transaction/1796424673.422110330)
+- Signer approval succeeded for one base unit with 726,996 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x3181f367a20c72b78c7761833ce887b69158f482aa2321a89192cdc989579506)
+- Diamond pull succeeded for one base unit with 47,341 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x877999ea7f9e8627977891d38de95ebacaa0e60a74a533619ffb93bed8f75a93)
+- After the pull, balanceOf(Diamond) returned 1 and allowance(signer, Diamond) returned 0.
+- The Diamond paid one base unit to 0.0.6495762. The native token emitted the transfer from the Diamond to the recipient, and the closing Diamond balance was zero. Gas used was 47,876. [Payout receipt](https://hashscan.io/testnet/transaction/1796425773.381037634)
+
+**Decision.** Use native testnet USDC for the vault. S2 demonstrated association, approval, custody and payout through a Lattice Diamond.
