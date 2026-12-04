@@ -3,6 +3,7 @@
 ## Needs you
 
 
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 ## Owner decision · 4 December 2026
@@ -21,6 +22,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- S4 passed. The in-house buyer paid 0.010000 test USDC through Blocky402 and obtained HTTP 200 after HTTP 402. Mirror Node confirmed both transfer amounts. See [settlement evidence](docs/spikes.md).
+
 - S3 passed. Native schedule 0.0.11736425 successfully called the Diamond after expiry with no agent transaction. The empty-payer control booked successfully and failed at execution. See [costs and receipts](docs/spikes.md).
 
 - S3 probe built locally. Four scheduling tests passed against a mock service, ten Forge tests overall. Bun tests, both typechecks and the web production build also passed. The first funded and empty-payer results are recorded in the spike evidence.
@@ -38,4 +41,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Run S4 with a separate in-house test buyer and the native x402 facilitator, then S5 on Sepolia.
+Run S5 on Sepolia with the owner-designated signer. Verify nested names, records and live resolution.
