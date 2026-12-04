@@ -71,3 +71,14 @@ The revised callback accepts a trial identifier encoded by its payer when bookin
 **Passed on Hedera testnet.** The funded trial on [Diamond 0.0.11736423](https://hashscan.io/testnet/contract/0.0.11736423) booked [schedule 0.0.11736425](https://testnet.mirrornode.hedera.com/api/v1/schedules/0.0.11736425). Booking used 1,817,100 gas and cost 3.32529300 test HBAR. Native execution used 53,641 gas and cost the payer 0.09816303 test HBAR. The network executed 70 ms after native expiry. The Fired event and status read agreed on due second 1796426866 and EVM completion second 1796426872. The native scheduled receipt records SUCCESS. [Booking](https://hashscan.io/testnet/transaction/1796426808.339502203) · [Execution](https://hashscan.io/testnet/transaction/1796426874.070073865)
 
 **Decision.** Keep a funded schedule payer, check service capacity and booking responses, and schedule after the due boundary to tolerate the observed native/EVM timestamp difference. Eight seconds worked in this trial. Validate the margin under load before treating it as a production bound. The empty-payer control confirmed that booking alone does not guarantee execution.
+
+## S4 · Paid HTTP request
+
+The Blocky402 testnet facilitator advertises x402 v2 exact payments on hedera:testnet with native cryptoTransfer and fee payer 0.0.7162784. The isolated buyer 0.0.11736454 and the seller 0.0.10499114 belong to the project. All payment evidence here is in-house.
+
+- Buyer activation used 607,856 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x396e1d0ffa4e5b341da43244535c2d91eda6de2788455c8e7caaeb7f37299ee8)
+- Buyer USDC association used 726,488 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x8515d6486345ede8ba35359bca163ffdfb75f3d4c1a53befeac3a0ec1dbd38d1)
+
+**Passed on Hedera testnet.** The buyer received 0.010000 test USDC, made an unpaid GET that returned 402, then resubmitted with its signed x402 proof and received HTTP 200. Mirror Node independently confirms the buyer debit and seller credit of 10,000 base units. The native transaction fee was 0.02371387 test HBAR. Both accounts are in-house, so the transfer contributes no outside revenue. [Buyer funding](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x8ba4157140b44fe4e19672372943eecd1e78f3b34f239b2fb09f41baee9bdf00) · [Settled payment](https://hashscan.io/testnet/transaction/1796427238.510220488)
+
+**Decision.** Use the facilitator’s advertised cryptoTransfer flow and native USDC for paid endpoints. Recheck the supported scheme and fee payer at runtime.
