@@ -13,4 +13,6 @@ cast call "$DIAMOND" 'hasRole(bytes32,address)(bool)' "$(cast to-bytes32 0)" "$A
 forge verify-contract "$DIAMOND" lib/lattice/src/Lattice.sol:Lattice --chain-id 296 --verifier sourcify --watch
 ```
 
+An unsigned run against the Hedera testnet fork at block 43936722 passed the factory, role and selector checks. Foundry estimated 9,958,619 gas across the probe transactions. The simulation used a placeholder admin address and produced no public transaction.
+
 The live acceptance check requires the broadcast receipts, gas for each transaction, a successful role read and a verified Diamond on HashScan. Pending a designated signer. S2–S5 follow in order.
