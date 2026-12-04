@@ -54,4 +54,14 @@ The Diamond creates a fresh payer for each trial. That payer makes an ordinary c
 
 Run the funded case with `start(false)` and test HBAR, then the empty case with `start(true)` and zero value. The Booked event identifies the payer, schedule and due second. Read the native schedule and scheduled transaction from Mirror Node after expiry. Check `status(payer)` against the native receipt and Fired event. A booking receipt alone does not establish execution. Record the booking fee and scheduled transaction fee separately, and refund any unused reserve only after the native terminal result.
 
-The local suite checks capacity rejection, a rejected booking returning the reserve, authenticated callbacks, expiry and replay. Live execution and underfunded behavior await testnet receipts.
+The local suite checks capacity rejection, a rejected booking returning the reserve, callback eligibility, expiry and replay. Testnet outcomes follow.
+
+**Live deployment.** The S3 Diamond is [0.0.11736286](https://hashscan.io/testnet/contract/0.0.11736286), EVM address `0x157c8d81CeCdFCF6aD850ef4362a900a432792AA`.
+
+- S3ScheduleFacet deployment used 780,332 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x5873514178f46c021baadb593f63ddda4ad3bae028dd6e75ba192ec6d057bbb4)
+- Factory deployment used 1,773,221 gas. [Receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x64a8d5dee592bb6a603f4b4042e18bf9f339abea3d4a96753404659fde4f6318)
+- Funded booking created schedule 0.0.11736307 for payer 0.0.11736306. The transaction used 1,802,134 gas and cost 3.29790522 test HBAR. The separate execution reserve was 3 test HBAR. [Booking receipt](https://hashscan.io/testnet/transaction/1796426193.823083550)
+- The funded schedule reached the Diamond 78.994258 ms after expiry. The original facet reverted with UnexpectedCallback. Mirror Node reported the relay as the caller while charging the payer 0.05238192 test HBAR. [Scheduled call result](https://testnet.mirrornode.hedera.com/api/v1/contracts/0.0.11736286/results/1796426252.078994258)
+- The zero-reserve schedule also booked successfully. At execution, Hedera reported INSUFFICIENT_PAYER_BALANCE, charged zero, and the Diamond recorded no callback. [Schedule](https://testnet.mirrornode.hedera.com/api/v1/schedules/0.0.11736318) · [Execution](https://hashscan.io/testnet/transaction/1796426278.158597176)
+
+The revised callback accepts a trial identifier encoded by its payer when booking. Anyone can finalize that specific booked trial once due. The contract rejects early, unknown and repeated finalizations. For this spike, only a successful native scheduled receipt with a matching Fired event counts as evidence of autonomous execution.
