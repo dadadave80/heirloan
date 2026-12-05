@@ -33,3 +33,18 @@ bun scripts/verify-deployment.ts
 ```
 
 For a completed loan schedule, locate the terminal native transaction from the schedule’s executed timestamp and confirm its schedule ID, payer, target and outcome. Save the Mirror receipt and full native transaction hash. For the admin receipt attestation, base64-decode Mirror’s transaction_hash and compute Keccak-256 over those raw bytes. Record both hashes, the receipt link and the resulting confirmation transaction. This gives a reproducible 32-byte contract argument for a 48-byte native SHA-384 hash. Release surplus only to the original schedule funder or its chosen receiver.
+
+## Governed loan refund upgrade
+
+At block 43,941,528 the Diamond replaced the Loans facet with `0x530affc1D7178765FB29A832AA6c1C22eB16B35b`. The execution guard was `0x95C047A7552d47063Ff0a40F0681108311cA4Bc9`. Both deployed runtime byte arrays matched their local compiled artifacts exactly. Sourcify returned `exact_match` for both contracts.
+
+| Operation | Gas | Test HBAR | Transaction hash and native receipt | Verified source |
+| --- | ---: | ---: | --- | --- |
+| Deploy Loans | 3,916,418 | 7.83283600 | [0xc91fefef4334d1ed8be55cdd09048dfb9a2349607e96836d90743e9a08cbb18f](https://hashscan.io/testnet/transaction/1796431201.432968257) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/17ee8cdf-6249-4261-9cc8-46d4fe00237b) |
+| Deploy RefundUpgradeGate | 2,269,708 | 4.53941600 | [0xac2c5893366ae588ceab5506bec74f244c8ba1edb5f3fd3849f6020e39442ff0](https://hashscan.io/testnet/transaction/1796431207.349568108) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/62cae6ae-4829-45bb-9223-d2c4a5128d0e) |
+| Execute governed cut | 418,947 | 0.83789400 | [0xca644105f772c06df6ea8c84f081137f0e6f19364b3fc93683974f5290d4d3ee](https://hashscan.io/testnet/transaction/1796431214.812384104) | [Product Diamond](https://hashscan.io/testnet/contract/0.0.11737004) |
+| **Total** | **6,605,073** | **13.21014600** | | |
+
+Mirror Node reported SUCCESS for all three native transactions and matched each Foundry gas figure. At block 43,941,528 the Keccak-256 runtime hash was `0x04959a222dea3a58f2e9577705620b4f45635e2599e4384ceee8ceec93571ccf` for Loans and `0x0d1468fb024914178b2bd011466961df4f596eb1e2a66753af5b0583b8ee29d7` for RefundUpgradeGate.
+
+Comparing the complete loupe tables at blocks 43,941,527 and 43,941,528 found the same set of 60 selectors. Exactly the 14 compiled Loans selectors moved from the original Loans address to the replacement. The other 46 retained their original facet addresses. No selector pointed at the execution guard. The original admin held DEFAULT_ADMIN_ROLE at both blocks. A separate strict check at block 43,941,553 matched all 60 individual selector routes and the runtime of every installed facet to the compiled artifacts, and confirmed the USDC asset address.
