@@ -96,43 +96,79 @@ async function main() {
   try {
     check((await rpc.getNetwork()).chainId === 296n, "Wrong chain");
     let indices: number[] | undefined;
-    for (const name of (await readdir(funds)).filter((n) =>
-      /^fund-\d+\.json$/.test(n),
-    )) {
+    let firstBlock = 0,
+      totalGrants = 0n;
+    const names = (await readdir(funds))
+      .filter((n) => /^fund-\d+\.json$/.test(n))
+      .sort();
+    for (const name of names) {
       const slot = fields(
         JSON.parse(await readFile(join(funds, name), "utf8")),
       );
-      if (slot.hash !== hash) continue;
-      const quote = fields(slot.batch);
-      indices = rows(quote.steps).map((s) => {
-        const i = fields(s).index;
+      if (slot.recipient !== sponsor || (!indices && !slot.batch)) continue;
+      const ref = text(slot.request, /^[0-9a-f]{64}$/, "funding request");
+      const request = fields(
+        JSON.parse(
+          await readFile(
+            join(state, "funding-requests", ref + ".json"),
+            "utf8",
+          ),
+        ),
+      );
+      if (request.scope !== "conservation-" + diamond.toLowerCase()) continue;
+      const fundingHash = text(slot.hash, /^0x[0-9a-f]{64}$/, "funding hash");
+      const [grant, receipt] = await Promise.all([
+        rpc.getTransaction(fundingHash),
+        rpc.getTransactionReceipt(fundingHash),
+      ]);
+      check(receipt, "Unsettled sponsor funding; reconcile first");
+      if (receipt.status === 0) continue;
+      check(
+        grant &&
+          receipt.status === 1 &&
+          grant.from === ADMIN &&
+          grant.to === sponsor &&
+          grant.chainId === 296n &&
+          grant.data === "0x" &&
+          grant.value === BigInt(text(slot.value, /^\d+$/, "funding amount")),
+        "Unexpected funding grant",
+      );
+      if (!indices) {
         check(
-          typeof i === "number" && Number.isSafeInteger(i) && i >= 0 && i < 20,
-          "Unexpected group index",
+          fundingHash === hash,
+          "Use the earliest successful grouped grant to recover the complete balance once",
         );
-        return i;
-      });
-      break;
+        firstBlock = receipt.blockNumber;
+        indices = rows(fields(slot.batch).steps).map((s) => {
+          const i = fields(s).index;
+          check(
+            typeof i === "number" &&
+              Number.isSafeInteger(i) &&
+              i >= 0 &&
+              i < 20,
+            "Unexpected group index",
+          );
+          return i;
+        });
+      }
+      check(
+        receipt.blockNumber >= firstBlock &&
+          receipt.blockNumber <= evidence.afterBlock,
+        "Funding outside the finished conservation window",
+      );
+      await settledFundingDebit(
+        fundingHash,
+        sponsor,
+        grant.value,
+        receipt.blockNumber,
+      );
+      totalGrants += grant.value;
     }
     check(
       indices?.length &&
         indices.every((i, n) => i === 20 - indices!.length + n),
-      "Not a verified suffix group",
+      "Missing complete sponsorship suffix",
     );
-    const [grant, receipt] = await Promise.all([
-      rpc.getTransaction(hash),
-      rpc.getTransactionReceipt(hash),
-    ]);
-    check(
-      grant &&
-        receipt?.status === 1 &&
-        grant.from === ADMIN &&
-        grant.to === sponsor &&
-        grant.chainId === 296n &&
-        grant.data === "0x",
-      "Unexpected funding grant",
-    );
-    await settledFundingDebit(hash, sponsor, grant.value, receipt.blockNumber);
     let expenses = 0n;
     for (const i of indices) {
       const e = evidence.receipts[i]!,
@@ -142,15 +178,26 @@ async function main() {
           tx.from === sponsor &&
           tx.to === diamond &&
           tx.blockNumber === e.block &&
-          tx.blockNumber > receipt.blockNumber,
+          tx.blockNumber > firstBlock,
         "Unexpected grouped operation",
       );
       expenses += await nativeFee(e.hash, e.block);
     }
-    const opening = await rpc.getBalance(sponsor, receipt.blockNumber - 1),
+    const opening = await rpc.getBalance(sponsor, firstBlock - 1),
       closing = await rpc.getBalance(sponsor, evidence.afterBlock);
     const key = "recover-" + hash.slice(2);
     const original = await currentIntent(run, key);
+    if (!original || !(await rpc.getTransaction(original.hash))) {
+      const [currentBalance, finalNonce, pendingNonce] = await Promise.all([
+        rpc.getBalance(sponsor),
+        rpc.getTransactionCount(sponsor, evidence.afterBlock),
+        rpc.getTransactionCount(sponsor, "pending"),
+      ]);
+      check(
+        currentBalance === closing && finalNonce === pendingNonce,
+        "Sponsor has moved since fixture close; reconcile before sweeping",
+      );
+    }
     const price = (await rpc.getFeeData()).gasPrice;
     check(price, "Missing recovery quote");
     const fee = original
@@ -161,10 +208,11 @@ async function main() {
           price,
         ) * price;
     check(fee > 0n && fee <= feeCeilings.topup, "Unexpected recovery fee");
-    const value = groupResidual(grant.value, expenses, opening, closing, fee);
+    const value = groupResidual(totalGrants, expenses, opening, closing, fee);
     console.log(
       JSON.stringify({
         fundingHash: hash,
+        totalGrantsWei: String(totalGrants),
         expensesWei: String(expenses),
         recoveryWei: String(value),
         maxFeeWei: String(fee),
