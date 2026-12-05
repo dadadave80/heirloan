@@ -2,7 +2,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { Wallet } from "ethers";
 import { privateKeyToAccount } from "viem/accounts";
-import type { Hex } from "viem";
+import { encodeFunctionData, type Hex } from "viem";
+import { heirloanAbi, deployment } from "../web/generated/heirloan";
 import { broadcastHcs, hcsReceipt, prepareHcs, verifyMessage, verifyTopic, type PreparedHcs } from "../agent/src/hcs";
 import { firstLoanBooks, verifyFirstLoanMirror } from "./first-loan-books";
 import historic from "../agent/data/first-loan-books.json";
@@ -114,11 +115,154 @@ async function callbackFee() {
     { loanId: "1" },
   );
 }
-const records = process.argv.includes("--scheduled-fee")
-  ? [await callbackFee()]
-  : books
-    ? firstLoanBooks
-    : [outcome];
+async function reserveReturnBooks() {
+  const seedAccount = historic.accounts.seed,
+    payer = historic.accounts.payer,
+    owner = "0.0.10499114";
+  const receipts = [
+    {
+      id: "0.0.7314364-1796450540-102038073",
+      ts: "1796450547.067848956",
+      fee: 12847610,
+      caller: owner,
+      target: deployment!.diamond,
+      calldata: encodeFunctionData({
+        abi: heirloanAbi,
+        functionName: "confirmTerminalReceipt",
+        args: [
+          1n,
+          "0x3190dc386c0d00c047b3b9cb4357615ef72e3737096e6a125d777573d9f9e334",
+        ],
+      }),
+      debits: { [owner]: -12847610 },
+    },
+    {
+      id: "0.0.7314364-1796450588-483984187",
+      ts: "1796450594.417858104",
+      fee: 6217940,
+      caller: seedAccount,
+      target: "0xBC0045ffA944841A75844dF22c81Ee54eDF33C0c",
+      calldata: encodeFunctionData({
+        abi: [
+          {
+            type: "function",
+            name: "withdrawRefund",
+            stateMutability: "nonpayable",
+            inputs: [{ name: "receiver", type: "address" }],
+            outputs: [],
+          },
+        ],
+        functionName: "withdrawRefund",
+        args: ["0x27948195325941D2Cb528c075338335EdF02c79C"],
+      }),
+      debits: { [payer]: -293770860, [seedAccount]: 287552920 },
+    },
+  ] as const;
+  for (const r of receipts) {
+    const execution = await fetch(
+      "https://testnet.mirrornode.hedera.com/api/v1/contracts/results/" + r.id,
+      { redirect: "error", signal: AbortSignal.timeout(12000) },
+    );
+    if (!execution.ok) throw Error("Contract execution unavailable");
+    const call: {
+      timestamp: string;
+      result: string;
+      from: string;
+      to: string;
+      function_parameters: string;
+    } = await execution.json();
+    const nativeCaller =
+      "0x" + BigInt(r.caller.split(".")[2]!).toString(16).padStart(40, "0");
+    if (
+      call.timestamp !== r.ts ||
+      call.result !== "SUCCESS" ||
+      call.from.toLowerCase() !== nativeCaller ||
+      call.to.toLowerCase() !== r.target.toLowerCase() ||
+      call.function_parameters.toLowerCase() !== r.calldata.toLowerCase()
+    )
+      throw Error(
+        "Reserve call does not match its authorized sender, target and calldata",
+      );
+    const response = await fetch(
+      "https://testnet.mirrornode.hedera.com/api/v1/transactions/" + r.id,
+      { redirect: "error", signal: AbortSignal.timeout(12000) },
+    );
+    if (!response.ok) throw Error("Native loan receipt unavailable");
+    const data: {
+      transactions: {
+        transaction_id: string;
+        consensus_timestamp: string;
+        entity_id: string;
+        nonce: number;
+        scheduled: boolean;
+        result: string;
+        charged_tx_fee: number;
+        transfers: { account: string; amount: number }[];
+      }[];
+    } = await response.json();
+    const row = data.transactions.find((t) => t.consensus_timestamp === r.ts);
+    if (
+      !row ||
+      row.transaction_id !== r.id ||
+      row.nonce !== 0 ||
+      row.scheduled !== false ||
+      row.result !== "SUCCESS" ||
+      row.charged_tx_fee !== r.fee ||
+      Object.entries(r.debits).some(
+        ([account, amount]) =>
+          row.transfers
+            .filter((t) => t.account === account)
+            .reduce((s, t) => s + t.amount, 0) !== amount,
+      )
+    )
+      throw Error("Loan reserve transfers differ from the confirmed receipt");
+  }
+  const [admin, withdrawal] = receipts;
+  const link = { loanId: "1" },
+    counterparty = "in-house" as const;
+  const transfer = {
+    timestamp: withdrawal.ts,
+    transactionId: withdrawal.id,
+    counterparty,
+    receiptLineCount: 2,
+  };
+  return [
+    book(
+      "network",
+      {
+        timestamp: admin.ts,
+        transactionId: admin.id,
+        payer: owner,
+        seller: "network",
+        amount: admin.fee,
+        counterparty,
+      },
+      link,
+    ),
+    book(
+      "reserve",
+      { ...transfer, payer, seller: seedAccount, amount: 293770860 },
+      link,
+    ),
+    book(
+      "network",
+      {
+        ...transfer,
+        payer: seedAccount,
+        seller: "network",
+        amount: withdrawal.fee,
+      },
+      link,
+    ),
+  ];
+}
+const records = process.argv.includes("--reserve-return")
+  ? await reserveReturnBooks()
+  : process.argv.includes("--scheduled-fee")
+    ? [await callbackFee()]
+    : books
+      ? firstLoanBooks
+      : [outcome];
 for (const record of records) {
   console.log(JSON.stringify(await publish(record)));
 }
