@@ -75,7 +75,8 @@ test("native payment replay binds transaction, direction and named account affil
   expect(r.outsideFees).toBe(500);
   expect(r.inHouseFees).toBe(500);
   expect(r.unverifiedFees).toBe(500);
-  expect(r.underwriterNetUSDC).toBe(0);
+  expect(r.underwriterNetUSDC).toBe(1000);
+  expect(r.confirmedOutsideRevenue).toBe(500);
   expect(() =>
     replayBooks([a, { ...b, body: { ...b.body, payer: payment.payer } }]),
   ).toThrow("affiliation");
@@ -180,4 +181,94 @@ test("Mirror verifier checks separately captured native responses, including chi
   } finally {
     absent.HBAR = 0;
   }
+});
+
+test("single seed income includes sponsored in-house fees, independent fees and mixed loan claims", () => {
+  const seed = "0.0.11736783",
+    vault = "0.0.11737004",
+    internal = "0.0.11736454",
+    independent = "0.0.51";
+  const tx = (n: number) => ({
+    transactionId: "0.0.3-179643200" + n + "-000000000",
+    timestamp: "179643200" + n + ".000000000",
+  });
+  const subsidy = book("applicationSubsidy", {
+    ...tx(1),
+    payer: seed,
+    seller: internal,
+    amount: 1000,
+    counterparty: "in-house",
+  });
+  const back = applicationPaymentBook({
+    ...payment,
+    ...tx(2),
+    payer: internal,
+    seller: seed,
+    amount: 1000,
+    counterparty: "in-house",
+  });
+  const outside = applicationPaymentBook({
+    ...payment,
+    ...tx(3),
+    payer: independent,
+    seller: seed,
+    amount: 525,
+    counterparty: "independent",
+  });
+  const draw = book(
+    "draw",
+    {
+      ...tx(4),
+      payer: vault,
+      seller: independent,
+      amount: 500,
+      counterparty: "independent",
+    },
+    { loanId: "2" },
+  );
+  const premium = book(
+    "sponsor",
+    {
+      ...tx(5),
+      payer: independent,
+      seller: vault,
+      beneficiary: seed,
+      amount: 65,
+      counterparty: "independent",
+    },
+    { loanId: "2" },
+  );
+  const otherClaim = book(
+    "retained",
+    {
+      ...tx(5),
+      payer: independent,
+      seller: vault,
+      beneficiary: "0.0.52",
+      amount: 20,
+      counterparty: "independent",
+    },
+    { loanId: "2" },
+  );
+  const r = replayBooks([
+    ...firstLoanBooks,
+    subsidy,
+    back,
+    outside,
+    draw,
+    premium,
+    otherClaim,
+    back,
+  ]);
+  expect(r.underwriterNetUSDC).toBe(-400 + 525 + 65);
+  expect(r.confirmedOutsideRevenue).toBe(525 + 65);
+  expect(r.inHouseFees).toBe(1000);
+  expect(r.totals.applicationSubsidy).toBe(1000);
+  expect(r.loanClaimIncome).toBe(665);
+  expect(r.independentInterest).toBe(65);
+  expect(() =>
+    replayBooks([
+      book("applicationSubsidy", { ...subsidy.body, payer: independent }),
+    ]),
+  ).toThrow("Subsidy");
 });

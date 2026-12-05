@@ -7,6 +7,7 @@ const kinds = {
   risk: "USDC",
   capital: "USDC",
   prefund: "USDC",
+  applicationSubsidy: "USDC",
   draw: "USDC",
   principal: "USDC",
   sponsor: "USDC",
@@ -225,7 +226,7 @@ export function replayBooks(
           ? b.seller
           : ["sponsor", "retained", "earned", "principal"].includes(b.kind)
             ? b.payer
-            : ["draw", "loss", "prefund"].includes(b.kind)
+            : ["draw", "loss", "prefund", "applicationSubsidy"].includes(b.kind)
               ? b.seller
               : null;
     if (applicant) {
@@ -255,7 +256,10 @@ export function replayBooks(
       throw Error("Application fee did not reach the underwriter");
     if (b.kind === "risk" && b.payer !== seed)
       throw Error("Risk cost was not paid by the underwriter");
-    if (b.kind === "prefund" && b.payer !== seed)
+    if (
+      (b.kind === "prefund" || b.kind === "applicationSubsidy") &&
+      b.payer !== seed
+    )
       throw Error("Subsidy was not paid by the underwriter");
     if (["sponsor", "earned", "retained"].includes(b.kind)) {
       if (b.seller !== vault || loans.get(loanId!)?.borrower !== b.payer)
@@ -330,8 +334,14 @@ export function replayBooks(
     ),
     loanClaimIncome: checkInteger(claimIncome - lossCost),
     independentInterest,
+    confirmedOutsideRevenue: checkInteger(outsideFees + independentInterest),
     underwriterNetUSDC: checkInteger(
-      claimIncome + outsideFees - prefundCost - riskCost - lossCost,
+      claimIncome +
+        totals.application -
+        prefundCost -
+        totals.applicationSubsidy -
+        riskCost -
+        lossCost,
     ),
     receivableByLoan: Object.fromEntries(
       [...loans].map(([id, loan]) => [id, loan.debt]),
