@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Conservation fixture signer.** Three of twenty Hedera sponsorships have confirmed. The fourth needs a 0.20572380 test-HBAR transfer signed locally by `hbar1`. The quoted funding fee ceiling is 0.11556200 test HBAR. Further fixture funding counts toward the existing cumulative 50 test-HBAR ceiling. The first sponsorship charged 0.30771260 test HBAR. [First sponsorship receipt](https://hashscan.io/testnet/transaction/1796452894.606481001)
+
 - **Live underwriting.** The previous paid request expired after its decision. A fresh application requires new borrower consent and the 0.001000 test-USDC fee. The in-house applicant has a zero test-USDC balance. Its first fee and the second-level borrower grant have already been accounted for.
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
