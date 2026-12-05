@@ -175,7 +175,20 @@ export class NameStore {
     return row ? (JSON.parse(String(row.body)) as Signed) : null;
   }
   stage(p: Signed) {
-    this.sql.exec("INSERT INTO signed VALUES(1,?)", JSON.stringify(p));
+    const descriptions: Record<string, string> = {
+      "deploy-child-registry": "Deploying the child registry",
+      "register-child": "Registering the nested name",
+      "publish-records": "Publishing ENS records",
+    };
+    this.atomic(() => {
+      this.sql.exec("INSERT INTO signed VALUES(1,?)", JSON.stringify(p));
+      this.sql.exec(
+        "UPDATE edges SET status='pending',detail=? WHERE account=?",
+        (descriptions[p.purpose] ?? "Updating the nested name") +
+          ". Awaiting Sepolia confirmation.",
+        p.account,
+      );
+    });
   }
   beforeRelay(p: Signed) {
     if (!p.attempted)
