@@ -23,7 +23,7 @@ export default async function Home() {
       </dl>
       <h2>Sponsorships</h2>
       {snapshot.rows.length === 0 ? <p>No seed has been registered at this block.</p> : <ul className="register">{snapshot.rows.map(row => <li key={row.address} id={`account-${row.address.toLowerCase()}`} tabIndex={-1} style={{ "--depth": row.depth } as CSSProperties}>
-        <div className="identity"><span>{row.depth ? "Sponsored account" : "Seed account"}</span><a href={explorer + "/account/" + row.address}>{row.address}</a>{row.depth > 0 && <small>Sponsored by <a href={explorer + "/account/" + row.parent}>{row.parent}</a></small>}</div>
+        <div className="identity"><span>{row.depth ? "Sponsored account" : "Seed account"}</span><a href={explorer + "/account/" + row.address}>{row.address}</a><a href={"/history/" + row.address}>View loan history</a>{row.depth > 0 && <small>Sponsored by <a href={explorer + "/account/" + row.parent}>{row.parent}</a></small>}</div>
         <dl className="amounts">
           <Amount label="Delegated out" value={row.outgoing} />
           <Amount label="Credit limit" value={row.limit} />
