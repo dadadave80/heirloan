@@ -78,3 +78,26 @@ test("a fresh factory quote above 12.30 HBAR stops before any signer is invoked"
     ),
   ).rejects.toThrow("Quoted gas exceeds the stage limit");
 });
+import { recheckFundingBeforeRelay } from "./fund-fixture";
+test("retained funding only relays if both the live scan and settled journal leave enough budget", async () => {
+  let relayed = 0;
+  const relay = async () => {
+    relayed++;
+  };
+  const limit = 50n * HBAR;
+  await expect(
+    recheckFundingBeforeRelay(1n, async () => limit - 1n, 1n, 1n, relay),
+  ).rejects.toThrow();
+  await expect(
+    recheckFundingBeforeRelay(limit - 1n, async () => 1n, 1n, 1n, relay),
+  ).rejects.toThrow();
+  expect(relayed).toBe(0);
+  await recheckFundingBeforeRelay(
+    limit - 2n,
+    async () => limit - 2n,
+    1n,
+    1n,
+    relay,
+  );
+  expect(relayed).toBe(1);
+});

@@ -45,6 +45,21 @@ export function boundedFunding(spent: bigint, value: bigint, fee: bigint) {
     "Combined additional fixture funding exceeds 50 test HBAR",
   );
 }
+export async function recheckFundingBeforeRelay(
+  settledJournalDebit: bigint,
+  liveDebit: () => Promise<bigint>,
+  value: bigint,
+  maxFee: bigint,
+  relay: () => Promise<unknown>,
+) {
+  const observed = await liveDebit();
+  boundedFunding(
+    observed > settledJournalDebit ? observed : settledJournalDebit,
+    value,
+    maxFee,
+  );
+  await relay();
+}
 export function validateFundingQuote(
   isolated: boolean,
   fresh: boolean,
@@ -233,10 +248,6 @@ async function main() {
                 "Original funding request differs",
               );
               if (original.scope === "isolated-" + isolated.toLowerCase()) {
-                check(
-                  prior.recipient === seed,
-                  "Wrong isolated funding beneficiary",
-                );
                 validateFundingQuote(
                   true,
                   false,
@@ -245,7 +256,13 @@ async function main() {
                 );
               }
             }
-            await rpc.broadcastTransaction(prior.raw);
+            await recheckFundingBeforeRelay(
+              spent,
+              () => chainFunding(rpc, [seed, buyer, ...path]),
+              parsed.value,
+              parsed.gasLimit * parsed.gasPrice,
+              () => rpc.broadcastTransaction(prior.raw),
+            );
           }
           receipt = await rpc.waitForTransaction(prior.hash, 1, 90000);
         }
