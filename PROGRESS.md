@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Live inference.** The owner selected Groq. The service still needs its GROQ_API_KEY secret and confirmation of a Free-plan organization or an explicit paid budget. Keep credentials outside Git. Until then, live underwriting is gated and deterministic policy checks can run locally.
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
