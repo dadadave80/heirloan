@@ -21,9 +21,9 @@
     --down-text: #942723;
     --down-bg: #fae1de;
 
-    --font-serif: "Tinos", Georgia, serif;
-    --font-sans: "Arimo", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-wordmark: "Outfit", sans-serif;
+    --font-serif: var(--status-serif), Georgia, serif;
+    --font-sans: var(--status-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-wordmark: var(--status-wordmark), sans-serif;
 
     --gutter: 28px;
     --max-w: 1440px;

@@ -1,6 +1,29 @@
+import localFont from "next/font/local";
 import { unstable_cache } from "next/cache";
 import { freshness, sourceStatus } from "../../lib/source-status";
 import "./status.css";
+
+const sans = localFont({
+  src: "./fonts/arimo-latin-wght-normal.woff2",
+  variable: "--status-sans",
+  weight: "400 700",
+  display: "swap",
+});
+const serif = localFont({
+  src: [
+    { path: "./fonts/tinos-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/tinos-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--status-serif",
+  display: "swap",
+});
+const wordmark = localFont({
+  src: "./fonts/outfit-latin-wght-normal.woff2",
+  variable: "--status-wordmark",
+  weight: "500",
+  preload: false,
+  display: "swap",
+});
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Deployment status · Heirloan" };
@@ -56,11 +79,9 @@ export default async function Status() {
   )!;
   const mirror = rows[0]?.evidence;
   return (
-    <div className="source-register">
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Outfit:wght@500&family=Tinos:wght@400;700&display=swap"
-      />
+    <div
+      className={`source-register ${sans.variable} ${serif.variable} ${wordmark.variable}`}
+    >
       <div className="page">
         <header className="site-header">
           <a className="brand" href="/">
