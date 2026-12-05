@@ -112,6 +112,12 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
         assertFalse(tree.limits().paused);
     }
 
+    function drawWithGasMeasurement(uint256 _offerId) internal returns (uint256 loanId_) {
+        uint256 gasBefore = gasleft();
+        loanId_ = loans.borrow(_offerId, 1);
+        emit log_named_uint("depth-eight borrow gas (mock native schedule)", gasBefore - gasleft());
+    }
+
     function runScheduledDefault(uint256 _loss, bool _trip) internal {
         bytes32 app = keccak256(abi.encode(path[7], path[8]));
         vm.prank(path[7]);
@@ -126,7 +132,7 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
         vm.mockCall(address(0x16b), scheduled, abi.encode(int64(22), address(0xaaaa)));
         vm.expectCall(address(0x16b), scheduled);
         vm.prank(path[8]);
-        uint256 loanId = loans.borrow(offerId, 1);
+        uint256 loanId = drawWithGasMeasurement(offerId);
         ILoans.Loan memory loan = loans.loan(loanId);
         assertEq(loan.due + 8, expiry);
         assertEq(TOKEN.balanceOf(path[8]), _loss);

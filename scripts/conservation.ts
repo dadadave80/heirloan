@@ -4,6 +4,7 @@ import {
   existing,
   record,
   verifyFixtureRoot,
+  currentIntent,
 } from "./fixture-transactions";
 import { admit, feeCeilings } from "./fixture-budget";
 import { readFile } from "node:fs/promises";
@@ -104,9 +105,7 @@ async function main() {
   }[] = [];
   for (const [index, child] of children.entries()) {
     const app = id("Heirloan conservation v1:" + diamond + ":" + child.address);
-    const entry = await existing<{ raw: string }>(
-      join(runDir, "child-" + index + ".json"),
-    );
+    const entry = await currentIntent(runDir, "child-" + index);
     const expiry = entry
       ? Number(
           abi.decodeFunctionData(

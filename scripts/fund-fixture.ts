@@ -2,6 +2,7 @@
 import {
   bindRequest,
   chainFunding,
+  settledFundingDebit,
   feeCeilings,
   firstFundingFee,
 } from "./fixture-budget";
@@ -23,6 +24,7 @@ import {
   check,
   paddedGas,
   verifyFixtureRoot,
+  currentIntent,
   HBAR,
   TINY,
 } from "./fixture-transactions";
@@ -181,7 +183,12 @@ async function main() {
           );
           continue;
         }
-        spent += parsed.value + BigInt(prior.feeBound);
+        spent += await settledFundingDebit(
+          prior.hash,
+          prior.recipient,
+          parsed.value,
+          receipt.blockNumber,
+        );
         if (prior.request === ref) {
           console.log(
             JSON.stringify({
@@ -196,7 +203,7 @@ async function main() {
         continue;
       }
       check(
-        !(await existing(join(state, req.scope, req.step + ".json"))),
+        !(await currentIntent(join(state, req.scope), req.step)),
         "Fixture step already signed; reconcile its original hash",
       );
       const price = (await rpc.getFeeData()).gasPrice;

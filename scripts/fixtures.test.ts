@@ -179,6 +179,7 @@ test("funding counts actual admin debits including native fees and ignores incom
     beneficiaries = new Set([recipient]);
   const row = (d: number, c: number, result: string) => ({
     consensus_timestamp: timestamp,
+    charged_tx_fee: 1,
     result,
     transfers: [
       { account: admin, amount: d },
@@ -191,6 +192,17 @@ test("funding counts actual admin debits including native fees and ignores incom
   expect(fundingDebit(row(100, -101, "SUCCESS"), beneficiaries)).toBe(0n);
   expect(fundingDebit(row(-3, 0, "FAIL_INVALID"), beneficiaries)).toBe(
     3n * 10n ** 10n,
+  );
+  const mixed = row(-101, 100, "SUCCESS");
+  mixed.transfers.push({ account: admin, amount: 10 });
+  expect(fundingDebit(mixed, beneficiaries)).toBe(101n * 10n ** 10n);
+  const nativeCreation = {
+    ...row(-115702351, 0, "SUCCESS"),
+    name: "CRYPTOCREATEACCOUNT",
+    entity_id: recipient,
+  };
+  expect(fundingDebit(nativeCreation, beneficiaries)).toBe(
+    115702351n * 10n ** 10n,
   );
   const to = Wallet.createRandom().address;
   const req = {
@@ -213,4 +225,113 @@ test("sweeping recovers only whole tinybars after reserving the full fee ceiling
   const unit = 10n ** 10n;
   expect(disposable(99n, 100n)).toBe(0n);
   expect(disposable(2n * unit + 101n, 100n)).toBe(2n * unit);
+});
+
+test("a settled slot binds the EVM hash and credited amount then charges the whole native transfer group", async () => {
+  const { settledFundingDebit, ADMIN_ID } = await import("./fixture-budget");
+  const hash = "0x" + "11".repeat(32),
+    amount = 2n * TINY,
+    to = Wallet.createRandom().address,
+    stamp = "1796428905.365459178",
+    recipient = "0.0.11736783",
+    id = "0.0.7314364-1796428897-896928501";
+  const parent = {
+    name: "ETHEREUMTRANSACTION",
+    nonce: 0,
+    result: "SUCCESS",
+    transaction_id: id,
+    consensus_timestamp: stamp,
+    transfers: [
+      { account: ADMIN_ID, amount: -4 },
+      { account: recipient, amount: 2 },
+    ],
+  };
+  const group = {
+    transactions: [
+      parent,
+      { transaction_id: id, transfers: [{ account: ADMIN_ID, amount: -3 }] },
+    ],
+  };
+  const data: Record<string, unknown> = {
+    ["/contracts/results/" + hash]: {
+      hash,
+      block_number: 30,
+      result: "SUCCESS",
+      timestamp: stamp,
+    },
+    ["/accounts/" + to]: { account: recipient, evm_address: to },
+    ["/transactions?timestamp=" + stamp]: { transactions: [parent] },
+    ["/transactions/" + id]: group,
+  };
+  const run = (v: bigint) =>
+    settledFundingDebit(hash, to, v, 30, async (p) => data[p]);
+  expect(await run(amount)).toBe(7n * TINY);
+  await expect(run(TINY)).rejects.toThrow("credit");
+  data["/transactions/" + id] = { ...group, links: { next: "/somewhere" } };
+  await expect(run(amount)).rejects.toThrow("Incomplete");
+});
+
+test("consensus-confirmed retirement preserves old bytes and unlocks one version for an ordinary retry", async () => {
+  const { retireConfirmed, currentStep } = await import(
+    "./fixture-transactions"
+  );
+  const dir = await mkdtemp(join(tmpdir(), "heirloan-retire-")),
+    wallet = Wallet.createRandom();
+  const raw = await wallet.signTransaction({
+    chainId: 296,
+    type: 0,
+    to: Wallet.createRandom().address,
+    nonce: 3,
+    gasLimit: 50000n,
+    gasPrice: 50n,
+  });
+  const original = Transaction.from(raw),
+    hash = original.hash!;
+  await record(dir, "edge-1", { raw, hash });
+  let status = 1;
+  const rpc = {
+    getTransactionReceipt: async () => ({
+      status,
+      from: wallet.address,
+      blockNumber: 101,
+    }),
+    getTransaction: async () => original,
+  } as unknown as JsonRpcProvider;
+  await expect(
+    retireConfirmed(rpc, dir, "edge-1", hash, hash, true),
+  ).rejects.toThrow("already succeeded");
+  status = 0;
+  await retireConfirmed(rpc, dir, "edge-1", hash, hash, false);
+  expect(await currentStep(dir, "edge-1")).toBe("edge-1");
+  await retireConfirmed(rpc, dir, "edge-1", hash, hash, true);
+  expect(await currentStep(dir, "edge-1")).toBe("edge-1-r1");
+  expect(JSON.parse(await readFile(join(dir, "edge-1.json"), "utf8")).raw).toBe(
+    raw,
+  );
+});
+
+test("independent funding scan follows pages, counts hbar1 fees and requires Mirror to cover the current nonce", async () => {
+  const { chainFunding, ADMIN_ID } = await import("./fixture-budget");
+  let pending = 4;
+  const rpc = {
+    getTransactionCount: async (_: string, block: number | string) =>
+      block === "pending" ? pending : 4,
+  } as unknown as JsonRpcProvider;
+  const ts = "1796436975.123456789";
+  const load = async (path: string): Promise<unknown> => {
+    if (path.startsWith("/blocks"))
+      return { blocks: [{ timestamp: { to: ts }, number: 950 }] };
+    const t = {
+      consensus_timestamp: ts,
+      result: "SUCCESS",
+      charged_tx_fee: 31,
+      transfers: [{ account: ADMIN_ID, amount: -1000 }],
+    };
+    return path.includes("next=1")
+      ? { transactions: [t], links: { next: null } }
+      : { transactions: [t], links: { next: "/api/v1/transactions?next=1" } };
+  };
+  expect(await chainFunding(rpc, [], load)).toBe(62n * TINY);
+  pending = 5;
+  await expect(chainFunding(rpc, [], load)).rejects.toThrow("nonce");
 });

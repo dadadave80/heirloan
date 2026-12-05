@@ -39,18 +39,126 @@ export function fundingDebit(x: unknown, recipients: ReadonlySet<string>) {
         typeof t.amount === "number" && Number.isSafeInteger(t.amount),
         "Invalid admin amount",
       );
-      return n - BigInt(t.amount);
+      return t.amount < 0 ? n - BigInt(t.amount) : n;
     }, 0n);
-  if (debit <= 0n) return 0n;
-  const funded = legs.some(
-    (t) =>
-      typeof t.account === "string" &&
-      recipients.has(t.account) &&
-      typeof t.amount === "number" &&
-      t.amount > 0,
+  const isPayer =
+    typeof tx.transaction_id === "string" &&
+    tx.transaction_id.startsWith(ADMIN_ID + "-");
+  if (debit === 0n && !isPayer) return 0n;
+  const credited = legs
+    .filter((t) => typeof t.account === "string" && recipients.has(t.account))
+    .reduce((sum, t) => {
+      check(
+        typeof t.amount === "number" && Number.isSafeInteger(t.amount),
+        "Invalid recipient amount",
+      );
+      return t.amount > 0 ? sum + BigInt(t.amount) : sum;
+    }, 0n);
+  const fee = tx.charged_tx_fee;
+  check(
+    typeof fee === "number" && Number.isSafeInteger(fee) && fee >= 0,
+    "Invalid charged fee",
   );
-  // Include failed account charges conservatively even when the intended recipient received nothing.
-  return funded || tx.result !== "SUCCESS" ? debit * TINY : 0n;
+  const created =
+    tx.name === "CRYPTOCREATEACCOUNT" &&
+    typeof tx.entity_id === "string" &&
+    recipients.has(tx.entity_id);
+  if (credited > 0n || created || tx.result !== "SUCCESS") {
+    const gross = credited + BigInt(fee);
+    return (gross > debit ? gross : debit) * TINY;
+  }
+  // Count other hbar1 fees conservatively, including fixture refund attestations.
+  return BigInt(fee) * TINY;
+}
+/** A settled slot is charged at its real native debit, including child creation fees. */
+export async function settledFundingDebit(
+  hash: string,
+  recipient: string,
+  value: bigint,
+  block: number,
+  load: Retrieve = mirrorJson,
+) {
+  const result = fields(await load("/contracts/results/" + hash));
+  check(
+    result.hash === hash &&
+      result.block_number === block &&
+      result.result === "SUCCESS",
+    "Wrong funding EVM receipt",
+  );
+  const stamp = text(result.timestamp, /^\d{10}\.\d{9}$/, "funding timestamp");
+  const account = fields(await load("/accounts/" + recipient));
+  const recipientId = text(
+    account.account,
+    /^0\.0\.[1-9]\d*$/,
+    "funded account",
+  );
+  check(
+    getAddress(
+      text(account.evm_address, /^0x[0-9a-f]{40}$/i, "funded address"),
+    ) === recipient,
+    "Wrong funding recipient",
+  );
+  const matches = rows(
+    fields(await load("/transactions?timestamp=" + stamp)).transactions,
+  )
+    .map(fields)
+    .filter(
+      (t) =>
+        t.consensus_timestamp === stamp &&
+        t.name === "ETHEREUMTRANSACTION" &&
+        t.nonce === 0 &&
+        t.result === "SUCCESS",
+    );
+  check(matches.length === 1, "Unconfirmed native funding parent");
+  const parent = matches[0]!;
+  const legs = rows(parent.transfers)
+    .map(fields)
+    .filter((t) => t.account === recipientId);
+  check(
+    legs.length === 1 &&
+      typeof legs[0]?.amount === "number" &&
+      Number.isSafeInteger(legs[0].amount) &&
+      BigInt(legs[0].amount) * TINY === value,
+    "Unexpected native recipient credit",
+  );
+  const txId = text(
+    parent.transaction_id,
+    /^0\.0\.[1-9]\d*-\d{10}-\d{9}$/,
+    "funding ID",
+  );
+  const body = fields(await load("/transactions/" + txId));
+  check(
+    body.links === undefined || fields(body.links).next === null,
+    "Incomplete funding transfer group",
+  );
+  const group = rows(body.transactions).map(fields);
+  check(
+    group.filter(
+      (t) =>
+        t.consensus_timestamp === stamp &&
+        t.name === "ETHEREUMTRANSACTION" &&
+        t.nonce === 0,
+    ).length === 1,
+    "Funding parent missing from group",
+  );
+  // The native transaction ID binds its child records. Include every negative hbar1 leg.
+  let debit = 0n;
+  for (const tx of group) {
+    check(
+      tx.transaction_id === txId,
+      "Unexpected native funding transaction ID",
+    );
+    for (const l of rows(tx.transfers).map(fields)) {
+      if (l.account !== ADMIN_ID) continue;
+      check(
+        typeof l.amount === "number" && Number.isSafeInteger(l.amount),
+        "Invalid native funding debit",
+      );
+      if (l.amount < 0) debit -= BigInt(l.amount) * TINY;
+    }
+  }
+  check(debit >= value, "Missing hbar1 funding debit");
+  return debit;
 }
 export async function chainFunding(
   rpc: JsonRpcProvider,
@@ -291,7 +399,11 @@ export async function requireAffordable(
     if (deficit > 0n) {
       const creation =
         a.fresh && balance === 0n ? firstFundingFee - feeCeilings.topup : 0n;
-      need += deficit + BigInt(a.topups) * feeCeilings.topup + creation;
+      need +=
+        deficit +
+        BigInt(a.topups) * feeCeilings.topup +
+        creation +
+        (creation > 0n ? TINY : 0n);
     }
   }
   console.log(
@@ -315,12 +427,29 @@ export async function admit(
   dir: string,
   write: boolean,
 ) {
-  if (await existing(join(dir, "admission.json"))) return;
   if (write)
     check(
       Boolean(process.env.HEIRLOAN_FIXTURE_HOME),
       "Set HEIRLOAN_FIXTURE_HOME to the canonical journal directory",
     );
+  if (write && scope !== "conservation") {
+    const diamond = "0xe0b2b709b8a2f796d765b83efd4659443e0afb19";
+    const prerequisite =
+      scope === "public"
+        ? ["conservation-" + diamond, "evidence.json"]
+        : ["public-" + diamond, "default-evidence.json"];
+    check(
+      await existing(join(base, ".env-conservation", ...prerequisite)),
+      "Previous fixture has not completed its verified evidence.",
+    );
+  }
+  const first =
+    scope === "isolated" ? "deploy" : scope === "public" ? "edge-1" : "child-0";
+  if (
+    (await existing(join(dir, "admission.json"))) &&
+    (await existing(join(dir, first + ".json")))
+  )
+    return;
   const root = await Wallet.fromEncryptedJson(
     await readFile(join(base, ".env-conservation", "children.json"), "utf8"),
     await readFile(join(base, ".env-s4-buyer", "password"), "utf8"),

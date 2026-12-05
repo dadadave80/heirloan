@@ -30,6 +30,7 @@ import {
   existing,
   FixtureTransactions,
   verifyFixtureRoot,
+  currentIntent,
   record,
   TINY,
   type Signer,
@@ -240,11 +241,13 @@ async function main() {
     mode + "-" + target.toLowerCase(),
   );
   const scope = mode;
-  await admit(scope, rpc, base, dir, write);
   const tx = new FixtureTransactions(rpc, dir, write);
   const seedSigner = await wallet(".env-underwriter", "wallet.json");
   check(seedSigner.address === seed, "Wrong fixture seed");
   const liquid = await usdc.getFunction("balanceOf").staticCall(seed);
+  if (write && mode === "isolated" && (await rpc.getCode(isolated)) === "0x")
+    check(liquid >= 50000n, "Independent isolated USDC deposit is underfunded");
+  await admit(scope, rpc, base, dir, write);
   console.log(
     stringify({
       fixture: mode,
@@ -327,7 +330,7 @@ async function main() {
     );
   }
   async function expiry(key: string) {
-    const old = await existing<{ raw: string }>(join(dir, key + ".json"));
+    const old = await currentIntent(dir, key);
     if (old) {
       const data = Transaction.from(old.raw).data;
       return Number(
@@ -411,7 +414,7 @@ async function main() {
     leaf: Signer = seedSigner;
   const path = [seed];
   let lastApp = id("Heirloan isolated default v1:" + isolated);
-  const loanFile = await existing(join(dir, "borrow.json"));
+  const loanFile = await currentIntent(dir, "borrow");
   if (mode === "public") {
     if (!loanFile) {
       check(!limits.paused, "Public product is paused");
@@ -434,7 +437,7 @@ async function main() {
       const key = "edge-" + (i + 1);
       if (
         i > 0 &&
-        !(await existing(join(dir, key + ".json"))) &&
+        !(await currentIntent(dir, key)) &&
         !(await activatedAccount(target, parent.address))
       )
         return;
@@ -444,7 +447,7 @@ async function main() {
       const existingEdge = await p
         .getFunction("account")
         .staticCall(leaf.address);
-      if (!(await existing(join(dir, key + ".json"))))
+      if (!(await currentIntent(dir, key)))
         check(
           existingEdge.parent === ZeroAddress &&
             existingEdge.earned === 0n &&
@@ -578,12 +581,17 @@ async function verifyDefault(
 ) {
   const address = getAddress(await p.getAddress()),
     loan = await p.getFunction("loan").staticCall(loanId);
+  const scheduled = event(draw, address, "Scheduled");
   const evidence = await scheduledEvidence(
     address,
     loan.payer,
     loan.schedule,
     loanId,
-    600000n,
+    scheduled.gasLimit,
+  );
+  check(
+    evidence.expiry === String(scheduled.expiry) + ".000000000",
+    "Native expiry differs from the original draw",
   );
   if (evidence.status === "pending") {
     console.log(stringify(evidence));
@@ -617,6 +625,20 @@ async function verifyDefault(
       ),
     "Missing per-edge default evidence",
   );
+  const logsInBlock = await rpc.getLogs({
+    address,
+    fromBlock: blockNumber,
+    toBlock: blockNumber,
+  });
+  const related = logsInBlock.filter(
+    (l) =>
+      l.topics[0] === iface.getEvent("Defaulted")!.topicHash &&
+      iface.decodeEventLog("Defaulted", l.data, l.topics).loanId === loanId,
+  );
+  check(related.length === 1, "Missing unique callback in RPC block");
+  const concurrent = logsInBlock.some(
+    (l) => l.transactionHash !== related[0]!.transactionHash,
+  );
   const positions = [];
   for (let i = 0; i < path.length; i++) {
     const who = path[i]!,
@@ -633,20 +655,44 @@ async function verifyDefault(
         l.loanId === loanId &&
         l.child === child &&
         l.edgeReduction === (child === ZeroAddress ? 0n : principal) &&
-        l.baseBurn === (i === 0 ? principal : 0n) &&
-        l.earnedBurn === 0n,
+        (i === 0
+          ? l.baseBurn + l.earnedBurn === principal
+          : l.baseBurn === 0n && l.earnedBurn === 0n) &&
+        (!isolated || l.earnedBurn === 0n),
       "Incorrect edge loss for " + who,
     );
-    check(
-      after.incoming === before.incoming - (i ? principal : 0n) &&
-        after.outgoing ===
-          before.outgoing - (child !== ZeroAddress ? principal : 0n) &&
-        after.base === before.base - (i === 0 ? principal : 0n) &&
-        after.debt === before.debt - (i === path.length - 1 ? principal : 0n) &&
-        after.activeLoan === 0n,
-      "Unexpected post-default position",
-    );
-    positions.push({ who, before: [...before], after: [...after] });
+    if (i === 0 && l.baseBurn > 0n)
+      check(
+        events.some(
+          (e) =>
+            e.name === "SeedCapitalLoss" &&
+            e.args.seed === who &&
+            e.args.amount === l.baseBurn,
+        ),
+        "Missing matching seed share burn",
+      );
+    const transactionOnly = !isolated && i === 0 && concurrent;
+    if (!transactionOnly)
+      check(
+        after.incoming === before.incoming - (i ? principal : 0n) &&
+          after.outgoing ===
+            before.outgoing - (child !== ZeroAddress ? principal : 0n) &&
+          after.base === before.base - l.baseBurn &&
+          after.earned === before.earned - l.earnedBurn &&
+          after.debt ===
+            before.debt - (i === path.length - 1 ? principal : 0n) &&
+          after.activeLoan === 0n,
+        "Unexpected post-default position",
+      );
+    positions.push({
+      who,
+      before: [...before],
+      after: [...after],
+      sharedBlock: transactionOnly,
+      edgeReduction: l.edgeReduction,
+      earnedBurn: l.earnedBurn,
+      baseBurn: l.baseBurn,
+    });
   }
   check(
     (await p.getFunction("loan").staticCall(loanId, { blockTag: blockNumber }))

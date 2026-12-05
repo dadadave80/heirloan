@@ -10,10 +10,13 @@ import {
   getAddress,
 } from "ethers";
 import { deployment, heirloanAbi } from "../web/generated/heirloan";
-import { scheduledEvidence } from "./schedule-evidence";
+import { chainFunding } from "./fixture-budget";
+import { scheduledEvidence, originalSchedule } from "./schedule-evidence";
 import {
   check,
   FixtureTransactions,
+  paddedGas,
+  HBAR,
   existing,
   verifyFixtureRoot,
 } from "./fixture-transactions";
@@ -40,6 +43,8 @@ async function main() {
     );
     const home = process.env.HEIRLOAN_FIXTURE_HOME;
     const fixture = process.argv.includes("--public-fixture");
+    let fixtureDigest: string | undefined;
+    let recipients: string[] = [];
     let loanId = 1n,
       borrower = "0x81529584971717651fF63780c13287a8dC49873a";
     if (fixture) {
@@ -53,6 +58,7 @@ async function main() {
         fixture: string;
         target: string;
         loanId: string;
+        attestationDigest: string;
       }>(join(dir, "default-evidence.json"));
       check(
         report?.fixture === "public-depth-eight" &&
@@ -61,6 +67,7 @@ async function main() {
         "Missing confirmed public fixture evidence",
       );
       loanId = BigInt(report.loanId);
+      fixtureDigest = report.attestationDigest;
       const root = await Wallet.fromEncryptedJson(
         await readFile(
           join(home, ".env-conservation", "children.json"),
@@ -71,6 +78,14 @@ async function main() {
       check(root instanceof HDNodeWallet, "Unexpected fixture wallet");
       verifyFixtureRoot(root);
       borrower = root.deriveChild(27).address;
+      recipients = [
+        seed,
+        "0x81529584971717651fF63780c13287a8dC49873a",
+        ...Array.from(
+          { length: 8 },
+          (_, i) => root.deriveChild(20 + i).address,
+        ),
+      ];
     }
     const product = new Contract(productAddress, iface, rpc),
       l = await product.getFunction("loan").staticCall(loanId),
@@ -83,19 +98,41 @@ async function main() {
         (await payer.getFunction("diamond").staticCall()) === productAddress,
       "First-loan refund binding mismatch",
     );
+    const schedule = await originalSchedule(
+      productAddress,
+      l.payer,
+      l.schedule,
+      loanId,
+      l.due,
+    );
     const evidence = await scheduledEvidence(
       productAddress,
       l.payer,
       l.schedule,
       loanId,
-      600000n,
+      schedule.gasLimit,
+    );
+    check(
+      evidence.expiry === String(schedule.expiry) + ".000000000",
+      "Native expiry differs from the original event",
     );
     if (evidence.status === "pending") {
       console.log(JSON.stringify(evidence));
       return;
     }
+    if (fixture)
+      check(
+        fixtureDigest === evidence.hash.digest,
+        "Saved public default digest differs from native receipt",
+      );
     const value = await rpc.getBalance(l.payer),
       released = await payer.getFunction("released").staticCall();
+    const reserved = schedule.reserveTinybars * 10000000000n;
+    const scheduledFeeWei = BigInt(evidence.fee) * 10000000000n;
+    check(
+      value <= reserved - scheduledFeeWei,
+      "Payer surplus exceeds funded reserve less the verified fee",
+    );
     const report = {
       loanId: String(loanId),
       payer: l.payer,
@@ -112,6 +149,24 @@ async function main() {
         ]),
       },
     };
+    if (fixture && !released) {
+      const price = (await rpc.getFeeData()).gasPrice;
+      check(price, "Missing attestation gas price");
+      const feeBound =
+        paddedGas(await rpc.estimateGas(report.attestation), price) * price;
+      const paid = await chainFunding(rpc, recipients);
+      check(
+        paid + feeBound <= 50n * HBAR,
+        "Attestation exceeds remaining fixture funding budget",
+      );
+      console.log(
+        JSON.stringify({
+          attestationGasPrice: String(price),
+          attestationGasLimit: String(feeBound / price),
+          priorFundingWei: String(paid),
+        }),
+      );
+    }
     console.log(JSON.stringify(report));
     const flag = process.argv.indexOf("--attestation");
     if (!process.argv.includes("--withdraw-after-attestation") && flag < 0)
@@ -158,14 +213,20 @@ async function main() {
       await readFile(join(home, ".env-underwriter", "password"), "utf8"),
     );
     check(signer.address === seed, "Unexpected refund signer");
-    const tx = new FixtureTransactions(rpc, dir, true);
+    const tx = new FixtureTransactions(
+      rpc,
+      dir,
+      process.argv.includes("--broadcast-testnet"),
+    );
     const result = await tx.send(
       "withdraw",
       signer,
       l.payer,
       payerAbi.encodeFunctionData("withdrawRefund", [seed]),
+      0n,
+      400000000000000000n,
     );
-    check(result, "Missing refund receipt");
+    if (!result) return;
     const e = result.logs
       .filter((x) => x.address === getAddress(l.payer))
       .map((x) => payerAbi.parseLog(x))
@@ -174,6 +235,8 @@ async function main() {
       e?.args.funder === seed &&
         e.args.receiver === seed &&
         e.args.amount > 0n &&
+        e.args.amount ===
+          (await rpc.getBalance(l.payer, result.blockNumber - 1)) &&
         (await rpc.getBalance(l.payer, result.blockNumber)) === 0n,
       "Refund receipt mismatch",
     );

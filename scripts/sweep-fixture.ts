@@ -13,6 +13,7 @@ import {
   check,
   existing,
   FixtureTransactions,
+  currentIntent,
   TINY,
   verifyFixtureRoot,
 } from "./fixture-transactions";
@@ -80,7 +81,7 @@ async function main() {
     for (let i = 20; i < 28; i++) {
       const actor = root.deriveChild(i),
         key = "recover-" + i,
-        prior = await existing<{ raw: string }>(join(dir, key + ".json"));
+        prior = await currentIntent(dir, key);
       const value = prior
         ? Transaction.from(prior.raw).value
         : disposable(await rpc.getBalance(actor.address), feeCeilings.topup);

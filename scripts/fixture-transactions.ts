@@ -72,6 +72,80 @@ export function paddedGas(gas: bigint, price: bigint, maxGas = 4_000_000n) {
   return (gas * 5n) / 4n + 30_000n;
 }
 type Pending = { raw: string; hash: string };
+export async function currentStep(dir: string, key: string) {
+  check(/^[a-z0-9-]+$/.test(key), "Invalid fixture step");
+  let active = key;
+  for (let i = 1; ; i++) {
+    const prior = await existing<{ retiredHash: string }>(
+      join(dir, active + "-retired.json"),
+    );
+    if (!prior) return active;
+    const signed = await existing<Pending>(join(dir, active + ".json"));
+    check(
+      signed?.hash === prior.retiredHash,
+      "Retirement refers to a different journal",
+    );
+    active = key + "-r" + i;
+  }
+}
+export async function currentIntent(dir: string, key: string) {
+  return existing<Pending>(join(dir, (await currentStep(dir, key)) + ".json"));
+}
+/** Retire only a failed original or a confirmed zero-value, same-nonce self cancellation. */
+export async function retireConfirmed(
+  rpc: JsonRpcProvider,
+  dir: string,
+  key: string,
+  originalHash: string,
+  settledHash: string,
+  apply: boolean,
+) {
+  const active = await currentStep(dir, key);
+  const pending = await existing<Pending>(join(dir, active + ".json"));
+  check(
+    pending?.hash === originalHash && keccak256(pending.raw) === originalHash,
+    "Wrong active fixture journal",
+  );
+  const signed = Transaction.from(pending.raw);
+  const [receipt, tx] = await Promise.all([
+    rpc.getTransactionReceipt(settledHash),
+    rpc.getTransaction(settledHash),
+  ]);
+  check(
+    receipt &&
+      tx &&
+      tx.chainId === 296n &&
+      tx.nonce === signed.nonce &&
+      tx.from === signed.from &&
+      receipt.from === signed.from,
+    "Missing matching final signer nonce",
+  );
+  const failed = settledHash === originalHash && receipt.status === 0;
+  const cancelled =
+    settledHash !== originalHash &&
+    receipt.status === 1 &&
+    tx.from === tx.to &&
+    tx.data === "0x" &&
+    tx.value === 0n;
+  check(
+    failed || cancelled,
+    "Original already succeeded or nonce consumed by an unrelated transaction",
+  );
+  const proof = {
+    retiredHash: originalHash,
+    settledHash,
+    block: receipt.blockNumber,
+    kind: failed ? "failed" : "cancelled",
+  };
+  if (apply) {
+    const winner = await record(dir, active + "-retired", proof);
+    check(
+      winner.settledHash === settledHash,
+      "Different retirement already recorded",
+    );
+  }
+  return proof;
+}
 export class FixtureTransactions {
   constructor(
     readonly rpc: JsonRpcProvider,
@@ -87,7 +161,8 @@ export class FixtureTransactions {
     maxFeeWei?: bigint,
     reserveWei = 0n,
   ): Promise<TransactionReceipt | null> {
-    let pending = await existing<Pending>(join(this.dir, key + ".json"));
+    const active = await currentStep(this.dir, key);
+    let pending = await existing<Pending>(join(this.dir, active + ".json"));
     if (!pending) {
       const call = { from: signer.address, to, data, value };
       const est = await this.rpc.estimateGas(call);
@@ -148,12 +223,16 @@ export class FixtureTransactions {
         "pending",
       );
       const reservation = await record(
-        join(dirname(this.dir), "signer-nonces", signer.address),
+        join(
+          process.env.HEIRLOAN_FIXTURE_HOME ?? dirname(this.dir),
+          ".env-fixture-nonces",
+          signer.address,
+        ),
         String(nonce),
-        { scope: basename(this.dir), key },
+        { scope: this.dir, key },
       );
       check(
-        reservation.scope === basename(this.dir) && reservation.key === key,
+        reservation.scope === this.dir && reservation.key === key,
         "Another fixture step already reserved this signer nonce. Reconcile it first.",
       );
       const raw = await signer.signTransaction({
@@ -166,7 +245,7 @@ export class FixtureTransactions {
         gasLimit,
         nonce,
       });
-      pending = await record(this.dir, key, { raw, hash: keccak256(raw) });
+      pending = await record(this.dir, active, { raw, hash: keccak256(raw) });
     }
     const signed = Transaction.from(pending.raw);
     check(

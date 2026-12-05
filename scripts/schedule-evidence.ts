@@ -83,6 +83,55 @@ async function nativeContract(alias: string, load: Retrieve) {
   );
   return text(c.contract_id, account, "contract ID");
 }
+const scheduledEvent = new Interface([
+  "event Scheduled(uint256 indexed loanId,address indexed payer,address indexed schedule,uint256 expiry,uint256 gasLimit,uint256 reserveTinybars)",
+]);
+export async function originalSchedule(
+  target: string,
+  payer: string,
+  schedule: string,
+  loanId: bigint,
+  due: bigint,
+  load: Retrieve = mirrorJson,
+) {
+  const [topic0, topic1] = scheduledEvent.encodeFilterTopics("Scheduled", [
+    loanId,
+  ]);
+  const page = logPage(
+    await load(
+      "/contracts/" +
+        target +
+        "/results/logs?order=asc&limit=2&timestamp=gte:" +
+        String(due - 86400n) +
+        "&timestamp=lte:" +
+        String(due) +
+        "&topic0=" +
+        topic0 +
+        "&topic1=" +
+        topic1,
+    ),
+  );
+  check(
+    page.logs.length === 1 && page.next === null,
+    "Missing unique original schedule event",
+  );
+  const log = page.logs[0]!,
+    args = scheduledEvent.decodeEventLog("Scheduled", log.data, log.topics);
+  check(
+    log.address === target &&
+      args.loanId === loanId &&
+      args.payer === payer &&
+      args.schedule === schedule &&
+      args.gasLimit > 0n &&
+      args.reserveTinybars > 0n,
+    "Original schedule event mismatch",
+  );
+  return {
+    expiry: BigInt(args.expiry),
+    gasLimit: BigInt(args.gasLimit),
+    reserveTinybars: BigInt(args.reserveTinybars),
+  };
+}
 const finalize = new Interface(["function finalize(uint256)"]);
 export async function scheduledEvidence(
   target: string,
