@@ -16,7 +16,12 @@ type Edge = {
   ensBlock: string | null;
   hederaBlock: string | null;
 };
-type Status = { cursor: string | null; complete: boolean; edges: Edge[] };
+type Status = {
+  cursor: string | null;
+  complete: boolean;
+  next: string | null;
+  edges: Edge[];
+};
 const origin = "https://agent.heirloan.workers.dev/name-sync";
 async function load<T>(path = ""): Promise<T> {
   const response = await fetch(origin + path, {
@@ -41,10 +46,16 @@ function Retry() {
     </p>
   );
 }
-async function Register({ selected }: { selected: string | undefined }) {
+async function Register({
+  selected,
+  after,
+}: {
+  selected: string | undefined;
+  after: string | undefined;
+}) {
   let info: Status;
   try {
-    info = await load();
+    info = await load(after ? "?after=" + encodeURIComponent(after) : "");
     if (!Array.isArray(info.edges)) throw Error("Invalid status");
   } catch {
     return <Retry />;
@@ -109,6 +120,13 @@ async function Register({ selected }: { selected: string | undefined }) {
           </li>
         ))}
       </ul>
+      {info.next && (
+        <p>
+          <a href={"/names?after=" + encodeURIComponent(info.next)}>
+            More sponsored names
+          </a>
+        </p>
+      )}
       {picked && (
         <section id="identity" tabIndex={-1}>
           <h2>Live identity</h2>
@@ -141,9 +159,9 @@ async function Register({ selected }: { selected: string | undefined }) {
 export default async function Names({
   searchParams,
 }: {
-  searchParams: Promise<{ account?: string }>;
+  searchParams: Promise<{ account?: string; after?: string }>;
 }) {
-  const { account } = await searchParams;
+  const { account, after } = await searchParams;
   return (
     <div className="page">
       <header>
@@ -165,7 +183,7 @@ export default async function Names({
             name to verify its current operating account.
           </p>
         </section>
-        <Register selected={account} />
+        <Register selected={account} after={after} />
       </main>
       <footer>Unaudited · Testnet USDC only</footer>
     </div>

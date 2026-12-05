@@ -125,3 +125,19 @@ test("signed Sepolia operation stays durable across restart and public state omi
   expect(s.status().edges[0]?.lastTx).toBe(id);
   db.close();
 });
+
+test("public pagination retains the final sponsored account beyond the first fifty", async () => {
+  const db = new Database(":memory:"),
+    s = store(db);
+  const logs = Array.from({ length: 51 }, (_, i) =>
+    delegation(seedAddress, getAddress(toHex(i + 1, { size: 20 })), i),
+  );
+  await s.scan(contract, end, async () => ({ logs, links: { next: null } }));
+  const a = s.status(),
+    b = s.status(a.next);
+  expect(a.edges).toHaveLength(50);
+  expect(b.edges).toHaveLength(1);
+  expect(b.next).toBeNull();
+  expect(b.edges[0]!.account).toBe(getAddress(toHex(1, { size: 20 })));
+  db.close();
+});

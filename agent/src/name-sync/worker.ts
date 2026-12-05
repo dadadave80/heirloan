@@ -71,9 +71,14 @@ export class NameSync {
       return response({ status: "scheduled" });
     }
     if (req.method === "GET") {
-      if (path === "/name-sync") return response(this.store.status());
+      if (path === "/name-sync") {
+        const after = new URL(req.url).searchParams.get("after");
+        if (after && !/^\d{10}\.\d{9}-\d{8}$/.test(after))
+          return response({ error: "Invalid page cursor" }, 400);
+        return response(this.store.status(after));
+      }
       const account = path.split("/")[2] ?? "";
-      if (isAddress(account)) {
+      if (path.split("/").length === 3 && isAddress(account)) {
         const edge = this.store.edge(getAddress(account));
         return response(
           edge ?? { error: "No indexed delegation" },

@@ -91,16 +91,19 @@ export class NameStore {
       ),
     ][0] as Edge | undefined;
   }
-  status(limit = 50) {
+  status(after: string | null = null) {
+    const rows = [
+      ...this.sql.exec(
+        "SELECT account,parent,name,source,generation,status,detail,ensBlock,hederaBlock,lastTx FROM edges WHERE (? IS NULL OR source<?) ORDER BY source DESC LIMIT 51",
+        after,
+        after,
+      ),
+    ];
     return {
       cursor: this.cursor()?.end ?? null,
       complete: !!this.cursor()?.done,
-      edges: [
-        ...this.sql.exec(
-          "SELECT account,parent,name,source,generation,status,detail,ensBlock,hederaBlock,lastTx FROM edges ORDER BY source DESC LIMIT ?",
-          limit,
-        ),
-      ],
+      edges: rows.slice(0, 50),
+      next: rows.length > 50 ? String(rows[49]!.source) : null,
     };
   }
   desired(edge: Edge) {
