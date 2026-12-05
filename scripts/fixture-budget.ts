@@ -1,3 +1,8 @@
+import { ADMIN, ADMIN_ID } from "./fixture-admin";
+import {
+  activationExclusions,
+  nativeRowFingerprint,
+} from "./ens-funding-exclusions";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -26,8 +31,7 @@ import {
 
 // Public Mirror watermark captured before the first authorized fixture transfer.
 export const FUNDING_ANCHOR = "1796436124.626372104";
-export const ADMIN = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd",
-  ADMIN_ID = "0.0.10499114";
+export { ADMIN, ADMIN_ID } from "./fixture-admin";
 const origin = "https://testnet.mirrornode.hedera.com";
 // Independently matched Ethereum calldata, native record and gross hbar1 debit.
 // Each exception applies only to this immutable successful consensus record.
@@ -248,6 +252,7 @@ export async function chainFunding(
     );
     ids.add(text(row.account, /^0\.0\.[1-9]\d*$/, "funding account"));
   }
+  const exclusions = await activationExclusions(rpc, load, height, recipients);
   let path: string | null =
       "/transactions?account.id=" +
       ADMIN_ID +
@@ -258,7 +263,10 @@ export async function chainFunding(
     total = 0n;
   while (path) {
     const page = fields(await load(path));
-    for (const t of rows(page.transactions)) total += fundingDebit(t, ids);
+    for (const t of rows(page.transactions)) {
+      if (!exclusions.delete(nativeRowFingerprint(t)))
+        total += fundingDebit(t, ids);
+    }
     const link = fields(page.links).next;
     check(
       link === null ||
