@@ -3,8 +3,7 @@ import {
   bindRequest,
   chainFunding,
   settledFundingDebit,
-  feeCeilings,
-  firstFundingFee,
+  fundingFeeCeiling,
 } from "./fixture-budget";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -45,6 +44,61 @@ export function boundedFunding(spent: bigint, value: bigint, fee: bigint) {
     spent >= 0n && value > 0n && fee >= 0n && spent + value + fee <= CAP,
     "Combined additional fixture funding exceeds 50 test HBAR",
   );
+}
+export function validateFundingQuote(
+  isolated: boolean,
+  fresh: boolean,
+  gas: bigint,
+  price: bigint,
+) {
+  check(
+    gas > 0n && price > 0n && gas * price <= fundingFeeCeiling(isolated, fresh),
+    "Funding transaction exceeds its fee bound",
+  );
+}
+export async function signFundingQuote(
+  isolated: boolean,
+  fresh: boolean,
+  recipient: string,
+  value: bigint,
+  feeLimit: bigint,
+  price: bigint,
+  nonce: number,
+  invoke: (args: string[]) => Promise<string> = invokeFundingSigner,
+) {
+  validateFundingQuote(isolated, fresh, feeLimit, price);
+  return invoke([
+    "cast",
+    "mktx",
+    recipient,
+    "--value",
+    String(value),
+    "--account",
+    "hbar1",
+    "--from",
+    admin,
+    "--chain",
+    "296",
+    "--rpc-url",
+    "https://testnet.hashio.io/api",
+    "--legacy",
+    "--gas-price",
+    String(price),
+    "--gas-limit",
+    String(feeLimit),
+    "--nonce",
+    String(nonce),
+  ]);
+}
+async function invokeFundingSigner(args: string[]) {
+  const proc = Bun.spawn(args, {
+    stdin: "inherit",
+    stdout: "pipe",
+    stderr: "inherit",
+  });
+  const raw = (await new Response(proc.stdout).text()).trim();
+  check((await proc.exited) === 0, "Local funding signature unavailable");
+  return raw;
 }
 type Request = {
   scope: string;
@@ -167,8 +221,32 @@ async function main() {
             (await rpc.getTransactionCount(admin, "latest")) <= parsed.nonce,
             "Funding nonce superseded or awaiting index; reconcile the original hash",
           );
-          if (!(await rpc.getTransaction(prior.hash)))
+          if (!(await rpc.getTransaction(prior.hash))) {
+            if (prior.recipient === seed) {
+              const original = await existing<Request>(
+                join(state, "funding-requests", prior.request + ".json"),
+              );
+              check(
+                original &&
+                  id(JSON.stringify(original)).slice(2) === prior.request &&
+                  original.from === prior.recipient,
+                "Original funding request differs",
+              );
+              if (original.scope === "isolated-" + isolated.toLowerCase()) {
+                check(
+                  prior.recipient === seed,
+                  "Wrong isolated funding beneficiary",
+                );
+                validateFundingQuote(
+                  true,
+                  false,
+                  parsed.gasLimit,
+                  parsed.gasPrice,
+                );
+              }
+            }
             await rpc.broadcastTransaction(prior.raw);
+          }
           receipt = await rpc.waitForTransaction(prior.hash, 1, 90000);
         }
         check(
@@ -278,10 +356,11 @@ async function main() {
         accountState.ok || accountState.status === 404,
         "Unknown recipient activation status",
       );
-      check(
-        feeLimit * price <=
-          (accountState.status === 404 ? firstFundingFee : feeCeilings.topup),
-        "Funding transaction exceeds its fee bound",
+      validateFundingQuote(
+        privateRun,
+        accountState.status === 404,
+        feeLimit,
+        price,
       );
       boundedFunding(spent, value, feeLimit * price);
       console.log(
@@ -300,33 +379,15 @@ async function main() {
             batch.sponsorNonce,
           "Sponsor changed before funding signature",
         );
-      const proc = Bun.spawn(
-        [
-          "cast",
-          "mktx",
-          req.from,
-          "--value",
-          String(value),
-          "--account",
-          "hbar1",
-          "--from",
-          admin,
-          "--chain",
-          "296",
-          "--rpc-url",
-          "https://testnet.hashio.io/api",
-          "--legacy",
-          "--gas-price",
-          String(price),
-          "--gas-limit",
-          String(feeLimit),
-          "--nonce",
-          String(await rpc.getTransactionCount(admin, "pending")),
-        ],
-        { stdin: "inherit", stdout: "pipe", stderr: "inherit" },
+      const raw = await signFundingQuote(
+        privateRun,
+        accountState.status === 404,
+        req.from,
+        value,
+        feeLimit,
+        price,
+        await rpc.getTransactionCount(admin, "pending"),
       );
-      const raw = (await new Response(proc.stdout).text()).trim();
-      check((await proc.exited) === 0, "Funding signature unavailable");
       const signed = Transaction.from(raw);
       check(
         signed.from === admin &&
