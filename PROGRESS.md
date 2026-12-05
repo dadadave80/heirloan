@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **Local signatures.** The owner approved the second-level borrower grant, the scoped Sepolia operator and the isolated breaker deposit. The authorized transactions use local signer prompts as needed. See the amounts below.
+- **Live underwriting.** The previous paid request expired after its decision. A fresh application requires new borrower consent and the 0.001000 test-USDC fee. The in-house applicant has a zero test-USDC balance. Its first fee and the second-level borrower grant have already been accounted for.
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
@@ -112,3 +112,7 @@ The owner approved up to 15 test HBAR and 0.000100 test USDC for the second-leve
 ## Scoped ENS operator
 
 The Sepolia operator `0x936b93292C48ABc06Ad3d70fa6189976adeDbB52` received the approved 0.000100 test ETH. All four resolver and registry setup calls succeeded. Total owner transaction fees were 0.000001586894396180 test ETH against the 0.000030 ceiling, including one reverted funding attempt. Sepolia block 12,274,256 confirmed the two scoped registrar roles, the separate record writer and original name ownership. [Receipts and role readback](docs/application-intake.md#live-scoped-operator)
+
+## Second-level borrower repayment
+
+Loan 2 settled on Hedera testnet. The in-house borrower drew 0.001000 test USDC and repaid 0.001100. The sponsor earned a claim of 0.000020, the treasury earned a claim of 0.000040, and the borrower gained 0.000040 in credit capacity. Five accounts reconciled. The public journal verified all 19 records at HCS sequences 36–54. Publishing them cost 0.14750182 test HBAR. Confirmed outside revenue remains zero. [Receipts and balances](docs/second-level-loan.md) · [Public books](https://heirloan.vercel.app/books)
