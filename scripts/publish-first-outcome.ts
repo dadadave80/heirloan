@@ -5,6 +5,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import { broadcastHcs, hcsReceipt, prepareHcs, verifyMessage, verifyTopic, type PreparedHcs } from "../agent/src/hcs";
 import { firstLoanBooks, verifyFirstLoanMirror } from "./first-loan-books";
+import historic from "../agent/data/first-loan-books.json";
 import { book } from "../agent/src/books";
 import { messagesFor, type JournalRecord } from "../agent/src/journal";
 
@@ -71,7 +72,18 @@ async function callbackFee() {
   const row = data.transactions.find(
     (t) => t.consensus_timestamp === timestamp,
   );
-  const payer = "0.0.11737219";
+  const payer = historic.accounts.payer;
+  if (
+    !firstLoanBooks.some(
+      (l) =>
+        l.loanId === "1" &&
+        l.body.kind === "reserve" &&
+        l.body.seller === payer &&
+        l.body.payer === historic.accounts.vault &&
+        l.body.amount === 300000000,
+    )
+  )
+    throw Error("Unverified original execution reserve");
   if (
     !row ||
     row.transaction_id !== id ||

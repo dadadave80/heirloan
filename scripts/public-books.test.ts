@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { messagesFor, type JournalRecord } from "../agent/src/journal";
+import {
+  messagesFor,
+  readRecord,
+  type JournalRecord,
+} from "../agent/src/journal";
 import { applicationPaymentBook, book } from "../agent/src/books";
 import { firstLoanBooks } from "./first-loan-books";
 import { readPublicBooks, topic, mirror } from "../web/lib/books";
@@ -197,7 +201,9 @@ test("scheduled loan expense needs the correct native receipt class and exact pa
     },
     { loanId: "1" },
   );
-  const rows = [...history, row(history.length + 1, JSON.stringify(fee))];
+  const messages = await messagesFor(fee);
+  expect(await readRecord(messages)).toEqual(fee);
+  const rows = [...history, row(history.length + 1, messages[0]!)];
   const native = {
     transaction_id: transactionId,
     consensus_timestamp: timestamp,

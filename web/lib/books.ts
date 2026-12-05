@@ -360,21 +360,37 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
             }
           }
           for (const l of group.filter((x) => x.body.kind === "loss")) {
+            if (!deployment) throw Error("Missing product deployment");
+            const diamond = deployment.diamond.toLowerCase();
+            const event = toEventSelector("Defaulted(uint256,address,uint256)");
             const [acct, result] = await Promise.all([
               get<{ evm_address: string }>(
                 "accounts/" + l.body.seller + "?transactions=false",
               ),
               get<{
-                logs: { address: string; topics: string[]; data: string }[];
-              }>("contracts/results/" + id),
+                logs: {
+                  address: string;
+                  timestamp: string;
+                  topics: string[];
+                  data: string;
+                }[];
+                links: { next: string | null };
+              }>(
+                "contracts/" +
+                  diamond +
+                  "/results/logs?timestamp=" +
+                  ts +
+                  "&topic0=" +
+                  event +
+                  "&limit=100",
+              ),
             ]);
-            if (!deployment) throw Error("Missing product deployment");
-            const diamond = deployment.diamond.toLowerCase();
+            if (result.links.next) throw Error("Ambiguous default event page");
             const matching = result.logs.filter(
               (log) =>
                 log.address.toLowerCase() === diamond &&
-                log.topics[0] ===
-                  toEventSelector("Defaulted(uint256,address,uint256)") &&
+                log.timestamp === ts &&
+                log.topics[0] === event &&
                 BigInt(log.topics[1]!) === BigInt(l.loanId!) &&
                 BigInt(log.topics[2]!) === BigInt(acct.evm_address) &&
                 BigInt(log.data) === BigInt(l.body.amount),
