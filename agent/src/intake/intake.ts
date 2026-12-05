@@ -95,6 +95,10 @@ export async function intake(
     if (store.next() !== null || store.nextEvent() !== null) await wake();
     return publicStatus(row, store, row.status === "decided" ? 200 : 202);
   }
+  if (a.account.toLowerCase() === c.sponsor.toLowerCase())
+    return new Response("The underwriter cannot sponsor itself", {
+      status: 400,
+    });
   if (a.expiry <= nowSeconds || a.expiry > nowSeconds + 86400)
     return new Response("Sponsorship consent outside intake window", {
       status: 400,
