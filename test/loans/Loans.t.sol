@@ -49,6 +49,11 @@ contract LoanHarness is Loans {
         LoanLib.state().loans[_id].payer = _payer;
     }
 
+    function edgeState(address _who) external view returns (uint256 incoming_, uint256 outgoing_) {
+        CreditLib.Node storage n = CreditLib.state().nodes[_who];
+        return (n.incoming, n.outgoing);
+    }
+
     function addEarned(address _a, uint256 _amount) external {
         CreditLib.state().nodes[_a].earned += _amount;
         CreditLib.state().earned += _amount;
@@ -386,9 +391,19 @@ contract LoansTest is Test {
         uint256 live = take(id, leaf);
         vm.warp(h.loan(live).due);
         h.finalize(live);
-        for (uint160 i = 3; i < 8; ++i) {
-            (uint256 intermediateFree,,,,) = h.ledger(address(0x1000 + i));
-            assertEq(intermediateFree, 0);
+        (uint256 incoming, uint256 outgoing) = h.edgeState(ROOT);
+        assertEq(incoming, 0);
+        assertEq(outgoing, 5000);
+        (incoming, outgoing) = h.edgeState(SPONSOR);
+        assertEq(incoming, 5000);
+        assertEq(outgoing, 2000);
+        (incoming, outgoing) = h.edgeState(USER);
+        assertEq(incoming, 2000);
+        assertEq(outgoing, 1000);
+        for (uint160 i = 3; i <= 8; ++i) {
+            (incoming, outgoing) = h.edgeState(address(0x1000 + i));
+            assertEq(incoming, 1000);
+            assertEq(outgoing, i == 8 ? 0 : 1000);
         }
         (uint256 leafFree,,,,) = h.ledger(leaf);
         assertEq(leafFree, 1000);
@@ -458,5 +473,20 @@ contract LoansTest is Test {
         h.confirmTerminalReceipt(second, bytes32("old"));
         assertTrue(previouslyReleased.released());
         assertEq(h.receipt(second), bytes32(0));
+    }
+
+    function testConcurrentFundedOffersCannotReplaceOneActiveLoanOrRefundConsumedFunding() public {
+        uint256 a = makeOffer(SPONSOR, USER, 500, 10, "one");
+        uint256 b = makeOffer(SPONSOR, USER, 300, 7, "two");
+        uint256 active = take(a, USER);
+        vm.prank(USER);
+        vm.expectRevert(ILoans.InsufficientCapacity.selector);
+        h.borrow(b, 7);
+        assertEq(h.loan(active).principal, 500);
+        vm.warp(h.offerTerms(a).expiresAt);
+        vm.expectRevert(ILoans.InvalidFunding.selector);
+        h.refundUnusedFunding(a, payable(ROOT));
+        h.refundUnusedFunding(b, payable(ROOT));
+        assertEq(ROOT.balance, RESERVE);
     }
 }

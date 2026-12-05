@@ -10,8 +10,9 @@ function Amount({ label, value }: { label: string; value: bigint }) {
 
 export default async function Home() {
   const snapshot = await readTree().catch(() => null);
-  return <main id="main">
+  return <div className="page">
     <header><a className="wordmark" href="/" aria-label="Heirloan home">Heirloan</a><span>Hedera testnet</span></header>
+    <main id="main" tabIndex={-1}>
     <section className="intro"><h1>Credit tree</h1><p>Follow each sponsor’s delegation from the seed deposit to the borrower.</p></section>
     {!snapshot ? <section aria-label="Network status"><h2>Credit data is unavailable</h2><p>The network could not confirm a consistent snapshot. <a href="/">Retry</a> or <a href={explorer}>check HashScan</a>.</p></section> : <>
       <div className="meta"><span>Verified at block <a href={explorer + "/block/" + snapshot.blockNumber}>{snapshot.blockNumber.toString()}</a></span><a href={explorer + "/contract/" + snapshot.address}>View contract ↗</a></div>
@@ -31,6 +32,7 @@ export default async function Home() {
         </dl>
       </li>)}</ul>}
     </>}
+    </main>
     <footer>Unaudited · Testnet USDC only <a href="https://github.com/dadadave80/heirloan">Source and receipts ↗</a></footer>
-  </main>;
+  </div>;
 }
