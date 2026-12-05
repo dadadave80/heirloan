@@ -109,7 +109,7 @@ async function main() {
     );
     check(
       req.step === "activate"
-        ? publicRun && req.from === path[7] && req.to === req.from
+        ? publicRun && path.includes(req.from) && req.to === req.from
         : [
             publicRun || conservation ? publicDiamond : isolated,
             token,

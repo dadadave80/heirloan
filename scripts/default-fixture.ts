@@ -130,6 +130,43 @@ async function publicHeadroom(p: Contract) {
   );
   return expected("public", loss, stats[2]);
 }
+async function activatedAccount(target: string, actor: string) {
+  const res = await fetch(mirror + "/accounts/" + actor, {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (res.status === 404) {
+    const req = {
+      scope: "public-" + target.toLowerCase(),
+      step: "activate",
+      from: actor,
+      to: actor,
+      data: "0x",
+      value: "0",
+    };
+    const digest = id(JSON.stringify(req)).slice(2);
+    await record(
+      join(base, ".env-conservation", "funding-requests"),
+      digest,
+      req,
+    );
+    console.log(
+      stringify({
+        fundingRequest: digest,
+        activationTinybars: 1,
+        recipient: actor,
+      }),
+    );
+    return null;
+  }
+  check(res.ok, "Fixture Mirror account unavailable");
+  const account = await res.json();
+  check(
+    getAddress(account.evm_address) === actor && !account.deleted,
+    "Unexpected fixture native identity",
+  );
+  return account;
+}
 async function main() {
   check(mode === "public" || mode === "isolated", "Specify public or isolated");
   check(
@@ -337,6 +374,12 @@ async function main() {
       leaf = root.deriveChild(20 + i);
       path.push(leaf.address);
       const key = "edge-" + (i + 1);
+      if (
+        i > 0 &&
+        !(await existing(join(dir, key + ".json"))) &&
+        !(await activatedAccount(target, parent.address))
+      )
+        return;
       lastApp = id(
         "Heirloan public depth fixture v1:" + target + ":" + leaf.address,
       );
@@ -412,36 +455,8 @@ async function main() {
   )
     return;
   if (mode === "public") {
-    const accountCheck = await fetch(mirror + "/accounts/" + leaf.address, {
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    });
-    if (accountCheck.status === 404) {
-      const req = {
-        scope: "public-" + target.toLowerCase(),
-        step: "activate",
-        from: leaf.address,
-        to: leaf.address,
-        data: "0x",
-        value: "0",
-      };
-      const handle = id(JSON.stringify(req)).slice(2);
-      await record(
-        join(base, ".env-conservation", "funding-requests"),
-        handle,
-        req,
-      );
-      console.log(
-        stringify({
-          fundingRequest: handle,
-          activationTinybars: 1,
-          recipient: leaf.address,
-        }),
-      );
-      return;
-    }
-    check(accountCheck.ok, "Leaf Mirror account unavailable");
-    const account = await accountCheck.json();
+    const account = await activatedAccount(target, leaf.address);
+    if (!account) return;
     const t = await query(
       "/accounts/" + account.account + "/tokens?token.id=0.0.429274",
     );
