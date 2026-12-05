@@ -1,5 +1,7 @@
 # Heirloan demo script
 
+The recording uses the deployed application, locally generated narration and optional English captions. [View the walkthrough](demo/heirloan.mp4)
+
 ## Open Apply
 
 **On screen** — Open the application page and point to the resolved seed name. Then open the settled in-house application. Show the advertised fee and its confirmed payment.
