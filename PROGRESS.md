@@ -106,3 +106,7 @@ The public name register reconciled the seed-to-applicant edge at Hedera block 4
 The Worker follows funded applications to the matching on-chain offer, draw and terminal receipt. The first loan’s read-only replay resolved the original draw and repayment. Its origination preceded the Worker, so it has no model forecast. The separate paid application still has a verified decline. No live funded Worker application has contributed a completed observation to calibration. [Outcome tracking release](https://github.com/dadadave80/heirloan/pull/31)
 
 Production browser verification used the paid application’s recorded inputs. With principal set to 0.000004 test USDC, gross check value was 0.0000002792. The free check changed the counterfactual decision to buy. Charging 0.000001 reduced net value to −0.0000007208 and restored the decline. Restoring the original loan size and price reproduced the published decision. [Books](https://heirloan.vercel.app/books) · [Release checks](https://github.com/dadadave80/heirloan/actions/runs/47467950163)
+
+## Scoped ENS operator
+
+The Sepolia operator `0x936b93292C48ABc06Ad3d70fa6189976adeDbB52` received the approved 0.000100 test ETH. All four resolver and registry setup calls succeeded. Total owner transaction fees were 0.000001586894396180 test ETH against the 0.000030 ceiling, including one reverted funding attempt. Sepolia block 12,274,256 confirmed the two scoped registrar roles, the separate record writer and original name ownership. [Receipts and role readback](docs/application-intake.md#live-scoped-operator)
