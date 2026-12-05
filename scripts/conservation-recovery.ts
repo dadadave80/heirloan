@@ -223,7 +223,13 @@ async function main() {
           price,
         ) * price;
     check(fee > 0n && fee <= feeCeilings.topup, "Unexpected recovery fee");
-    const value = groupResidual(totalGrants, expenses, opening, closing, fee);
+    const maximum = groupResidual(totalGrants, expenses, opening, closing, fee);
+    const value = original ? Transaction.from(original.raw).value : maximum;
+    check(
+      value >= 0n && value <= maximum,
+      "Recorded recovery exceeds the verified surplus",
+    );
+
     console.log(
       JSON.stringify({
         fundingHash: hash,
