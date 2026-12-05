@@ -19,6 +19,7 @@ contract LendingHandler is Test {
     uint256 private nonce;
     uint256 public cash;
     uint256 public deposits;
+    uint256 public donations;
     uint256 public exits;
     uint256 public principalLost;
     uint256 public creditsAwarded;
@@ -80,6 +81,13 @@ contract LendingHandler is Test {
         vault.deposit(_amount, actors[_which % 2]);
         cash += _amount;
         deposits += _amount;
+    }
+
+    function donate(uint32 _amount) external {
+        TOKEN.issue(address(this), _amount);
+        TOKEN.transfer(address(vault), _amount);
+        cash += _amount;
+        donations += _amount;
     }
 
     function withdraw(uint8 _which, uint32 _amount) external {

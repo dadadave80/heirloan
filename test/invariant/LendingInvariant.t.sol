@@ -38,7 +38,7 @@ contract LendingInvariantTest is ProductDiamondFixture {
         );
         driver.seedForest();
 
-        bytes4[] memory methods = new bytes4[](7);
+        bytes4[] memory methods = new bytes4[](8);
         methods[0] = driver.deposit.selector;
         methods[1] = driver.withdraw.selector;
         methods[2] = driver.adjustEdge.selector;
@@ -46,6 +46,7 @@ contract LendingInvariantTest is ProductDiamondFixture {
         methods[4] = driver.repay.selector;
         methods[5] = driver.defaultLoan.selector;
         methods[6] = driver.claim.selector;
+        methods[7] = driver.donate.selector;
         targetContract(address(driver));
         targetSelector(FuzzSelector(address(driver), methods));
     }
@@ -101,12 +102,13 @@ contract LendingInvariantTest is ProductDiamondFixture {
         assertEq(s.limits, b + g);
         assertEq(c, driver.cash());
         assertGe(c, q);
-        assertEq(c + x, b + g + q);
+        assertEq(c + x, b + g + q + driver.donations());
         assertEq(b + g + driver.principalLost() + driver.exits(), driver.deposits() + driver.creditsAwarded());
         assertEq(driver.creditsAwarded() + q + driver.paidClaims(), driver.premiumsReceived());
     }
 
     function testRepaymentInOneTreeAndDefaultInAnother() public {
+        driver.donate(123);
         driver.borrow(3, 99, 29);
         driver.borrow(4, 199, 59);
         driver.repay(4);
