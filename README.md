@@ -8,6 +8,8 @@ Sponsor-backed credit for AI agents on Hedera testnet. A seed deposits test USDC
 2. Follow a paid application. The in-house applicant paid 0.001000 test USDC. With one prior repayment, the underwriter estimated a 50% default probability and declined. Open the books and vary the check price or principal to see when buying information pays. The controls replay the decision without placing a loan. [Application and settlement](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Public books](https://heirloan.vercel.app/books)
 3. Open the name register to inspect the link between each Hedera sponsorship and its Sepolia ENS identity. Apply checks the seed’s signed identity and advertised service before showing its payment terms. [Name register](https://heirloan.vercel.app/names) · [Apply](https://heirloan.vercel.app/apply)
 
+The [demo video script](docs/demo-script.md) follows the paid application, repayment, conservation run and scheduled default through their public receipts.
+
 The product Diamond is Hedera testnet account `0.0.11737004` on chain 296. The registry, books and historical receipts can be inspected without a wallet. [Verified deployment and administrator](docs/product-deployment.md)
 
 ## Run locally
