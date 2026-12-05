@@ -379,7 +379,7 @@ export class NameSync {
       }),
     ]);
     const gas = (estimate * 125n) / 100n + 20000n;
-    if (gas > 3_000_000n || fees.maxFeePerGas > 20_000_000n)
+    if (gas > 4_000_000n || fees.maxFeePerGas > 20_000_000n)
       throw Error("Sepolia gas budget exceeded");
     if (
       (await ens.client.getBalance({ address: signer.address })) <
