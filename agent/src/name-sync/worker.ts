@@ -33,6 +33,7 @@ import { NameStore, seedAddress, type NameProof, type Edge } from "./store";
 type Env = {
   SEPOLIA_RPC_URL?: string;
   HEDERA_RPC_URL?: string;
+  NAME_SYNC_MODE?: "read-only" | "scoped-writes";
   NAME_SYNC_KEY?: Hex;
   NAME_SYNC_ADDRESS?: Address;
   NAME_SYNC_RESOLVER?: Address;
@@ -165,6 +166,7 @@ export class NameSync {
           this.store.receipt(pending, r.blockNumber, r.status === "success");
       } catch (e) {
         if (!(e instanceof TransactionReceiptNotFoundError)) throw e;
+        if (this.env.NAME_SYNC_MODE !== "scoped-writes") return;
         if (keccak256(pending.raw) !== pending.hash)
           throw Error("Journal hash mismatch");
         await client.sendRawTransaction({ serializedTransaction: pending.raw });
@@ -293,7 +295,12 @@ export class NameSync {
       NAME_SYNC_KEY: key,
       NAME_SYNC_RESOLVER: ownedResolver,
     } = this.env;
-    if (!operator || !key || !ownedResolver) {
+    if (
+      this.env.NAME_SYNC_MODE !== "scoped-writes" ||
+      !operator ||
+      !key ||
+      !ownedResolver
+    ) {
       progress(
         "pending",
         "Waiting for the scoped Sepolia operator",

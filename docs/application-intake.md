@@ -67,7 +67,7 @@ Generate and simulate the exact owner calls with the operator’s public address
 bun scripts/prepare-name-sync-operator.ts "$OPERATOR_ADDRESS"
 ```
 
-The Worker reads public `NAME_SYNC_ADDRESS` and `NAME_SYNC_RESOLVER` configuration and the dedicated `NAME_SYNC_KEY` secret. Never supply the owner's keystore. Each Worker call requires a fee cap of at most 0.02 gwei and at most 4,000,000 gas. Validate changes on a loopback fork with `bun scripts/simulate-name-sync.ts http://127.0.0.1:19577`. The simulation checks registration, ownership, subregistry and resolver restrictions, all six records and a normal signed ENS identity readback.
+Production defaults to `NAME_SYNC_MODE=read-only`. This mode can reconcile existing records and accept verified public consents. Signing and relay require `NAME_SYNC_MODE=scoped-writes`. The Worker reads public `NAME_SYNC_ADDRESS` and `NAME_SYNC_RESOLVER` configuration and the dedicated `NAME_SYNC_KEY` secret. Never supply the owner's keystore. Each Worker call requires a fee cap of at most 0.02 gwei and at most 4,000,000 gas. Validate changes on a loopback fork with `bun scripts/simulate-name-sync.ts http://127.0.0.1:19577`. The simulation checks registration, ownership, subregistry and resolver restrictions, all six records and a normal signed ENS identity readback.
 
 For the existing second-level fixture, include `--include-applicant` when preparing the owner operations. When the current applicant has no linked child registry, the preparation adds a dedicated subregistry and the owner's attachment call. The prepared operations retain the existing name owner. Existing linked subregistries can receive just the registrar role.
 
