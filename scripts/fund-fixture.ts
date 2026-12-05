@@ -1,0 +1,269 @@
+// Re-estimate a fixture shortfall. The operator unlocks hbar1 through Foundry only when broadcasting.
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import {
+  Wallet,
+  HDNodeWallet,
+  JsonRpcProvider,
+  Contract,
+  Transaction,
+  getAddress,
+  id,
+  keccak256,
+} from "ethers";
+import {
+  existing,
+  record,
+  check,
+  paddedGas,
+  verifyFixtureRoot,
+  HBAR,
+  TINY,
+} from "./fixture-transactions";
+import { publicDiamond, seed } from "./default-fixture";
+const admin = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd";
+const buyer = "0x81529584971717651fF63780c13287a8dC49873a";
+const factory = "0xB4706aAf35D64Cc2ab9e67daAC1cad94101280a2",
+  token = getAddress("0x0000000000000000000000000000000000068cda");
+export const CAP = 50n * HBAR;
+export function shortfall(required: bigint, balance: bigint) {
+  return required > balance
+    ? ((required - balance + TINY - 1n) / TINY) * TINY
+    : 0n;
+}
+export function boundedFunding(spent: bigint, value: bigint, fee: bigint) {
+  check(
+    spent >= 0n && value > 0n && fee >= 0n && spent + value + fee <= CAP,
+    "Combined additional fixture funding exceeds 50 test HBAR",
+  );
+}
+type Request = {
+  scope: string;
+  step: string;
+  from: string;
+  to: string;
+  data: string;
+  value: string;
+};
+type Intent = {
+  raw: string;
+  hash: string;
+  recipient: string;
+  value: string;
+  feeBound: string;
+  request: string;
+};
+async function main() {
+  const ref = process.argv[2];
+  check(
+    ref && /^[a-f0-9]{64}$/.test(ref),
+    "Provide a measured funding-request digest",
+  );
+  const broadcast = process.argv.includes("--broadcast-testnet");
+  const base = resolve(process.env.HEIRLOAN_FIXTURE_HOME ?? "."),
+    state = join(base, ".env-conservation");
+  const req = await existing<Request>(
+    join(state, "funding-requests", ref + ".json"),
+  );
+  check(
+    req && id(JSON.stringify(req)).slice(2) === ref,
+    "Unknown funding request",
+  );
+  const rpc = new JsonRpcProvider("https://testnet.hashio.io/api", undefined, {
+    batchMaxCount: 1,
+  });
+  try {
+    check((await rpc.getNetwork()).chainId === 296n, "Wrong chain");
+    const isolated = getAddress(
+      await new Contract(
+        factory,
+        ["function predict(address,bytes32) view returns(address)"],
+        rpc,
+      )
+        .getFunction("predict")
+        .staticCall(seed, id("Heirloan isolated breaker fixture v1")),
+    );
+    const encrypted = await readFile(join(state, "children.json"), "utf8");
+    const root = await Wallet.fromEncryptedJson(
+      encrypted,
+      await readFile(join(base, ".env-s4-buyer", "password"), "utf8"),
+    );
+    check(root instanceof HDNodeWallet, "Wrong fixture derivation");
+    verifyFixtureRoot(root);
+    const path = Array.from(
+      { length: 8 },
+      (_, i) => root.deriveChild(20 + i).address,
+    );
+    const conservation =
+        req.scope === "conservation-" + publicDiamond.toLowerCase(),
+      publicRun = req.scope === "public-" + publicDiamond.toLowerCase(),
+      privateRun = req.scope === "isolated-" + isolated.toLowerCase();
+    check(conservation || publicRun || privateRun, "Unexpected fixture scope");
+    check(
+      conservation
+        ? req.from === buyer
+        : privateRun
+          ? req.from === seed
+          : [seed, ...path].includes(req.from),
+      "Unrelated recipient",
+    );
+    check(
+      req.step === "activate"
+        ? publicRun && req.from === path[7] && req.to === req.from
+        : [
+            publicRun || conservation ? publicDiamond : isolated,
+            token,
+            ...(privateRun ? [factory] : []),
+          ].includes(req.to),
+      "Unrelated fixture target",
+    );
+    const directory = join(state, "funding");
+    let spent = 0n;
+    for (let i = 0; ; i++) {
+      const slot = "fund-" + String(i).padStart(4, "0");
+      const prior = await existing<Intent>(join(directory, slot + ".json"));
+      if (prior) {
+        const parsed = Transaction.from(prior.raw);
+        check(
+          parsed.from === admin &&
+            parsed.chainId === 296n &&
+            parsed.hash === prior.hash &&
+            parsed.to === prior.recipient &&
+            parsed.data === "0x" &&
+            parsed.value === BigInt(prior.value) &&
+            parsed.gasPrice !== null &&
+            parsed.gasLimit * parsed.gasPrice === BigInt(prior.feeBound),
+          "Invalid recovered funding record",
+        );
+        let receipt = await rpc.getTransactionReceipt(prior.hash);
+        if (!receipt && !broadcast) {
+          console.log(JSON.stringify({ pending: prior.hash }));
+          return;
+        }
+        if (!receipt) {
+          if (!(await rpc.getTransaction(prior.hash)))
+            await rpc.broadcastTransaction(prior.raw);
+          receipt = await rpc.waitForTransaction(prior.hash, 1, 90000);
+        }
+        check(receipt?.status === 1, "Funding transaction requires review");
+        spent += parsed.value + receipt.fee;
+        if (prior.request === ref) {
+          console.log(
+            JSON.stringify({
+              fundingHash: prior.hash,
+              amountWei: prior.value,
+              feeWei: String(receipt.fee),
+              cumulativeWei: String(spent),
+            }),
+          );
+          return;
+        }
+        continue;
+      }
+      check(
+        !(await existing(join(state, req.scope, req.step + ".json"))),
+        "Fixture step already signed; reconcile its original hash",
+      );
+      const price = (await rpc.getFeeData()).gasPrice;
+      check(price && price <= 4_000_000_000_000n, "Unexpected gas price");
+      let value: bigint;
+      if (req.step === "activate") {
+        const q = await fetch(
+          "https://testnet.mirrornode.hedera.com/api/v1/accounts/" + req.from,
+          { redirect: "error" },
+        );
+        if (q.ok) {
+          console.log("Account already active");
+          return;
+        }
+        check(q.status === 404, "Mirror account lookup unavailable");
+        value = TINY;
+      } else {
+        const estimate = await rpc.estimateGas({
+          from: req.from,
+          to: req.to,
+          data: req.data,
+          value: BigInt(req.value),
+        });
+        const required =
+          paddedGas(
+            estimate,
+            price,
+            req.step === "deploy" ? 6_000_000n : 4_000_000n,
+          ) *
+            price +
+          BigInt(req.value);
+        value = shortfall(required, await rpc.getBalance(req.from));
+      }
+      if (value === 0n) {
+        console.log("Measured balance covers the operation");
+        return;
+      }
+      const feeLimit = paddedGas(
+        await rpc.estimateGas({ from: admin, to: req.from, value }),
+        price,
+      );
+      boundedFunding(spent, value, feeLimit * price);
+      console.log(
+        JSON.stringify({
+          recipient: req.from,
+          amountWei: String(value),
+          feeBoundWei: String(feeLimit * price),
+          alreadySpentWei: String(spent),
+          capWei: String(CAP),
+        }),
+      );
+      if (!broadcast) return;
+      const proc = Bun.spawn(
+        [
+          "cast",
+          "mktx",
+          req.from,
+          "--value",
+          String(value),
+          "--account",
+          "hbar1",
+          "--from",
+          admin,
+          "--chain",
+          "296",
+          "--rpc-url",
+          "https://testnet.hashio.io/api",
+          "--legacy",
+          "--gas-price",
+          String(price),
+          "--gas-limit",
+          String(feeLimit),
+          "--nonce",
+          String(await rpc.getTransactionCount(admin, "pending")),
+        ],
+        { stdin: "inherit", stdout: "pipe", stderr: "inherit" },
+      );
+      const raw = (await new Response(proc.stdout).text()).trim();
+      check((await proc.exited) === 0, "Funding signature unavailable");
+      const signed = Transaction.from(raw);
+      check(
+        signed.from === admin &&
+          signed.to === req.from &&
+          signed.value === value &&
+          signed.data === "0x" &&
+          signed.chainId === 296n &&
+          signed.gasLimit === feeLimit &&
+          signed.gasPrice === price,
+        "Funding signature differs from request",
+      );
+      await record(directory, slot, {
+        raw,
+        hash: keccak256(raw),
+        recipient: req.from,
+        value: String(value),
+        feeBound: String(feeLimit * price),
+        request: ref,
+      });
+      i--; // Reconcile the durable winner before consuming the next budget slot.
+    }
+  } finally {
+    await rpc.destroy();
+  }
+}
+if (import.meta.main) await main();
