@@ -6,6 +6,7 @@ import { Wallet, keccak256 } from "ethers";
 import {
   sendOnce,
   gasTopup,
+  borrowGasShortfall,
   rpcValue,
   RESERVE,
   assertFresh,
@@ -57,4 +58,13 @@ test("top-up is capped, scheduled value uses Hedera RPC units and replay needs o
   expect(() =>
     assertFresh([990000n, 0n, 0n, 0n, 990000n], 10000n, 0n, 0n, 0n),
   ).toThrow();
+});
+
+
+test("funds the measured origination and repayment shortfall only, rounded to tinybars", () => {
+  const need = borrowGasShortfall(2551342n, 2100000000000n, 5216510960000000000n);
+  expect(need).toBeGreaterThan(0n);
+  expect(need % rpcValue(1n)).toBe(0n);
+  expect(borrowGasShortfall(2551342n, 2100000000000n, 5216510960000000000n + need)).toBe(0n);
+  expect(() => borrowGasShortfall(6000000n, 2100000000000n, 0n)).toThrow("cap");
 });

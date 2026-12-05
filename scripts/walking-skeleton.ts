@@ -85,6 +85,15 @@ export function gasTopup(balance: bigint) {
   const need = 8n * HBAR - balance;
   return need <= 0n ? 0n : need > 4n * HBAR ? 4n * HBAR : need;
 }
+export function borrowGasShortfall(estimate: bigint, price: bigint, available: bigint) {
+  const padded = estimate * 5n / 4n + 30000n;
+  const origination = padded > 2650000n ? padded : 2650000n;
+  const required = (origination + 275000n) * price;
+  const unit = rpcValue(1n);
+  const missing = required > available ? ((required - available + unit - 1n) / unit) * unit : 0n;
+  requireThat(missing <= 3n * HBAR, "Borrow and repayment gas exceed the in-house supplement cap");
+  return missing;
+}
 export function assertFresh(
   totals: readonly bigint[],
   seed: bigint,
@@ -579,11 +588,21 @@ async function main() {
     0n,
     800000n,
   );
+  const borrowData = protocol.encodeFunctionData("borrow", [offerId, FEE]);
+  const supplement = "borrower-gas-shortfall";
+  if (await readOptional(join(dir, supplement + ".json"))) {
+    await step(supplement, seed, BUYER, "0x");
+  } else if (!await readOptional(join(dir, "borrow.json"))) {
+    const estimate = BigInt(await rpc<string>("eth_estimateGas", [{from: BUYER, to: diamond, data: borrowData}]));
+    const price = BigInt(await rpc<string>("eth_gasPrice", []));
+    const missing = borrowGasShortfall(estimate, price, await balance(BUYER));
+    if (missing > 0n) await step(supplement, seed, BUYER, "0x", missing);
+  }
   const draw = await step(
     "borrow",
     buyer,
     diamond,
-    protocol.encodeFunctionData("borrow", [offerId, FEE]),
+    borrowData,
     0n,
     2650000n,
   );

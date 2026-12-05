@@ -80,7 +80,7 @@ contract UpgradeLoanRefundsTest is ProductDiamondFixture {
         FacetCut[] memory cut = new FacetCut[](1);
         cut[0] = FacetCut(address(new RefundUpgradeGate()), FacetCutAction.Replace, selectors);
         vm.prank(ADMIN);
-        vm.expectRevert();
+        vm.expectRevert("existing lending history");
         AccessControlDiamondCut(product)
             .diamondCut(new FacetCut[](0), address(gate), abi.encodeCall(gate.replaceLoans, (cut)));
         assertEq(IDiamondLoupe(product).facetAddress(ILoans.borrow.selector), OLD);
