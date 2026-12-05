@@ -1,6 +1,7 @@
 import { AllocationReplay } from "./AllocationReplay";
 import { conservation } from "../../lib/conservation";
 import { usdc } from "../../lib/tree";
+export const dynamic = "force-dynamic";
 const explorer = "https://hashscan.io/testnet";
 export default async function Conservation() {
   const evidence = await conservation().catch(() => undefined);
