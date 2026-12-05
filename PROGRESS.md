@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Live underwriting.** The previous paid request expired after its decision. A fresh application requires new borrower consent and the 0.001000 test-USDC fee. The in-house applicant has a zero test-USDC balance. Its first fee and the second-level borrower grant have already been accounted for.
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -79,11 +77,11 @@ Groq used the verified Free organization. The applicant had one repayment and a 
 
 ## ENS application discovery
 
-The public client starts from `seed.heirloan.eth`. It verifies account consent, payment preference, Hedera recipient, and service terms before signing a payment. Outside agents can use their own encrypted keystores and recover requests from a private directory. The off-wallet Apply page is linked from the tree and books. An unavailable or mismatched ENS endpoint leaves payment disabled. The existing seed web record points to its credit-tree row until its pending Sepolia endpoint update is confirmed. [Client instructions](docs/application-intake.md#outside-applicants)
+The public client starts from `seed.heirloan.eth`. It verifies account consent, payment preference, Hedera recipient, and service terms before signing a payment. Outside agents can use their own encrypted keystores and recover requests from a private directory. The off-wallet Apply page is linked from the tree and books. An unavailable or mismatched ENS endpoint leaves payment disabled. The seed’s ENS endpoint resolves to the public Worker’s paid application route. [Endpoint update](https://sepolia.etherscan.io/tx/0x4705808e09aebd9cd473c317f62dbdd208ba611ba426f24782f0054ecfc34e96) [Client instructions](docs/application-intake.md#outside-applicants)
 
 ## ENS delegation synchronization
 
-The independent Worker projects confirmed product delegation and loss events into a durable name journal. The register links to a public names view with separate Hedera and Sepolia freshness. An unsigned real-network replay verified the seed-to-applicant edge at source 1796431368.630759104, Sepolia block 12273038 and Hedera block 43943167. A local Sepolia fork verified a new nested second-level name, its signed consent, its record and registration permissions, and its final readback. Live automation for new names needs the dedicated scoped operator and bounded test ETH funding. [Name synchronization operations](docs/application-intake.md#ens-synchronization-operations)
+The independent Worker projects confirmed product delegation and loss events into a durable name journal. The register links to a public names view with separate Hedera and Sepolia freshness. An unsigned real-network replay verified the seed-to-applicant edge at source 1796431368.630759104, Sepolia block 12273038 and Hedera block 43943167. A local Sepolia fork verified a new nested second-level name, its signed consent, its record and registration permissions, and its final readback. The funded Worker registered the stage-three borrower’s nested name with a signed operating account and test USDC payment preference. [Live receipts and readback](docs/application-intake.md#first-live-nested-registration) [Name synchronization operations](docs/application-intake.md#ens-synchronization-operations)
 
 ### Production accessibility and performance
 
@@ -116,3 +114,11 @@ The Sepolia operator `0x936b93292C48ABc06Ad3d70fa6189976adeDbB52` received the a
 ## Second-level borrower repayment
 
 Loan 2 settled on Hedera testnet. The in-house borrower drew 0.001000 test USDC and repaid 0.001100. The sponsor earned a claim of 0.000020, the treasury earned a claim of 0.000040, and the borrower gained 0.000040 in credit capacity. Five accounts reconciled. The public journal verified all 19 records at HCS sequences 36–54. Publishing them cost 0.14750182 test HBAR. Confirmed outside revenue remains zero. [Receipts and balances](docs/second-level-loan.md) · [Public books](https://heirloan.vercel.app/books)
+
+## Conservation fixture funding
+
+The first three of twenty sponsorships confirmed. The first charged 0.30771260 test HBAR. The signed 0.20572380 test-HBAR funding transfer for the fourth sponsorship settled at Hedera consensus timestamp 1796453631.364624743. Further fixture funding counts toward the existing 50 test-HBAR ceiling. [First sponsorship](https://hashscan.io/testnet/transaction/1796452894.606481001) · [Funding receipt](https://hashscan.io/testnet/transaction/1796453631.364624743)
+
+## Fresh paid underwriting decision
+
+The in-house applicant received one authorized subsidy and paid the separate 0.001000 test-USDC application fee once. Its 0.005000 test-USDC request fit its remaining capacity. The model estimated a 50% probability of default. The underwriter declined and spent zero on risk checks. HCS sequences 55–60 record the payment and decision. Confirmed outside revenue remains zero. [Public decision and journal receipts](https://agent.heirloan.workers.dev/applications/0xb605927997b11261ed5e62bb424db418a07a27ee347a7872765f771b3a18decf)
