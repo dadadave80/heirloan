@@ -422,3 +422,25 @@ test("refund event tinybars match relay wei, native payer debit and original fun
     refundAmounts(gross, gross * TINY, 0n, -gross, gross, fee),
   ).toThrow("fee");
 });
+
+test("only the exact independently attributed prior-stage receipt is exempt from the fixture fee cap", async () => {
+  const { fundingDebit, ADMIN_ID } = await import("./fixture-budget");
+  const old = {
+    name: "ETHEREUMTRANSACTION",
+    result: "SUCCESS",
+    consensus_timestamp: "1796450547.067848956",
+    entity_id: "0.0.11737004",
+    transaction_hash:
+      "bSm4XuJLtqDXl+nLVxSlN8k3ivmeWpLe5q+yWo3FWSWG2UqcNDVlo2Lx1uVnVFFH",
+    charged_tx_fee: 12847610,
+    transfers: [
+      { account: ADMIN_ID, amount: -12847610 },
+      { account: "0.0.802", amount: 12847610 },
+    ],
+  };
+  expect(fundingDebit(old, new Set())).toBe(0n);
+  expect(
+    fundingDebit({ ...old, transaction_hash: "different" }, new Set()),
+  ).toBe(12847610n * TINY);
+  expect(fundingDebit(old, new Set(["0.0.802"]))).toBeGreaterThan(0n);
+});

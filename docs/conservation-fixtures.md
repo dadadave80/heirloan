@@ -39,3 +39,5 @@ bun scripts/loan-refund.ts \
   --attestation 0x382e07b575f9b71ef1f37f222112160db903522e4fe6631b3ea854aad5c45a44 \
   --withdrawal-receipt 0xc269d02b76d769486b9887c5d4873ecd463d8f349f679ef304d032a27165170e
 ```
+
+The stage-four funding scan excludes three earlier transactions whose native hashes, targets, fees, consensus timestamps and hbar1 debits were independently matched to their signed calldata. The first confirmed the already-repaid loan’s callback. The other two funded the distinct stage-three borrower with 12.5 HBAR and 100 test-USDC base units. A changed record or a credit to a stage-four beneficiary remains chargeable. [Loan-one confirmation](https://hashscan.io/testnet/transaction/1796450547.067848956) · [Stage-three borrower gas](https://hashscan.io/testnet/transaction/1796450708.997400104) · [Stage-three repayment premium](https://hashscan.io/testnet/transaction/1796450996.039107104)

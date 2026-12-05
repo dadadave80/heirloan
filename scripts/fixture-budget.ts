@@ -28,6 +28,37 @@ export const FUNDING_ANCHOR = "1796436124.626372104";
 export const ADMIN = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd",
   ADMIN_ID = "0.0.10499114";
 const origin = "https://testnet.mirrornode.hedera.com";
+// Independently matched Ethereum calldata, native record and gross hbar1 debit.
+// Each exception applies only to this immutable successful consensus record.
+const priorStageReceipts = new Map([
+  [
+    "1796450547.067848956",
+    {
+      target: "0.0.11737004",
+      fee: 12847610,
+      debit: 12847610n,
+      hash: "bSm4XuJLtqDXl+nLVxSlN8k3ivmeWpLe5q+yWo3FWSWG2UqcNDVlo2Lx1uVnVFFH",
+    },
+  ],
+  [
+    "1796450708.997400104",
+    {
+      target: "0.0.11740754",
+      fee: 115492640,
+      debit: 1365492640n,
+      hash: "iTV9PcYX4rLkHVamNr8ymQSX+YDuIXjp3VhqkN3KqenEYkyQaOSv7VAgDB+vYdt4",
+    },
+  ],
+  [
+    "1796450996.039107104",
+    {
+      target: "0.0.429274",
+      fee: 7002640,
+      debit: 7002640n,
+      hash: "Nr/6i/QuNqDqUc1WO38LTaOL/r7Enn83vCa0DY0qAdim/4P0Wu1izbyH9ZalUl9T",
+    },
+  ],
+]);
 export function fundingDebit(x: unknown, recipients: ReadonlySet<string>) {
   const tx = fields(x);
   text(tx.consensus_timestamp, /^\d{10}\.\d{9}$/, "funding time");
@@ -59,6 +90,18 @@ export function fundingDebit(x: unknown, recipients: ReadonlySet<string>) {
     typeof fee === "number" && Number.isSafeInteger(fee) && fee >= 0,
     "Invalid charged fee",
   );
+  const prior = priorStageReceipts.get(String(tx.consensus_timestamp));
+  if (
+    prior &&
+    credited === 0n &&
+    tx.name === "ETHEREUMTRANSACTION" &&
+    tx.result === "SUCCESS" &&
+    tx.transaction_hash === prior.hash &&
+    tx.entity_id === prior.target &&
+    fee === prior.fee &&
+    debit === prior.debit
+  )
+    return 0n;
   const created =
     tx.name === "CRYPTOCREATEACCOUNT" &&
     typeof tx.entity_id === "string" &&
