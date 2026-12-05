@@ -3,6 +3,7 @@ import { readAgentIdentity } from "../../../../agent/src/identity/live";
 import { discoverService, numericAccount } from "../../../../agent/src/identity/service";
 import { deployment } from "../../../generated/heirloan";
 import { applicationError, applicationFixture, applicationProxy } from "../../../lib/application-gateway";
+import { acceptsRequestOrigin } from "../../../lib/request-origin";
 
 const maxBody = 8000;
 
@@ -46,18 +47,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  const fetchSite = request.headers.get("sec-fetch-site");
-  const expectedOrigin = new URL(request.url).origin;
-  const developmentLoopback = process.env.NODE_ENV === "development" &&
-    /^http:\/\/(?:127\.0\.0\.1|localhost)(?::[1-9][0-9]{0,4})?$/.test(origin ?? "");
-  const matchesHost = fetchSite === "same-origin" &&
-    origin === (developmentLoopback ? "http://" : "https://") + request.headers.get("host");
-  if ((fetchSite && fetchSite !== "same-origin") ||
-    (origin !== null && (
-      (!developmentLoopback && !origin.startsWith("https://")) ||
-      (origin !== expectedOrigin && !matchesHost)
-    )))
+  if (!acceptsRequestOrigin(request))
     return applicationError("The application must be submitted from this site.", 403);
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json")
     return applicationError("Expected a JSON application.", 415);

@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BaseError, ContractFunctionRevertedError, createWalletClient, custom, formatUnits, getAddress,
-  isAddress, isHash, isHex, type Address, type EIP1193Provider, type Hash, type Hex,
+  isAddress, isHash, isHex, type Address, type Hash, type Hex,
   type TransactionReceipt,
 } from "viem";
 import { getContractError } from "viem/utils";
@@ -11,6 +11,7 @@ import { hederaTestnet } from "viem/chains";
 import { asset, client, product, requireWallet } from "../../lib/borrower";
 import { heirloanAbi } from "../../generated/heirloan";
 import { money } from "../../lib/manage";
+import { signingWallet, useWalletSession } from "../../lib/wallet-session";
 import styles from "./manage.module.css";
 
 type Intent = {
@@ -46,12 +47,6 @@ export function useManageWallet() {
   return wallet;
 }
 
-type Injected = EIP1193Provider & {
-  on?: (event: string, handler: () => void) => void;
-  removeListener?: (event: string, handler: () => void) => void;
-};
-const provider = () => (window as Window & { ethereum?: Injected }).ethereum;
-
 function previousTransaction(): Pending | null {
   try {
     const p = JSON.parse(localStorage.getItem(storageKey) ?? "null") as Pending | null;
@@ -71,9 +66,8 @@ function errorText(error: unknown) {
 }
 
 export function ManageWallet({ children }: { children: ReactNode }) {
-  const [address, setAddress] = useState<Connected>();
-  const [chain, setChain] = useState("");
-  const [ready, setReady] = useState(false);
+  const wallet = useWalletSession();
+  const { account, address } = wallet;
   const [working, setWorking] = useState(false);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
@@ -81,8 +75,6 @@ export function ManageWallet({ children }: { children: ReactNode }) {
   const [receipts, setReceipts] = useState<{ hash: Hash; label: string; account: Address }[]>([]);
   const lock = useRef(false);
   const active = useRef<Pending | null>(null);
-  const identified = useRef(0);
-  const account = chain === "0x128" ? address : undefined;
 
   function track(next: Pending | null) {
     active.current = next;
@@ -95,74 +87,10 @@ export function ManageWallet({ children }: { children: ReactNode }) {
     }
   }
 
-  async function identify(wallet: Injected) {
-    const version = ++identified.current;
-    try {
-      const [addresses, network] = await Promise.all([
-        wallet.request({ method: "eth_accounts" }),
-        wallet.request({ method: "eth_chainId" }),
-      ]);
-      if (version !== identified.current) return;
-      setAddress(addresses[0] ? getAddress(addresses[0]) : undefined);
-      setChain(network.toLowerCase());
-    } catch (error) {
-      if (version === identified.current) {
-        setAddress(undefined);
-        setChain("");
-        throw error;
-      }
-    }
-  }
-
   useEffect(() => {
     active.current = previousTransaction();
     setPending(active.current);
-    const wallet = provider();
-    if (!wallet) {
-      setReady(true);
-      return;
-    }
-    let mounted = true;
-    const refresh = () => {
-      setReady(false);
-      setAddress(undefined);
-      setChain("");
-      void identify(wallet)
-        .catch((error) => { if (mounted) setMessage(errorText(error)); })
-        .finally(() => { if (mounted) setReady(true); });
-    };
-    refresh();
-    wallet.on?.("accountsChanged", refresh);
-    wallet.on?.("chainChanged", refresh);
-    return () => {
-      mounted = false;
-      identified.current++;
-      wallet.removeListener?.("accountsChanged", refresh);
-      wallet.removeListener?.("chainChanged", refresh);
-    };
   }, []);
-
-  async function connect(switchNetwork: boolean) {
-    if (lock.current || !ready) return;
-    lock.current = true;
-    setWorking(true);
-    setMessage("");
-    try {
-      const wallet = provider();
-      if (!wallet) throw Error("Open this page in a browser with a Hedera-compatible EVM wallet.");
-      if (switchNetwork) {
-        await wallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x128" }] });
-      } else {
-        await wallet.request({ method: "eth_requestAccounts" });
-      }
-      await identify(wallet);
-    } catch (error) {
-      setMessage(errorText(error));
-    } finally {
-      setWorking(false);
-      lock.current = false;
-    }
-  }
 
   async function settle(entry: Pending) {
     let receipt: TransactionReceipt;
@@ -193,15 +121,15 @@ export function ManageWallet({ children }: { children: ReactNode }) {
 
   async function send(intent: Intent) {
     if (lock.current || active.current) throw Error("Check the pending receipt before sending another transaction.");
-    if (!provider() || !account) throw Error("Connect a wallet on Hedera testnet.");
+    if (!account || wallet.working) throw Error("Connect a wallet on Hedera testnet.");
     lock.current = true;
     setWorking(true);
     setMessage("");
     try {
-      const wallet = provider()!;
+      const signer = signingWallet();
       const verify = async () => requireWallet(
-        await wallet.request({ method: "eth_chainId" }),
-        await wallet.request({ method: "eth_accounts" }),
+        await signer.request({ method: "eth_chainId" }),
+        await signer.request({ method: "eth_accounts" }),
         account,
       );
       await verify();
@@ -230,7 +158,7 @@ export function ManageWallet({ children }: { children: ReactNode }) {
         throw Error("The token did not confirm the requested operation during simulation.");
       await verify();
       const hash = await createWalletClient({
-        chain: hederaTestnet, transport: custom(wallet),
+        chain: hederaTestnet, transport: custom(signer),
       }).sendTransaction(call);
       const entry = {
         hash, account, to, data: intent.data, value: value.toString(),
@@ -263,16 +191,22 @@ export function ManageWallet({ children }: { children: ReactNode }) {
     }
   }
 
+  const error = wallet.error || message;
   return (
-    <Wallet.Provider value={{ account, busy: working || Boolean(pending), revision, send }}>
+    <Wallet.Provider value={{ account, busy: wallet.working || working || Boolean(pending), revision, send }}>
       <section className={styles.wallet} aria-label="Wallet connection">
         <div>
           <strong>{account ? "Connected wallet" : address ? "Wrong network" : "Wallet disconnected"}</strong>
           <p className={styles.hint}>{address ?? "Connect a Hedera testnet wallet to sign actions."}</p>
         </div>
-        {!account && <button type="button" onClick={() => connect(Boolean(address))} disabled={!ready || working}>
-          {address ? "Switch to Hedera testnet" : "Connect wallet"}
-        </button>}
+        <div className={styles.actions}>
+          {!account && <button type="button" onClick={address ? wallet.switchNetwork : wallet.connect} disabled={!wallet.ready || wallet.working || working}>
+            {address ? "Switch to Hedera testnet" : "Connect wallet"}
+          </button>}
+          {address && <button type="button" className={styles.secondary} onClick={wallet.disconnect} disabled={wallet.working || (working && !pending)}>
+            Disconnect wallet
+          </button>}
+        </div>
       </section>
       <div className={styles.workspace}>
         <div>{children}</div>
@@ -286,11 +220,11 @@ export function ManageWallet({ children }: { children: ReactNode }) {
                 <button type="button" onClick={checkReceipt} disabled={working}>Check transaction receipt</button>
               </div>
             )}
-            {message && <p className={styles.error} role="alert">{message}</p>}
+            {error && <p className={styles.error} role="alert">{error}</p>}
             {receipts.filter((r) => r.account === account).map((r) => (
               <p key={r.hash}><a href={"https://hashscan.io/testnet/transaction/" + r.hash}>{r.label} receipt</a></p>
             ))}
-            {!pending && !message && !receipts.some((r) => r.account === account) &&
+            {!pending && !error && !receipts.some((r) => r.account === account) &&
               <p className={styles.hint}>Confirmed wallet actions appear here.</p>}
           </section>
         </aside>

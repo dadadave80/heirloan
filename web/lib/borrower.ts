@@ -209,7 +209,7 @@ export function requireWallet(
     throw Error("Select the borrower account in your wallet.");
 }
 export async function submit(
-  provider: EIP1193Provider,
+  provider: Pick<EIP1193Provider, "request">,
   displayed: Terms,
   action: Action,
 ): Promise<Hash> {

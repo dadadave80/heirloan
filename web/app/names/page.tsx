@@ -133,6 +133,9 @@ async function Register({
       {picked && (
         <section id="identity" tabIndex={-1}>
           <h2>Live identity</h2>
+          {selectedRow?.name && selectedRow.name.endsWith("." + seedName) && selectedRow.status !== "inactive" && (
+            <p><a href={"/names/consent?account=" + picked}>Sign consent for this account</a></p>
+          )}
           {identity ? (
             <>
               <p>
@@ -186,6 +189,7 @@ export default async function Names({
             Follow each Hedera sponsorship to its nested Sepolia name. Select a
             name to verify its current operating account.
           </p>
+          <a href="/names/consent">Sign nested-name consent</a>
         </section>
         <Register selected={account} after={after} />
       </main>

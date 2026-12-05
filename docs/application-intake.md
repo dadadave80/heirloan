@@ -63,6 +63,8 @@ The first run signs the sponsorship consent and shows the price. To authorize th
 
 Read the public synchronization status at `GET /name-sync/{operatingAddress}`. A new positive delegation creates a job with the name `agent-<Hedera entity number>.<sponsor name>`. The existing in-house fixture keeps `applicant.seed.heirloan.eth`. Each child signs the ENSIP-28 association for the exact assigned name with its own Hedera operating account. A proof for a different name cannot authorize the new association.
 
+In the browser, open `/names/consent`, unlock the delegated account’s encrypted testnet keystore locally, and review the assigned name before signing. Check verification by Hedera EVM address after submitting. The CLI below supports the same consent.
+
 ```sh
 bun scripts/consent-nested-name.ts --keystore /private/path/applicant.json --password-file /private/path/password
 ```

@@ -132,7 +132,7 @@
   cursor: pointer;
 }
 .workspace .primary { background: var(--lime); color: var(--control); }
-.workspace .secondary { background: transparent; color: var(--control); border-color: var(--control); }
+:is(.wallet,.workspace) .secondary { background: transparent; color: var(--control); border-color: var(--control); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 :is(.wallet,.workspace) button:disabled { opacity: .62; cursor: not-allowed; }
 :is(.wallet,.workspace) button:hover:not(:disabled) { filter: brightness(1.1); }

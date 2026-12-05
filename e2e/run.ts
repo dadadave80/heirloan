@@ -5,6 +5,7 @@ import { asset } from "../web/lib/borrower";
 import type { Address } from "viem";
 import { startApplicationFixture } from "./application-fixture";
 import { startScheduleMirrorFixture } from "./schedule-mirror-fixture";
+import { startNameSyncFixture } from "./name-sync-fixture";
 
 const declarations = Bun.file("web/next-env.d.ts");
 const before = await declarations.text();
@@ -16,6 +17,7 @@ const anvil = spawn(
 const anvilClosed = once(anvil, "close");
 let applications: ReturnType<typeof startApplicationFixture> | undefined;
 let schedules: ReturnType<typeof startScheduleMirrorFixture> | undefined;
+let names: Awaited<ReturnType<typeof startNameSyncFixture>> | undefined;
 try {
   const output = createInterface({ input: anvil.stdout });
   const rpc = await Promise.race([
@@ -45,6 +47,7 @@ try {
 
   applications = startApplicationFixture();
   schedules = startScheduleMirrorFixture(rpc, fixture.diamond);
+  names = await startNameSyncFixture();
   const test = Bun.spawn(["bun", "x", "--no-install", "playwright", "test", ...process.argv.slice(2)], {
     stdin: "ignore",
     stdout: "inherit",
@@ -53,6 +56,7 @@ try {
       ...process.env,
       HEIRLOAN_APPLICATION_FIXTURE_URL: applications.url,
       HEIRLOAN_SCHEDULE_MIRROR_FIXTURE_URL: schedules.url,
+      HEIRLOAN_NAME_SYNC_FIXTURE_URL: names.url,
       HEIRLOAN_E2E_BORROWER: fixture.borrower,
       HEIRLOAN_E2E_OFFER: String(fixture.offerId),
       NEXT_PUBLIC_HEIRLOAN_RPC: rpc,
@@ -65,6 +69,7 @@ try {
   await anvilClosed;
   await applications?.stop();
   await schedules?.stop();
+  await names?.stop();
   // Next dev rewrites these import paths even when the app code is unchanged.
   const devDeclarations = before.replaceAll('"./.next/types/', '"./.next/dev/types/');
   if (devDeclarations !== before && await declarations.text() === devDeclarations)

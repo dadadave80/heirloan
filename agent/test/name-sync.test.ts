@@ -186,6 +186,20 @@ test("only a valid signature for the assigned full name can authorize records", 
   ).toBe(false);
   expect(s.proof(signer.address)).toBeNull();
   expect(await acceptNestedProof(s, p, read)).toBe(true);
+  const edge = s.edge(signer.address)!;
+  s.progress(edge, name, "succeeded", "Verified", 5000);
+  expect(await acceptNestedProof(s, p, read)).toBe(true);
+  expect(s.edge(signer.address)?.status).toBe("succeeded");
+  const renewed = expiry + 60n;
+  expect(await acceptNestedProof(s, {
+    ...p,
+    expiresAt: renewed.toString(),
+    signature: await signer.signTypedData(consentData(name, signer.address, renewed)),
+  }, read)).toBe(true);
+  expect(s.edge(signer.address)?.status).toBe("pending");
+  s.progress(edge, name, "succeeded", "Stale readback", 5000);
+  expect(s.edge(signer.address)?.status).toBe("pending");
+  expect(s.proof(signer.address)?.expiresAt).toBe(renewed.toString());
   expect(JSON.stringify(s.status())).not.toContain(p.signature);
   db.close();
 });

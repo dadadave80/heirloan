@@ -41,7 +41,7 @@ async function mined(hash: Hash) {
 async function openRecord(page: Page, signer: Address, kind: "offer" | "loan", id: bigint) {
   await connectOperator(page, signer);
   await page.goto("/manage?tab=funding");
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
   const network = page.getByRole("button", { name: "Switch to Hedera testnet" });
   if (await network.isVisible()) await network.click();
   await page.getByLabel("Record type").selectOption(kind);

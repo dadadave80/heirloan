@@ -5,7 +5,7 @@ import {
 } from "@x402/core/http";
 import type { PaymentRequired } from "@x402/core/types";
 import { bytesToHex, getAddress, isAddress, parseUnits, zeroAddress, type Address, type Hex } from "viem";
-import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
+import type { PrivateKeyAccount } from "viem/accounts";
 import { normalize } from "viem/ens";
 import {
   applicationId,
@@ -17,6 +17,7 @@ import {
 import { mirrorId, network, signTransfer, usdc } from "../../agent/src/intake/native";
 import type { Stage } from "../../agent/src/intake/store";
 import type { UnderwritingDecision } from "../../agent/src/underwriting";
+import { requireTestnetKeystore, unlockTestnetKeystore } from "./browser-keystore";
 
 const api = "/api/application";
 const apply = "https://agent.heirloan.workers.dev/apply";
@@ -90,8 +91,7 @@ export async function prepareApplication(
   const principal = Number(parseUnits(principalText, 6));
   if (principal < 1 || principal > 100_000)
     throw Error("Enter 0.000001 to 0.1 test USDC, with up to six decimal places.");
-  if (!keystore.size || keystore.size > 65_536)
-    throw Error("Select an encrypted testnet keystore JSON file up to 64 KiB.");
+  requireTestnetKeystore(keystore);
 
   const response = await request("?name=" + encodeURIComponent(name));
   if (!response.ok)
@@ -108,16 +108,7 @@ export async function prepareApplication(
     terms.amount !== "1000" || terms.apply !== apply
   ) throw Error("Application terms could not be verified.");
 
-  let account: PrivateKeyAccount;
-  try {
-    const { decryptKeystoreJson, isKeystoreJson } = await import("ethers");
-    const json = await keystore.text();
-    if (!isKeystoreJson(json)) throw Error("Expected an encrypted keystore");
-    const decrypted = await decryptKeystoreJson(json, password);
-    account = privateKeyToAccount(decrypted.privateKey as Hex);
-  } catch {
-    throw Error("Could not unlock the encrypted keystore. Check the file and password.");
-  }
+  const account = await unlockTestnetKeystore(keystore, password);
   if (account.address !== getAddress(terms.account))
     throw Error("The keystore account differs from the ENS operating account.");
 

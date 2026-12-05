@@ -36,6 +36,8 @@ The management specs use the Diamond and loan payer to check delegation, offers,
 
 The admin browser specs use the same disposable chain for policy and role changes, Diamond cuts, overdue loan finalization, and schedule receipt attestation. Worker callback tests exercise the public router, Durable Object alarms, and SQLite state with fixture responses for external Hedera services. Run just those callbacks with `bun test agent/test/worker-callbacks.test.ts`.
 
+The entry specs check that disconnect blocks wallet writes across tabs without losing a submitted receipt, and that an unused borrower account reaches the application form while an active borrower reaches the actual loan. The nested-name spec verifies the signed ENSIP-28 proof in the real NameSync Worker, then runs its alarm and checks the verified record on reload. The local fixture supplies the external ENS and Hedera RPC reads.
+
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
 
 The storage namespace regression reads each product library’s actual Solidity storage pointer, recomputes its ERC-7201 root, and checks its entire 256-slot page against the other product roots and the imported Diamond and Lattice slots. Run `forge test --match-contract StorageNamespacesTest`.

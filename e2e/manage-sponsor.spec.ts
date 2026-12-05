@@ -50,7 +50,7 @@ test("delegates with applicant consent, adjusts the credit, and creates a confir
 
     await connectOperator(page, sponsor);
     await page.goto("/manage");
-    await page.getByRole("button", { name: "Connect wallet" }).click();
+    await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
     const switchNetwork = page.getByRole("button", { name: "Switch to Hedera testnet" });
     if (await switchNetwork.isVisible()) await switchNetwork.click();
 
@@ -91,11 +91,14 @@ test("delegates with applicant consent, adjusts the credit, and creates a confir
 
     await test.step("creates the exact offer from the signed application ID", async () => {
       await page.getByRole("link", { name: "Create an offer for this application" }).click();
-      const reconnect = page.getByRole("button", { name: "Connect wallet" });
-      if (await reconnect.isVisible()) await reconnect.click();
-      if (await switchNetwork.isVisible()) await switchNetwork.click();
       await expect(page.getByLabel("Borrower address")).toHaveValue(child);
       await expect(page.getByLabel("Application ID")).toHaveValue(id);
+      const reconnect = page.getByRole("button", { name: "Connect wallet", exact: true }).and(page.locator(":enabled"));
+      const connected = page.getByText("Connected wallet", { exact: true });
+      await expect(connected.or(reconnect)).toBeVisible();
+      if (await reconnect.isVisible()) await reconnect.click();
+      if (await switchNetwork.isVisible()) await switchNetwork.click();
+      await expect(connected).toBeVisible();
       await page.getByLabel("Principal (test USDC)").fill("0.009000");
       await page.getByLabel("Premium (test USDC)").fill("0.001000");
       await page.getByLabel("Term (seconds)").fill("7200");

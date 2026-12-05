@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
+  formatUnits,
   getAddress,
   isHash,
-  type Address,
-  type EIP1193Provider,
   type Hash,
 } from "viem";
 import {
@@ -17,21 +16,13 @@ import {
   type Action,
   type Terms,
 } from "../../../../lib/borrower";
-import { formatUnits } from "viem";
-type Injected = EIP1193Provider & {
-  on?: (event: string, fn: () => void) => void;
-  removeListener?: (event: string, fn: () => void) => void;
-};
-function provider() {
-  return (window as Window & { ethereum?: Injected }).ethereum;
-}
+import { signingWallet, useWalletSession } from "../../../../lib/wallet-session";
 const amount = (x: bigint) => formatUnits(x, 6) + " test USDC";
 type Tracked = { action: Action; hash: Hash; nonce?: number };
 export default function Controls({ initial }: { initial: Terms }) {
+  const wallet = useWalletSession();
+  const { address, chain } = wallet;
   const [terms, setTerms] = useState(initial),
-    [account, setAccount] = useState<Address>(),
-    [chain, setChain] = useState("0x0"),
-    [walletReady, setWalletReady] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<Tracked>(),
@@ -47,29 +38,7 @@ export default function Controls({ initial }: { initial: Terms }) {
     if (!next) throw Error("This record is unavailable.");
     setTerms(next);
   }
-  async function identify(p: Injected) {
-    const [accounts, currentChain] = await Promise.all([
-      p.request({ method: "eth_accounts" }),
-      p.request({ method: "eth_chainId" }),
-    ]);
-    setAccount(accounts[0] ? getAddress(accounts[0]) : undefined);
-    setChain(currentChain);
-  }
   useEffect(() => {
-    const p = provider();
-    const change = () => {
-      setWalletReady(false);
-      setAccount(undefined);
-      setChain("0x0");
-      if (p)
-        void identify(p)
-          .catch(() => setMessage("Wallet details are unavailable."))
-          .finally(() => setWalletReady(true));
-      else setWalletReady(true);
-    };
-    change();
-    p?.on?.("accountsChanged", change);
-    p?.on?.("chainChanged", change);
     try {
       const text = localStorage.getItem(key);
       if (text) {
@@ -83,10 +52,6 @@ export default function Controls({ initial }: { initial: Terms }) {
     } catch {
       setMessage("Browser storage is unavailable.");
     }
-    return () => {
-      p?.removeListener?.("accountsChanged", change);
-      p?.removeListener?.("chainChanged", change);
-    };
   }, [key]);
   useEffect(() => {
     if (!pending) return;
@@ -180,9 +145,9 @@ export default function Controls({ initial }: { initial: Terms }) {
   }, [pending, key, initial, attempt]);
   const action = actionFor(terms),
     padded = terms.principal + terms.premium;
-  const same = account === terms.borrower,
+  const same = address === terms.borrower,
     network = chain === "0x128";
-  async function run(mode: "connect" | "switch" | "refresh" | Action) {
+  async function run(mode: "refresh" | Action) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -192,25 +157,10 @@ export default function Controls({ initial }: { initial: Terms }) {
         await refresh();
         return;
       }
-      const p = provider();
-      if (!p) throw Error("Open this page in a browser with an EVM wallet.");
-      if (mode === "connect") {
-        await p.request({ method: "eth_requestAccounts" });
-        await identify(p);
-        return;
-      }
-      if (mode === "switch") {
-        await p.request({
-          method: "wallet_switchEthereumChain",
-          params: [{ chainId: "0x128" }],
-        });
-        await identify(p);
-        return;
-      }
-      requireWallet(chain, account ? [account] : [], terms.borrower);
+      requireWallet(chain, address ? [address] : [], terms.borrower);
       if (pending || localStorage.getItem(key))
         throw Error("Check the saved transaction receipt first.");
-      const hash = await submit(p, terms, mode);
+      const hash = await submit(signingWallet(), terms, mode);
       const tracked = { action: mode, hash };
       setPending(tracked);
       setLast(hash);
@@ -307,6 +257,14 @@ export default function Controls({ initial }: { initial: Terms }) {
         </p>
       )}
       <section aria-label="Borrower actions" className="borrower-actions">
+        {address && (
+          <div className="meta">
+            <p className="identity"><strong>{network ? "Connected wallet" : "Wrong network"}</strong>{address}</p>
+            <button className="wallet-disconnect" type="button" disabled={busy || wallet.working} onClick={wallet.disconnect}>
+              Disconnect wallet
+            </button>
+          </div>
+        )}
         {terms.kind === "loan" && terms.state === "Active" && (
           <p>
             Borrower balance {amount(terms.balance)} · Current approval{" "}
@@ -318,17 +276,17 @@ export default function Controls({ initial }: { initial: Terms }) {
         )}
         {action && (
           <>
-            {!account ? (
+            {!address ? (
               <button
-                disabled={!walletReady || busy || !!pending}
-                onClick={() => run("connect")}
+                disabled={!wallet.ready || wallet.working || busy || !!pending}
+                onClick={wallet.connect}
               >
                 Connect borrower wallet
               </button>
             ) : !network ? (
               <button
-                disabled={busy || !!pending}
-                onClick={() => run("switch")}
+                disabled={!wallet.ready || wallet.working || busy || !!pending}
+                onClick={wallet.switchNetwork}
               >
                 Switch to Hedera testnet
               </button>
@@ -337,7 +295,7 @@ export default function Controls({ initial }: { initial: Terms }) {
                 Select the borrower address in your wallet to continue.
               </p>
             ) : (
-              <button disabled={busy || !!pending} onClick={() => run(action)}>
+              <button disabled={wallet.working || busy || !!pending} onClick={() => run(action)}>
                 {action === "draw"
                   ? "Draw " + amount(terms.principal)
                   : action === "approve"
@@ -405,7 +363,7 @@ export default function Controls({ initial }: { initial: Terms }) {
           </p>
         )}
         <p role="status" aria-live="polite">
-          {message}
+          {wallet.error || message}
         </p>
       </section>
     </>
