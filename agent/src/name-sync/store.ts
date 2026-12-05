@@ -167,7 +167,11 @@ export class NameStore {
         p.account,
         JSON.stringify(p),
       );
-      this.sql.exec("UPDATE edges SET next=0 WHERE account=?", p.account);
+      this.sql.exec(
+        "UPDATE edges SET next=0,generation=generation+1,status='pending',detail=? WHERE account=?",
+        "Consent accepted. Waiting for verified ENS records.",
+        p.account,
+      );
     });
   }
   pending() {

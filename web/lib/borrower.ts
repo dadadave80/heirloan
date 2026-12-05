@@ -18,13 +18,18 @@ import { deployment, heirloanAbi } from "../generated/heirloan";
 export type Kind = "offer" | "loan";
 export type Action = "draw" | "approve" | "repay";
 export const asset = getAddress("0x0000000000000000000000000000000000068cda");
-export const product = getAddress(deployment!.diamond);
+const localRpc = process.env.NODE_ENV !== "production"
+  ? process.env.NEXT_PUBLIC_HEIRLOAN_RPC
+  : undefined;
+export const product = getAddress(
+  (localRpc && process.env.NEXT_PUBLIC_HEIRLOAN_DIAMOND) || deployment!.diamond,
+);
 export const client = createPublicClient({
   chain: hederaTestnet,
-  transport: http("https://testnet.hashio.io/api", {
-    timeout: 12000,
-    retryCount: 1,
-  }),
+  transport: http(
+    localRpc ?? "https://testnet.hashio.io/api",
+    { timeout: 12000, retryCount: 1 },
+  ),
 });
 export function positiveId(value: string) {
   return /^[1-9]\d{0,77}$/.test(value) && BigInt(value) < 2n ** 256n;
@@ -204,7 +209,7 @@ export function requireWallet(
     throw Error("Select the borrower account in your wallet.");
 }
 export async function submit(
-  provider: EIP1193Provider,
+  provider: Pick<EIP1193Provider, "request">,
   displayed: Terms,
   action: Action,
 ): Promise<Hash> {

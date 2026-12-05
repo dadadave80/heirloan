@@ -55,3 +55,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Run project checks
         run: bun run check
+      - name: Install Chromium for browser tests
+        run: bunx playwright install --with-deps chromium
+      - name: Run borrower browser tests
+        run: bun run test:e2e

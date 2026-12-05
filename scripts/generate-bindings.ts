@@ -88,6 +88,8 @@ async function main() {
     }
   }
   const sorted = [...abi.keys()].sort().map(key => "  "+abi.get(key)+",").join("\n");
+  const payer = await Bun.file(join(root, "out", "LoanPayer.sol", "LoanPayer.json")).json();
+  const payerAbi = (payer.abi as Abi).map(item => "  "+JSON.stringify(item)+",").join("\n");
   const source = `// Generated from Foundry artifacts and the recorded factory receipt.
 import manifest from "./deployment.json";
 import type { Address, Hash } from "viem";
@@ -96,6 +98,9 @@ export type Deployment = { chainId: 296; diamond: Address; blockNumber: string; 
 export const deployment = manifest as Deployment | null;
 export const heirloanAbi = [
 ${sorted}
+] as const;
+export const loanPayerAbi = [
+${payerAbi}
 ] as const;
 `;
   const bindingsPath = join(generated, "heirloan.ts");

@@ -154,3 +154,19 @@ export const heirloanAbi = [
   {"type":"function","name":"transferFrom","inputs":[{"name":"_from","type":"address","internalType":"address"},{"name":"_to","type":"address","internalType":"address"},{"name":"_value","type":"uint256","internalType":"uint256"}],"outputs":[{"name":"transferred_","type":"bool","internalType":"bool"}],"stateMutability":"pure"},
   {"type":"function","name":"withdraw","inputs":[{"name":"_assets","type":"uint256","internalType":"uint256"},{"name":"_receiver","type":"address","internalType":"address"},{"name":"_owner","type":"address","internalType":"address"}],"outputs":[{"name":"shares_","type":"uint256","internalType":"uint256"}],"stateMutability":"nonpayable"},
 ] as const;
+export const loanPayerAbi = [
+  {"type":"constructor","inputs":[{"name":"_funder","type":"address","internalType":"address"},{"name":"_expiry","type":"uint256","internalType":"uint256"}],"stateMutability":"payable"},
+  {"type":"function","name":"book","inputs":[{"name":"_loanId","type":"uint256","internalType":"uint256"},{"name":"_gasLimit","type":"uint256","internalType":"uint256"}],"outputs":[{"name":"schedule_","type":"address","internalType":"address"}],"stateMutability":"nonpayable"},
+  {"type":"function","name":"diamond","inputs":[],"outputs":[{"name":"","type":"address","internalType":"address"}],"stateMutability":"view"},
+  {"type":"function","name":"expiry","inputs":[],"outputs":[{"name":"","type":"uint256","internalType":"uint256"}],"stateMutability":"view"},
+  {"type":"function","name":"funder","inputs":[],"outputs":[{"name":"","type":"address","internalType":"address"}],"stateMutability":"view"},
+  {"type":"function","name":"release","inputs":[],"outputs":[],"stateMutability":"nonpayable"},
+  {"type":"function","name":"released","inputs":[],"outputs":[{"name":"","type":"bool","internalType":"bool"}],"stateMutability":"view"},
+  {"type":"function","name":"withdrawRefund","inputs":[{"name":"_receiver","type":"address","internalType":"address payable"}],"outputs":[],"stateMutability":"nonpayable"},
+  {"type":"event","name":"RefundWithdrawn","inputs":[{"name":"funder","type":"address","indexed":true,"internalType":"address"},{"name":"receiver","type":"address","indexed":true,"internalType":"address"},{"name":"amount","type":"uint256","indexed":false,"internalType":"uint256"}],"anonymous":false},
+  {"type":"error","name":"BookingFailed","inputs":[{"name":"code","type":"int64","internalType":"int64"}]},
+  {"type":"error","name":"NativeTransferFailed","inputs":[]},
+  {"type":"error","name":"NoCapacity","inputs":[]},
+  {"type":"error","name":"RefundUnavailable","inputs":[]},
+  {"type":"error","name":"Unauthorized","inputs":[]},
+] as const;

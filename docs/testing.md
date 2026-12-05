@@ -22,10 +22,21 @@ The hook installer points this clone’s local `core.hooksPath` at the versioned
 | Vault backing and redemptions | `forge test --match-contract VaultInvariantTest -vv` |
 | Generated public ABI | Build the contracts, then run `bun scripts/generate-bindings.ts --check`. On an intentional ABI change, regenerate with `bun scripts/generate-bindings.ts`, inspect the diff and stage the published bindings. |
 | Agent, walking-skeleton journal, payments and read models | `bun run test` |
+| Borrower, paid application, and credit management lifecycles in Chromium | `bunx playwright install chromium` once, then `bun run test:e2e` |
 | ENS catalog and transaction validation | `python3 -B -m unittest discover -s spikes -p 'S5*_test.py'` |
 | TypeScript and production web build | `bun run typecheck` checks both workspaces and the root TypeScript scripts. `bun run build` builds the production site. |
 
 The complete command stops at the first failed stage. Building from a cold clone can require network access to fetch the compiler and dependencies. Local credit and payment tests use test fixtures, mock RPC responses and mocked Hedera native services. They run with no wallet credentials. The public proof for HTS, HIP-1215, x402 and ENS is in the [spike receipts](spikes.md). The [product deployment record](product-deployment.md) identifies the live Diamond and the scope of its verification.
+
+The browser suite starts a disposable Anvil node on chain ID 296 and deploys the product Diamond through `DeployHeirloan.s.sol`. Chromium exercises the borrower UI with an injected test wallet and asserts the loan, allowance, and token balance on the local chain. Local fixtures supply test USDC and stand in for Hedera’s native token association and scheduling services. The suite uses no funded testnet account and makes no live writes. GitHub Actions runs it after the project checks.
+
+The application suite runs the real intake and underwriting state machine against temporary SQLite storage, with local fixtures for ENS, facilitator settlement, and the Mirror Node response. It verifies the signed consent, the exact native transfer, a single recorded debit on replay, and the decision and receipt read by application ID.
+
+The management specs use the Diamond and loan payer to check delegation, offers, schedule funding and refunds, token and share allowances, vault transfers, and premium claims. They verify recorded events and before-and-after contract state. The test fixture advances time and confirms a terminal schedule receipt to exercise the funder’s released-balance withdrawal.
+
+The admin browser specs use the same disposable chain for policy and role changes, Diamond cuts, overdue loan finalization, and schedule receipt attestation. Worker callback tests exercise the public router, Durable Object alarms, and SQLite state with fixture responses for external Hedera services. Run just those callbacks with `bun test agent/test/worker-callbacks.test.ts`.
+
+The entry specs check that disconnect blocks wallet writes across tabs without losing a submitted receipt, and that an unused borrower account reaches the application form while an active borrower reaches the actual loan. The nested-name spec verifies the signed ENSIP-28 proof in the real NameSync Worker, then runs its alarm and checks the verified record on reload. The local fixture supplies the external ENS and Hedera RPC reads.
 
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
 

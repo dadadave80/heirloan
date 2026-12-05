@@ -1,0 +1,22 @@
+button.disconnect {
+  background: transparent;
+  color: var(--forest);
+  border-color: var(--forest);
+}
+
+.next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 20px;
+  border-radius: 40px;
+  background: var(--lime);
+  color: var(--forest);
+  font: 500 13px/1.4 var(--mono);
+  text-decoration: none;
+}
+
+.next:hover {
+  text-decoration: underline;
+}
