@@ -212,7 +212,11 @@ export async function readPublicBooks(request = fetch) {
   const books = lines.filter((l) => l.body.fixture === undefined);
   const isolated = lines.filter((l) => l.body.fixture === "isolated-breaker");
   let isolatedTotals: ReturnType<typeof replayBooks> | undefined;
-  if (isolated.length) {
+  let isolatedVault: string | undefined;
+  if (
+    isolated.length ||
+    all.some((e) => e.record.body.fixture === "isolated-breaker")
+  ) {
     const r = await request(mirror + "/api/v1/contracts/" + isolatedDiamond, {
       redirect: "error",
       signal: AbortSignal.timeout(10000),
@@ -224,6 +228,13 @@ export async function readPublicBooks(request = fetch) {
     };
     if (fixture.evm_address.toLowerCase() !== isolatedDiamond)
       throw Error("Isolated deployment identity differs");
+    isolatedVault = fixture.contract_id;
+    if (
+      books.some((b) =>
+        [b.body.payer, b.body.seller].includes(fixture.contract_id),
+      )
+    )
+      throw Error("Isolated vault used in public books");
     isolatedTotals = replayBooks(isolated, {}, undefined, fixture.contract_id);
   }
   const expected = period.lines.map((l) =>
@@ -285,6 +296,15 @@ export async function readPublicBooks(request = fetch) {
     isolatedOutcomes.some(
       (e) =>
         e.record.body.fixtureDiamond !== isolatedDiamond ||
+        e.record.body.diamond !== isolatedVault ||
+        !isolated.some(
+          (l) =>
+            l.body.kind === "loss" &&
+            l.loanId === e.record.loanId &&
+            l.body.timestamp === e.record.body.settlementReceipt &&
+            l.body.seller === e.record.body.borrower &&
+            String(l.body.amount) === e.record.body.principalBaseUnits,
+        ) ||
         e.record.body.affiliation !== "in-house",
     )
   )
@@ -325,6 +345,66 @@ type NativeReceipt = {
   transfers: Transfer[];
   token_transfers: (Transfer & { token_id: string })[];
 };
+type DefaultLog = {
+  address: string;
+  timestamp: string;
+  topics: string[];
+  data: string;
+};
+export function verifyLossRecord(
+  l: Book,
+  diamond: string,
+  borrower: string,
+  beneficiary: string,
+  logs: DefaultLog[],
+) {
+  const loan = BigInt(l.loanId!),
+    amount = BigInt(l.body.amount);
+  const at = logs.filter(
+    (x) =>
+      x.address.toLowerCase() === diamond.toLowerCase() &&
+      x.timestamp === l.body.timestamp,
+  );
+  const same = (s: string | undefined, b: bigint) =>
+    s !== undefined && /^0x[0-9a-f]{64}$/i.test(s) && BigInt(s) === b;
+  const def = at.filter(
+    (x) =>
+      x.topics[0] === toEventSelector("Defaulted(uint256,address,uint256)") &&
+      same(x.topics[1], loan),
+  );
+  if (
+    def.length !== 1 ||
+    !same(def[0]!.topics[2], BigInt(borrower)) ||
+    !same(def[0]!.data, amount)
+  )
+    throw Error("Missing default event for receivable");
+  const burns = at.filter(
+    (x) =>
+      x.topics[0] ===
+        toEventSelector(
+          "LossApplied(uint256,address,address,uint256,uint256,uint256)",
+        ) &&
+      same(x.topics[1], loan) &&
+      same(x.topics[2], BigInt(beneficiary)),
+  );
+  if (burns.length !== 1 || !/^0x[0-9a-f]{192}$/i.test(burns[0]!.data))
+    throw Error("Missing loss beneficiary event");
+  const data = burns[0]!.data,
+    earned = BigInt("0x" + data.slice(66, 130)),
+    base = BigInt("0x" + data.slice(130));
+  if (base + earned !== amount)
+    throw Error("Loss beneficiary did not absorb the write-down");
+  const shares = at.filter(
+    (x) =>
+      x.topics[0] === toEventSelector("SeedCapitalLoss(address,uint256)") &&
+      same(x.topics[1], BigInt(beneficiary)),
+  );
+  if (
+    shares.length !== (base > 0n ? 1 : 0) ||
+    (shares.length === 1 && !same(shares[0]!.data, base))
+  )
+    throw Error("Seed share burn differs from loss event");
+}
 async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
   const grouped = new Map<string, Book[]>();
   for (const l of lines) {
@@ -366,6 +446,14 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
           const tokens = row.token_transfers.filter(
             (x) => x.token_id === "0.0.429274",
           );
+          if (
+            tokens.length !== row.token_transfers.length ||
+            (tokens.length &&
+              !group.some(
+                (l) => l.body.asset === "USDC" && l.body.kind !== "loss",
+              ))
+          )
+            throw Error("Unbooked token movement");
           const payments = group.filter((l) =>
             ["application", "risk"].includes(l.body.kind),
           );
@@ -426,43 +514,30 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
               l.body.fixture === "isolated-breaker"
                 ? isolatedDiamond
                 : deployment.diamond.toLowerCase();
-            const event = toEventSelector("Defaulted(uint256,address,uint256)");
-            const [acct, result] = await Promise.all([
+            const [borrower, beneficiary, logs] = await Promise.all([
               get<{ evm_address: string }>(
                 "accounts/" + l.body.seller + "?transactions=false",
               ),
-              get<{
-                logs: {
-                  address: string;
-                  timestamp: string;
-                  topics: string[];
-                  data: string;
-                }[];
-                links: { next: string | null };
-              }>(
+              get<{ evm_address: string }>(
+                "accounts/" + l.body.beneficiary + "?transactions=false",
+              ),
+              get<{ logs: DefaultLog[]; links: { next: string | null } }>(
                 "contracts/" +
                   diamond +
                   "/results/logs?timestamp=" +
                   ts +
-                  "&topic0=" +
-                  event +
-                  "&topic1=0x" +
-                  BigInt(l.loanId!).toString(16).padStart(64, "0") +
-                  "&limit=2",
+                  "&limit=100",
               ),
             ]);
-            if (result.links.next) throw Error("Ambiguous default event page");
-            const matching = result.logs.filter(
-              (log) =>
-                log.address.toLowerCase() === diamond &&
-                log.timestamp === ts &&
-                log.topics[0] === event &&
-                BigInt(log.topics[1]!) === BigInt(l.loanId!) &&
-                BigInt(log.topics[2]!) === BigInt(acct.evm_address) &&
-                BigInt(log.data) === BigInt(l.body.amount),
+            if (logs.links.next)
+              throw Error("Incomplete default event evidence");
+            verifyLossRecord(
+              l,
+              diamond,
+              borrower.evm_address,
+              beneficiary.evm_address,
+              logs.logs,
             );
-            if (matching.length !== 1)
-              throw Error("Missing default event for receivable");
           }
         }
       }),

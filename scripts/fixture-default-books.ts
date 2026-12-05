@@ -128,6 +128,33 @@ export function tagReceiptCounts(lines: Book[]) {
     ),
   );
 }
+export function ordinaryRows(
+  parent: Native,
+  related: Native[],
+  links?: { next: string | null },
+) {
+  check(
+    related.every((t) => t.transaction_id === parent.transaction_id),
+    "Wrong native group identifier",
+  );
+  const group = related.filter((t) => !t.scheduled);
+  check(
+    group.some(
+      (t) =>
+        t.nonce === 0 && t.consensus_timestamp === parent.consensus_timestamp,
+    ) &&
+      group.filter((t) => t.nonce === 0).length === 1 &&
+      (links === undefined || links.next === null) &&
+      group.every(
+        (t) =>
+          t.transaction_id === parent.transaction_id &&
+          t.result === "SUCCESS" &&
+          !t.scheduled,
+      ),
+    "Invalid native transaction group",
+  );
+  return group;
+}
 export async function txGroup(hash: string) {
   check(/^0x[0-9a-f]{64}$/.test(hash), "Invalid public EVM hash");
   const result = await get<Result>("/contracts/results/" + hash);
@@ -150,24 +177,11 @@ export async function txGroup(hash: string) {
   );
   check(matches.length === 1, "Missing unique native parent");
   const parent = matches[0]!;
-  const { transactions: group, links } = await get<{
+  const { transactions: related, links } = await get<{
     transactions: Native[];
     links?: { next: string | null };
   }>("/transactions/" + parent.transaction_id);
-  check(
-    group.filter(
-      (t) =>
-        t.consensus_timestamp === parent.consensus_timestamp && t.nonce === 0,
-    ).length === 1 &&
-      (links === undefined || links.next === null) &&
-      group.every(
-        (t) =>
-          t.transaction_id === parent.transaction_id &&
-          t.result === "SUCCESS" &&
-          !t.scheduled,
-      ),
-    "Invalid native transaction group",
-  );
+  const group = ordinaryRows(parent, related, links);
   return { result, parent, group };
 }
 function checkUSDC(
@@ -176,6 +190,10 @@ function checkUSDC(
   seller: string,
   amount: number,
 ) {
+  check(
+    group.every((t) => t.token_transfers.every((x) => x.token_id === asset)),
+    "Unsupported token movement",
+  );
   const rows = group.filter((t) =>
     t.token_transfers.some((x) => x.token_id === asset),
   );
@@ -463,7 +481,13 @@ export async function defaultBatch(
     check(
       result.amount === reserve &&
         debit(parent, senderId) === -parent.charged_tx_fee - reserve &&
-        group.filter((t) => t.nonce !== 0).every((t) => t.charged_tx_fee === 0),
+        group
+          .filter((t) => t.nonce !== 0)
+          .every(
+            (t) =>
+              t.charged_tx_fee === 0 &&
+              t.transfers.every((x) => x.amount === 0),
+          ),
       "Unaccounted native charges on " + step,
     );
     if (!["borrow", "deposit"].includes(step))
@@ -576,7 +600,12 @@ export async function defaultBatch(
       n.consensus_timestamp === schedule.timestamp,
   );
   check(
-    matched.length === 1 && debit(matched[0]!, feePayer) === -schedule.fee,
+    matched.length === 1 &&
+      matched[0]!.token_transfers.length === 0 &&
+      matched[0]!.transfers.every(
+        (t) => t.amount >= 0 || t.account === feePayer,
+      ) &&
+      debit(matched[0]!, feePayer) === -schedule.fee,
     "Wrong scheduled fee",
   );
   const eventSource = await get<{
@@ -623,7 +652,7 @@ export async function defaultBatch(
       borrower,
       principalBaseUnits: String(principal),
       interestBaseUnits: "0",
-      lostCapitalBaseUnits: String(principal),
+      lostCapitalBaseUnits: String(rootLoss.baseBurn),
       rootBaseBurn: String(rootLoss.baseBurn),
       rootEarnedBurn: String(rootLoss.earnedBurn),
       schedule: schedule.scheduleId,

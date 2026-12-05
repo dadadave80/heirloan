@@ -211,6 +211,12 @@ export function replayBooks(
     const { body: b, applicationId, loanId } = r;
     if ((b.fixture === "isolated-breaker") !== (isolatedVault !== undefined))
       throw Error("Wrong accounting perimeter");
+    if (
+      isolatedVault &&
+      ["reserve", "capital"].includes(b.kind) &&
+      ![b.payer, b.seller].includes(isolatedVault)
+    )
+      throw Error("Movement outside isolated vault");
     const normalized = book(b.kind, b, {
       ...(applicationId === undefined ? {} : { applicationId }),
       ...(loanId === undefined ? {} : { loanId }),
@@ -319,7 +325,8 @@ export function replayBooks(
     if (b.kind === "risk") riskCost = checkInteger(riskCost + b.amount);
     if (b.kind === "loss") {
       if (!b.beneficiary) throw Error("Missing loss beneficiary");
-      if (b.beneficiary === seed) lossCost = checkInteger(lossCost + b.amount);
+      if (b.beneficiary === seed && b.seller !== seed)
+        lossCost = checkInteger(lossCost + b.amount);
     }
     seen.set(r.id, key);
     totals[b.kind] = checkInteger(totals[b.kind] + b.amount);

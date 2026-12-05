@@ -135,17 +135,19 @@ function Journal({
         <section aria-labelledby="isolated-books">
           <h2 id="isolated-books">Isolated breaker fixture</h2>
           <p>
-            Project-controlled test vault. These receipts have their own loan
-            balances and accounting period.
+            The project attributes the listed funding and fees to this fixture.
+            The seed deposits capital and draws its own loan here. Default
+            writes down the vault receivable while the drawn USDC stays with the
+            seed.
           </p>
           <dl className="book-facts">
             <Metric
-              label="Isolated fixture operating costs"
+              label="Isolated fees on published successful steps"
               value={d.isolatedTotals.networkCostTinybars}
               asset="HBAR"
             />
             <Metric
-              label="Isolated seed principal loss"
+              label="Isolated vault receivable written down"
               value={d.isolatedTotals.totals.loss}
               asset="USDC"
             />
@@ -178,7 +180,7 @@ function Journal({
                 asset="USDC"
               />
               <Metric
-                label="Network fees across recorded accounts"
+                label="Network fees on published settlements"
                 value={d.totals.networkCostTinybars}
                 asset="HBAR"
               />

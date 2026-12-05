@@ -102,3 +102,23 @@ test("hollow-account activation charges each demonstrated native payer debit onc
     ),
   ).toThrow();
 });
+
+test("a later scheduled execution sharing an ordinary transaction ID is verified separately", async () => {
+  const { ordinaryRows } = await import("./fixture-default-books");
+  const scheduled = {
+    ...native,
+    nonce: 1,
+    name: "CONTRACTCALL",
+    scheduled: true,
+    consensus_timestamp: "1796460000.000000001",
+  };
+  expect(ordinaryRows(native, [native, scheduled])).toEqual([native]);
+  expect(() => ordinaryRows(native, [native, native])).toThrow();
+  expect(() => ordinaryRows(native, [native], { next: "/next" })).toThrow();
+  expect(() =>
+    ordinaryRows(native, [
+      native,
+      { ...scheduled, transaction_id: "0.0.1-1796460000-000000001" },
+    ]),
+  ).toThrow();
+});

@@ -60,3 +60,39 @@ test("isolated breaker requires the entire seed share burn on its own Diamond", 
   ).toThrow();
   expect(() => confirmDefaultLogs(logs, depthPath[0]!, true, 3n)).toThrow();
 });
+
+test("public reader binds the write-down beneficiary to the actual loss and share burn", async () => {
+  const { verifyLossRecord } = await import("../web/lib/books");
+  const { book } = await import("../agent/src/books");
+  const { target, logs } = evidence(false, false),
+    timestamp = "1796455100.000000001";
+  const line = book(
+    "loss",
+    {
+      beneficiary: "0.0.11736783",
+      payer: "0.0.11737004",
+      seller: "0.0.555",
+      amount: 1,
+      timestamp,
+      transactionId: "0.0.555-1796455100-000000001",
+      nonce: 1,
+      scheduled: true,
+      counterparty: "in-house",
+    },
+    { loanId: "3" },
+  );
+  const native = logs.map((l) => ({ ...l, timestamp })),
+    leaf = depthPath.at(-1)!;
+  expect(() =>
+    verifyLossRecord(line, target, leaf, depthPath[0]!, native),
+  ).not.toThrow();
+  expect(() =>
+    verifyLossRecord(line, target, leaf, depthPath[2]!, native),
+  ).toThrow();
+  expect(() =>
+    verifyLossRecord(line, target, leaf, depthPath[0]!, native.slice(0, -1)),
+  ).toThrow();
+  expect(() =>
+    verifyLossRecord(line, target, depthPath[2]!, depthPath[0]!, native),
+  ).toThrow();
+});

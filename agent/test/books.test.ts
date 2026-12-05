@@ -331,6 +331,27 @@ test("an isolated deployment may reuse a public loan ID without merging receivab
   const isolated = replayBooks([draw, loss], {}, undefined, vault);
   expect(isolated.totals.loss).toBe(50000);
   expect(isolated.underwriterNetUSDC).toBe(-50000);
+  const own = [draw, loss].map((r) =>
+    book(r.body.kind, { ...r.body, seller: seed }, { loanId: "1" }),
+  );
+  const capital = book("capital", {
+    ...fields,
+    seller: vault,
+    payer: seed,
+    transactionId: "0.0.9-1796440000-000000001",
+    timestamp: "1796440001.000000001",
+  });
+  expect(
+    replayBooks([capital, ...own], {}, undefined, vault).underwriterNetUSDC,
+  ).toBe(0);
+  expect(() =>
+    replayBooks(
+      [book("capital", { ...capital.body, seller: "0.0.777" })],
+      {},
+      undefined,
+      vault,
+    ),
+  ).toThrow("isolated vault");
   expect(isolated.confirmedOutsideRevenue).toBe(0);
   expect(() => replayBooks([draw, loss])).toThrow("perimeter");
   expect(() =>
