@@ -2,6 +2,8 @@ import { DecisionCounterfactual } from "./DecisionCounterfactual";
 import type { Metadata } from "next";
 import {
   readPublicBooks,
+  readJournalCosts,
+  topicCreation,
   messageLink,
   topicLink,
   units,
@@ -20,6 +22,7 @@ const kind: Record<BookKind, string> = {
   risk: "Risk check",
   capital: "Seed deposit",
   prefund: "Interest subsidy",
+  applicationSubsidy: "Application fee subsidy",
   draw: "Principal drawn",
   principal: "Principal returned",
   sponsor: "Sponsor premium",
@@ -70,8 +73,10 @@ function Metric({
 }
 function Journal({
   data: d,
+  fees,
 }: {
   data: Awaited<ReturnType<typeof readPublicBooks>>;
+  fees: Awaited<ReturnType<typeof readJournalCosts>> | null;
 }) {
   const hasTotals = d.entries.length > 0 && d.incomplete === 0 && d.reconciled;
   const lastState = new Map<string, Entry>();
@@ -130,18 +135,18 @@ function Journal({
         {hasTotals ? (
           <>
             <p>
-              Published settlements from {utc(times[0]!)} through{" "}
+              All published settlements from {utc(times[0]!)} through{" "}
               {utc(times.at(-1)!)}.
             </p>
             <dl className="summary book-summary">
               <Metric
-                label="Underwriter net income"
+                label="Net income of seed account 0.0.11736783"
                 value={d.totals.underwriterNetUSDC}
                 asset="USDC"
               />
               <Metric
-                label="Independent application fees"
-                value={d.totals.outsideFees}
+                label="Confirmed outside revenue"
+                value={d.totals.confirmedOutsideRevenue}
                 asset="USDC"
               />
               <Metric
@@ -164,6 +169,16 @@ function Journal({
               <Metric
                 label="Interest claims from independent borrowers"
                 value={d.totals.independentInterest}
+                asset="USDC"
+              />
+              <Metric
+                label="Independent application fees"
+                value={d.totals.outsideFees}
+                asset="USDC"
+              />
+              <Metric
+                label="Application fee subsidies"
+                value={d.totals.totals.applicationSubsidy}
                 asset="USDC"
               />
               <Metric
@@ -250,6 +265,73 @@ function Journal({
               })}
             </ul>
           </details>
+        )}
+      </section>
+      <section aria-labelledby="later-operations">
+        <h2 id="later-operations">Operations after the first loan</h2>
+        <p>
+          After the closing balance snapshot at {utc(d.period.end)}, through the
+          journal read above.
+        </p>
+        {hasTotals && (
+          <dl className="book-facts">
+            <Metric
+              label="Subsequent seed-account net income"
+              value={d.laterNetUSDC}
+              asset="USDC"
+            />
+            <Metric
+              label="Subsequent network fees in the settlement register"
+              value={d.laterNetworkFees}
+              asset="HBAR"
+            />
+          </dl>
+        )}
+        {fees ? (
+          <>
+            <dl className="book-facts">
+              <Metric
+                label="Topic creation fee"
+                value={fees.creation}
+                asset="HBAR"
+              />
+              <Metric
+                label={
+                  "HCS submission fees for " + fees.messageCount + " messages"
+                }
+                value={fees.submissions}
+                asset="HBAR"
+              />
+            </dl>
+            <p>
+              Journal expenses come directly from the seed’s native{" "}
+              <a
+                href={
+                  "https://hashscan.io/testnet/transaction/" + topicCreation
+                }
+              >
+                creation receipt
+              </a>{" "}
+              and{" "}
+              <a
+                href={
+                  "https://testnet.mirrornode.hedera.com/api/v1/transactions?account.id=" +
+                  d.period.accounts.seed +
+                  "&transactiontype=CONSENSUSSUBMITMESSAGE&timestamp=gte:" +
+                  topicCreation +
+                  "&order=asc"
+                }
+              >
+                submission receipts
+              </a>
+              .
+            </p>
+          </>
+        ) : (
+          <p>
+            Mirror could not confirm the period’s complete journal fee receipts.{" "}
+            <a href="/books">Retry fee lookup</a>.
+          </p>
         )}
       </section>
       <section aria-labelledby="outcomes">
@@ -415,6 +497,9 @@ function Journal({
 }
 export default async function Books() {
   const data = await readPublicBooks().catch(() => null);
+  const fees = data
+    ? await readJournalCosts(data.submissionTimes).catch(() => null)
+    : null;
   return (
     <div className="page">
       <header>
@@ -435,7 +520,7 @@ export default async function Books() {
           <p>Income, expenses and loan outcomes recorded on Hedera testnet.</p>
         </section>
         {data ? (
-          <Journal data={data} />
+          <Journal data={data} fees={fees} />
         ) : (
           <section>
             <h2>Journal unavailable</h2>

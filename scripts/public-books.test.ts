@@ -138,3 +138,44 @@ test("published application cash requires its exact native receipt, memo, amount
     readPublicBooks(fixture(rows, { receipt }).request),
   ).rejects.toThrow("movement");
 });
+
+test("journal creation and submission expenses use distinct successful Mirror receipts", async () => {
+  const { readJournalCosts, topicCreation } = await import("../web/lib/books");
+  const times = ["1796433095.909094104", "1796434000.000000001"];
+  const base = {
+    nonce: 0,
+    result: "SUCCESS",
+    entity_id: topic,
+    transaction_id: "0.0.11736783-1796433091-000000000",
+  };
+  let omit = false;
+  const stub = (async (url: string) => {
+    const isCreate =
+      new URL(url).searchParams.get("timestamp") === topicCreation;
+    const rows = isCreate
+      ? [
+          {
+            ...base,
+            consensus_timestamp: topicCreation,
+            name: "CONSENSUSCREATETOPIC",
+            charged_tx_fee: 68069913,
+          },
+        ]
+      : times
+          .slice(0, omit ? 1 : 2)
+          .map((ts, i) => ({
+            ...base,
+            consensus_timestamp: ts,
+            name: "CONSENSUSSUBMITMESSAGE",
+            charged_tx_fee: 100 + i,
+          }));
+    return Response.json({ transactions: rows, links: { next: null } });
+  }) as typeof fetch;
+  expect(await readJournalCosts(times, stub)).toEqual({
+    creation: 68069913,
+    submissions: 201,
+    messageCount: 2,
+  });
+  omit = true;
+  await expect(readJournalCosts(times, stub)).rejects.toThrow("missing");
+});

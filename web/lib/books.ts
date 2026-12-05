@@ -97,6 +97,7 @@ export async function readPublicBooks(request = fetch) {
     }
   >();
   let last = 0;
+  const submissionTimes: string[] = [];
   function add(record: JournalRecord, sequences: number[], timestamp: string) {
     const existing = records.get(record.id);
     if (existing && JSON.stringify(existing.record) !== JSON.stringify(record))
@@ -123,6 +124,7 @@ export async function readPublicBooks(request = fetch) {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       const item = JSON.parse(text);
       last = row.sequence_number;
+      submissionTimes.push(row.consensus_timestamp);
       if (item.type !== "chunk") {
         add(await readRecord([text]), [last], row.consensus_timestamp);
         continue;
@@ -212,6 +214,18 @@ export async function readPublicBooks(request = fetch) {
     request,
   );
   const totals = replayBooks(reconciled ? books : []);
+  const throughClose = replayBooks(
+    reconciled
+      ? books.filter(
+          (b) =>
+            b.body.timestamp.padStart(21, "0") <= period.end.padStart(21, "0"),
+        )
+      : [],
+  );
+  const laterNetUSDC =
+    totals.underwriterNetUSDC - throughClose.underwriterNetUSDC;
+  const laterNetworkFees =
+    totals.networkCostTinybars - throughClose.networkCostTinybars;
   const incomplete = Array.from(chunks.values()).filter(
     (g) => g.parts.size < g.count,
   ).length;
@@ -226,6 +240,9 @@ export async function readPublicBooks(request = fetch) {
     incomplete,
     cutoff,
     tipTimestamp: tip?.consensus_timestamp,
+    submissionTimes,
+    laterNetUSDC,
+    laterNetworkFees,
     asOf: new Date().toISOString(),
     historicCount: historic.length,
     historicTotal: expected.length,
@@ -363,4 +380,115 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
         }
       }),
     );
+}
+
+export const topicCreation = "1796432928.989992104";
+type FeeRow = {
+  consensus_timestamp: string;
+  entity_id: string;
+  transaction_id: string;
+  charged_tx_fee: number;
+  nonce: number;
+  result: string;
+  name: string;
+};
+export async function readJournalCosts(
+  stamps: readonly string[],
+  request = fetch,
+) {
+  // Fetch each day's submissions together. Pin both ends to the HCS snapshot observed by the caller.
+  const payer = period.accounts.seed,
+    url = mirror + "/api/v1/transactions",
+    checks = new Set(stamps);
+  const groups = new Map<number, string[]>();
+  for (const ts of stamps) {
+    if (!stamp.test(ts)) throw Error("Invalid journal timestamp");
+    const day = Math.floor(Number(ts.split(".")[0]) / 86400);
+    const g = groups.get(day) ?? [];
+    g.push(ts);
+    groups.set(day, g);
+  }
+  async function page(link: string) {
+    const next = new URL(link, mirror);
+    if (
+      next.origin !== mirror ||
+      next.pathname !== "/api/v1/transactions" ||
+      next.username ||
+      next.password ||
+      next.hash
+    )
+      throw Error("Unexpected fee cursor");
+    const r = await request(next.href, {
+      redirect: "error",
+      cache: "force-cache",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!r.ok) throw Error("Journal fee receipts unavailable");
+    const data = (await r.json()) as {
+      transactions: FeeRow[];
+      links: { next: string | null };
+    };
+    if (
+      !Array.isArray(data.transactions) ||
+      data.transactions.length > 100 ||
+      !data.links ||
+      !(typeof data.links.next === "string" || data.links.next === null)
+    )
+      throw Error("Invalid fee receipts");
+    return data;
+  }
+  function valid(r: FeeRow, name: string) {
+    return (
+      r.name === name &&
+      r.result === "SUCCESS" &&
+      r.entity_id === topic &&
+      r.nonce === 0 &&
+      r.transaction_id.startsWith(payer + "-") &&
+      Number.isSafeInteger(r.charged_tx_fee) &&
+      r.charged_tx_fee >= 0
+    );
+  }
+  const created = (
+    await page(url + "?timestamp=" + topicCreation)
+  ).transactions.find(
+    (r) =>
+      r.consensus_timestamp === topicCreation &&
+      valid(r, "CONSENSUSCREATETOPIC"),
+  );
+  if (!created) throw Error("Missing topic creation receipt");
+  let submissions = 0;
+  for (const g of groups.values()) {
+    let cursor: string | null =
+      url +
+      "?account.id=" +
+      payer +
+      "&transactiontype=CONSENSUSSUBMITMESSAGE&timestamp=gte:" +
+      g[0] +
+      "&timestamp=lte:" +
+      g.at(-1) +
+      "&order=asc&limit=100";
+    const seen = new Set<string>();
+    while (cursor) {
+      if (seen.has(cursor) || seen.size > 100)
+        throw Error("Invalid fee pagination");
+      seen.add(cursor);
+      const data = await page(cursor);
+      cursor = data.links.next;
+      for (const r of data.transactions)
+        if (
+          checks.has(r.consensus_timestamp) &&
+          valid(r, "CONSENSUSSUBMITMESSAGE")
+        ) {
+          submissions += r.charged_tx_fee;
+          checks.delete(r.consensus_timestamp);
+        }
+    }
+  }
+  if (checks.size || !Number.isSafeInteger(submissions))
+    throw Error("Journal fee record missing");
+  return {
+    creation: created.charged_tx_fee,
+    submissions,
+    messageCount: stamps.length,
+  };
 }
