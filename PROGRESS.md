@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **Status page design.** Please share the Juice design or its project link so the new status page can follow the intended design.
+- **Status page design.** Juice is connected. One design generation for the new status page is estimated at $0.60. Please authorize one generation and confirm whether automatic reload is enabled before any design spend.
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
