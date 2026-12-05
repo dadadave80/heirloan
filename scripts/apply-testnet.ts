@@ -10,9 +10,7 @@ import { paymentHeader, unwrap } from "../agent/src/intake/payments";
 import { deployment } from "../web/generated/heirloan";
 
 const url = new URL(process.argv[2] ?? "");
-if (url.protocol !== "https:" || url.hostname.split(".").length !== 4 ||
-    !url.hostname.startsWith("heirloan-agent.") || !url.hostname.endsWith(".workers.dev") ||
-    url.search || url.username || url.password || url.port || url.pathname !== "/apply" || url.hash)
+if (url.href !== "https://agent.heirloan.workers.dev/apply")
   throw Error("Expected the public Heirloan workers.dev /apply endpoint");
 if (!deployment || deployment.chainId !== 296) throw Error("Missing testnet Diamond");
 const sponsor = "0x27948195325941D2Cb528c075338335EdF02c79C";
