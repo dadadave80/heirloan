@@ -21,7 +21,7 @@ export function compressedKey(operator: PrivateKeyAccount) {
   return ("0x" + (parseInt(key.slice(-2),16) % 2 ? "03" : "02") + key.slice(4,68)) as Hex;
 }
 
-export type TopicAction = { type:"create"; memo:string } | { type:"submit"; topic:string; message:string };
+export type TopicAction = { type:"create"; memo:string } | { type:"submit"; topic:string; message:string; maxFeeTinybars?:number };
 export type PreparedHcs = {
   id:string;
   method:"createTopic"|"submitMessage";
@@ -41,10 +41,12 @@ export async function prepareHcs(payer:string, operator:PrivateKeyAccount, actio
   const data = action.type === "create"
     ? {consensusCreateTopic:{memo:action.memo,adminKey:key,submitKey:key,autoRenewPeriod:{seconds:Long.fromNumber(7776000)},autoRenewAccount:{accountNum}}}
     : {consensusSubmitMessage:{topicID:{topicNum:numberOf(action.topic)},message:new TextEncoder().encode(action.message)}};
+  const maxFee = action.type === "create" ? 200000000 : (action.maxFeeTinybars ?? 20000000);
+  if (!Number.isSafeInteger(maxFee) || maxFee < 1 || (action.type==="submit" && maxFee>20000000)) throw Error("Invalid HCS transaction fee limit");
   const transactions = await Promise.all(nodes.map(async node => {
     const body = new proto.TransactionBody({
       transactionID:{accountID:{accountNum},transactionValidStart:{seconds:Long.fromNumber(seconds),nanos}},
-      nodeAccountID:{accountNum:Long.fromNumber(node.number)},transactionFee:Long.fromNumber(action.type === "create" ? 200000000 : 20000000),
+      nodeAccountID:{accountNum:Long.fromNumber(node.number)},transactionFee:Long.fromNumber(maxFee),
       transactionValidDuration:{seconds:Long.fromNumber(120)},...data,
     });
     const bodyBytes=proto.TransactionBody.encode(body, new Writer()).finish();

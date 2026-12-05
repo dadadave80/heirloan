@@ -32,3 +32,16 @@ test("native HCS envelopes bind the signer, topic and message to the same transa
     expect(signed.sigMap?.sigPair?.[0]?.ECDSASecp256k1?.length).toBe(64);
   }
 });
+
+test("a bounded HCS publishing fee is encoded in every node body",async()=>{
+ const signer=privateKeyToAccount(generatePrivateKey());
+ const action={type:"submit" as const,topic:"0.0.45",message:"partial stage-four expense",maxFeeTinybars:1500000};
+ const p=await prepareHcs("0.0.123",signer,action);
+ for(const wire of p.transactions){
+ const outer=proto.Transaction.decode(Buffer.from(wire,"base64"));
+ const signed=proto.SignedTransaction.decode(outer.signedTransactionBytes!);
+ const body=proto.TransactionBody.decode(signed.bodyBytes!);
+ expect(body.transactionFee?.toString()).toBe("1500000");
+ }
+ await expect(prepareHcs("0.0.123",signer,{...action,maxFeeTinybars:0})).rejects.toThrow("fee limit");
+});
