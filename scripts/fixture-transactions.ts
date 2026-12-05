@@ -120,6 +120,12 @@ export async function retireConfirmed(
       receipt.from === signed.from,
     "Missing matching final signer nonce",
   );
+  check(
+    signed.from &&
+      (await rpc.getTransactionCount(signed.from, receipt.blockNumber)) >
+        signed.nonce,
+    "Final record did not consume the original signer nonce",
+  );
   const failed = settledHash === originalHash && receipt.status === 0;
   const cancelled =
     settledHash !== originalHash &&
@@ -151,7 +157,14 @@ export class FixtureTransactions {
     readonly rpc: JsonRpcProvider,
     readonly dir: string,
     readonly broadcast: boolean,
-  ) {}
+    readonly fixtureHome = process.env.HEIRLOAN_FIXTURE_HOME,
+  ) {
+    if (broadcast)
+      check(
+        fixtureHome,
+        "Set the canonical fixture home for every signing or relay operation",
+      );
+  }
   async send(
     key: string,
     signer: Signer,
@@ -223,11 +236,7 @@ export class FixtureTransactions {
         "pending",
       );
       const reservation = await record(
-        join(
-          process.env.HEIRLOAN_FIXTURE_HOME ?? dirname(this.dir),
-          ".env-fixture-nonces",
-          signer.address,
-        ),
+        join(this.fixtureHome!, ".env-fixture-nonces", signer.address),
         String(nonce),
         { scope: this.dir, key },
       );
@@ -249,7 +258,10 @@ export class FixtureTransactions {
     }
     const signed = Transaction.from(pending.raw);
     check(
-      signed.chainId === 296n &&
+      signed.type === 0 &&
+        signed.gasPrice !== null &&
+        signed.gasPrice > 0n &&
+        signed.chainId === 296n &&
         signed.from === signer.address &&
         signed.to === getAddress(to) &&
         signed.data === data &&
@@ -280,8 +292,15 @@ export class FixtureTransactions {
       );
     }
     if (!receipt) {
-      if (!(await this.rpc.getTransaction(pending.hash)))
+      if (!(await this.rpc.getTransaction(pending.hash))) {
+        if (reserveWei > 0n)
+          check(
+            (await this.rpc.getBalance(signer.address)) >=
+              signed.gasLimit * signed.gasPrice + signed.value + reserveWei,
+            "Recorded fixture intent would breach its live signer reserve",
+          );
         await this.rpc.broadcastTransaction(pending.raw);
+      }
       receipt = await this.rpc.waitForTransaction(pending.hash, 1, 90000);
     }
     check(

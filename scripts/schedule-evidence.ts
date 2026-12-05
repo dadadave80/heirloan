@@ -91,9 +91,19 @@ export async function originalSchedule(
   payer: string,
   schedule: string,
   loanId: bigint,
-  due: bigint,
   load: Retrieve = mirrorJson,
 ) {
+  const scheduleId = "0.0." + BigInt(schedule);
+  const metadata = fields(await load("/schedules/" + scheduleId));
+  check(
+    metadata.schedule_id === scheduleId,
+    "Incorrect schedule creation record",
+  );
+  const created = BigInt(
+    text(metadata.consensus_timestamp, consensus, "schedule creation").split(
+      ".",
+    )[0]!,
+  );
   const [topic0, topic1] = scheduledEvent.encodeFilterTopics("Scheduled", [
     loanId,
   ]);
@@ -102,9 +112,9 @@ export async function originalSchedule(
       "/contracts/" +
         target +
         "/results/logs?order=asc&limit=2&timestamp=gte:" +
-        String(due - 86400n) +
+        String(created - 2n) +
         "&timestamp=lte:" +
-        String(due) +
+        String(created + 2n) +
         "&topic0=" +
         topic0 +
         "&topic1=" +
@@ -118,7 +128,7 @@ export async function originalSchedule(
   const log = page.logs[0]!,
     args = scheduledEvent.decodeEventLog("Scheduled", log.data, log.topics);
   check(
-    log.address === target &&
+    getAddress(log.address) === getAddress(target) &&
       args.loanId === loanId &&
       args.payer === payer &&
       args.schedule === schedule &&

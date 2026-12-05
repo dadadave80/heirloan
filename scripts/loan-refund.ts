@@ -103,7 +103,6 @@ async function main() {
       l.payer,
       l.schedule,
       loanId,
-      l.due,
     );
     const evidence = await scheduledEvidence(
       productAddress,

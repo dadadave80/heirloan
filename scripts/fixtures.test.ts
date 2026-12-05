@@ -68,7 +68,7 @@ test("ambiguous relay, restart, dry-run and stale transaction intents preserve o
     waitForTransaction: async () => receipt,
   } as unknown as JsonRpcProvider;
   await expect(
-    new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x01"),
+    new FixtureTransactions(rpc, dir, true, dir).send("edge", w, to, "0x01"),
   ).rejects.toThrow("Lost relay");
   const saved = JSON.parse(await readFile(join(dir, "edge.json"), "utf8"));
   expect(Transaction.from(saved.raw).from).toBe(w.address);
@@ -76,10 +76,15 @@ test("ambiguous relay, restart, dry-run and stale transaction intents preserve o
     await new FixtureTransactions(rpc, dir, false).send("edge", w, to, "0x01"),
   ).toBeNull();
   await expect(
-    new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x02"),
+    new FixtureTransactions(rpc, dir, true, dir).send("edge", w, to, "0x02"),
   ).rejects.toThrow("differs");
   expect(
-    await new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x01"),
+    await new FixtureTransactions(rpc, dir, true, dir).send(
+      "edge",
+      w,
+      to,
+      "0x01",
+    ),
   ).toMatchObject(receipt);
   expect(raws).toEqual([saved.raw, saved.raw]);
 });
@@ -288,7 +293,8 @@ test("consensus-confirmed retirement preserves old bytes and unlocks one version
   const original = Transaction.from(raw),
     hash = original.hash!;
   await record(dir, "edge-1", { raw, hash });
-  let status = 1;
+  let status = 1,
+    consumed = 4;
   const rpc = {
     getTransactionReceipt: async () => ({
       status,
@@ -296,11 +302,17 @@ test("consensus-confirmed retirement preserves old bytes and unlocks one version
       blockNumber: 101,
     }),
     getTransaction: async () => original,
+    getTransactionCount: async () => consumed,
   } as unknown as JsonRpcProvider;
   await expect(
     retireConfirmed(rpc, dir, "edge-1", hash, hash, true),
   ).rejects.toThrow("already succeeded");
   status = 0;
+  consumed = 3;
+  await expect(
+    retireConfirmed(rpc, dir, "edge-1", hash, hash, true),
+  ).rejects.toThrow("did not consume");
+  consumed = 4;
   await retireConfirmed(rpc, dir, "edge-1", hash, hash, false);
   expect(await currentStep(dir, "edge-1")).toBe("edge-1");
   await retireConfirmed(rpc, dir, "edge-1", hash, hash, true);
@@ -334,4 +346,42 @@ test("independent funding scan follows pages, counts hbar1 fees and requires Mir
   expect(await chainFunding(rpc, [], load)).toBe(62n * TINY);
   pending = 5;
   await expect(chainFunding(rpc, [], load)).rejects.toThrow("nonce");
+});
+
+test("schedule evidence locates the original draw near schedule creation and normalizes the Mirror alias", async () => {
+  const { originalSchedule } = await import("./schedule-evidence");
+  const { Interface } = await import("ethers");
+  const target = Wallet.createRandom().address,
+    payer = Wallet.createRandom().address,
+    sch = "0x0000000000000000000000000000000000000009";
+  const event = new Interface([
+    "event Scheduled(uint256 indexed loanId,address indexed payer,address indexed schedule,uint256 expiry,uint256 gasLimit,uint256 reserveTinybars)",
+  ]);
+  const log = event.encodeEventLog(event.getEvent("Scheduled")!, [
+    3,
+    payer,
+    sch,
+    1800100000,
+    600000,
+    300000000,
+  ]);
+  const r = await originalSchedule(target, payer, sch, 3n, async (path) => {
+    if (path.includes("/schedules/"))
+      return {
+        schedule_id: "0.0.9",
+        consensus_timestamp: "1796431518.800788582",
+      };
+    expect(path).toContain("timestamp=gte:1796431516&timestamp=lte:1796431520");
+    return {
+      logs: [
+        {
+          address: target.toLowerCase(),
+          timestamp: "1796431518.800788581",
+          ...log,
+        },
+      ],
+      links: { next: null },
+    };
+  });
+  expect(r.expiry).toBe(1800100000n);
 });
