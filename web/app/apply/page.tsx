@@ -77,6 +77,7 @@ export default function Apply() {
         <a href="https://github.com/dadadave80/heirloan/blob/main/docs/application-intake.md#outside-applicants">
           Run the application client
         </a>
+        <p><a href="/borrow">View an offer or manage a loan</a></p>
       </main>
       <footer>Unaudited · Testnet USDC only</footer>
     </div>
