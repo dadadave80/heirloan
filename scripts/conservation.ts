@@ -5,6 +5,7 @@ import {
   record,
   verifyFixtureRoot,
   currentIntent,
+  paddedGas,
 } from "./fixture-transactions";
 import { admit, feeCeilings } from "./fixture-budget";
 import { readFile } from "node:fs/promises";
@@ -17,6 +18,7 @@ import {
   Wallet,
   id,
   Transaction,
+  ZeroAddress,
 } from "ethers";
 import { deployment, heirloanAbi } from "../web/generated/heirloan";
 
@@ -30,6 +32,160 @@ const dir = join(base, ".env-conservation");
 const abi = new Interface(heirloanAbi);
 function check(ok: unknown, reason: string): asserts ok {
   if (!ok) throw Error(reason);
+}
+async function sponsorshipData(
+  child: HDNodeWallet,
+  diamond: string,
+  expiry: number,
+) {
+  const app = id("Heirloan conservation v1:" + diamond + ":" + child.address);
+  const consent = await child.signTypedData(
+    { name: "Heirloan", version: "1", chainId, verifyingContract: diamond },
+    {
+      Sponsorship: [
+        { name: "sponsor", type: "address" },
+        { name: "child", type: "address" },
+        { name: "applicationId", type: "bytes32" },
+        { name: "expiry", type: "uint64" },
+      ],
+    },
+    {
+      sponsor: sponsorAddress,
+      child: child.address,
+      applicationId: app,
+      expiry,
+    },
+  );
+  const data = abi.encodeFunctionData("sponsor", [
+    child.address,
+    allocation,
+    app,
+    expiry,
+    consent,
+  ]);
+  return { data, app };
+}
+async function batchExpiry(
+  dir: string,
+  key: string,
+  now: number,
+  write: boolean,
+) {
+  for (let version = 0; ; version++) {
+    const name = key + "-terms" + (version === 0 ? "" : "-" + version);
+    const saved = await existing<{ expiry: number }>(join(dir, name + ".json"));
+    if (saved) {
+      if (saved.expiry > now) return saved.expiry;
+      continue;
+    }
+    const proposed = { expiry: now + 7 * 86400 };
+    return write ? (await record(dir, name, proposed)).expiry : proposed.expiry;
+  }
+}
+export function combinedOperatingFees(
+  estimates: readonly bigint[],
+  price: bigint,
+) {
+  check(
+    estimates.length > 0 && estimates.length <= 20,
+    "Invalid remaining operation count",
+  );
+  let baseCost = 0n,
+    oneMargin = 0n;
+  for (const gas of estimates) {
+    const quote = paddedGas(gas, price) * price;
+    check(
+      quote <= feeCeilings.conservation,
+      "Conservation step exceeds its approved fee ceiling",
+    );
+    baseCost += gas * price;
+    const margin = quote - gas * price;
+    if (margin > oneMargin) oneMargin = margin;
+  }
+  return baseCost + oneMargin;
+}
+export async function remainingConservation(
+  rpc: JsonRpcProvider,
+  root: HDNodeWallet,
+  diamond: string,
+  runDir: string,
+  requestedStep: string,
+  price: bigint,
+  write: boolean,
+) {
+  verifyFixtureRoot(root);
+  const latest = await rpc.getBlock("latest");
+  check(latest, "Missing chain tip");
+  const product = new Contract(diamond, abi, rpc);
+  const first = Number(requestedStep.replace(/^child-/, ""));
+  check(
+    Number.isInteger(first) && first >= 0 && first < count,
+    "Invalid first batch index",
+  );
+  const sponsor = await product
+    .getFunction("account")
+    .staticCall(sponsorAddress, { blockTag: latest.number });
+  check(
+    sponsor.parent === seed &&
+      sponsor.activeLoan === 0n &&
+      sponsor.limit - sponsor.debt >= BigInt(count - first) * allocation,
+    "Insufficient remaining sponsorship capacity",
+  );
+  const nonce = await rpc.getTransactionCount(sponsorAddress, "latest");
+  check(
+    nonce === (await rpc.getTransactionCount(sponsorAddress, "pending")),
+    "Sponsor has a pending transaction",
+  );
+  const steps: { index: number; gas: string }[] = [];
+  const estimates: bigint[] = [];
+  for (let i = 0; i < count; i++) {
+    const key = "child-" + i,
+      child = root.deriveChild(i),
+      entry = await currentIntent(runDir, key);
+    const position = await product
+      .getFunction("account")
+      .staticCall(child.address, { blockTag: latest.number });
+    if (i < first) {
+      check(
+        entry &&
+          (await rpc.getTransactionReceipt(entry.hash))?.status === 1 &&
+          position.parent === sponsorAddress &&
+          position.incoming === allocation,
+        "Missing preceding confirmed fixture edge",
+      );
+      continue;
+    }
+    check(
+      !entry && position.parent === ZeroAddress,
+      "Unexpected existing or pending remainder operation",
+    );
+    const { data } = await sponsorshipData(
+      child,
+      diamond,
+      await batchExpiry(runDir, key, latest.timestamp, write),
+    );
+    const gas = await rpc.estimateGas({
+      from: sponsorAddress,
+      to: diamond,
+      data,
+    });
+    estimates.push(gas);
+    steps.push({ index: i, gas: String(gas) });
+  }
+  check(
+    nonce === (await rpc.getTransactionCount(sponsorAddress, "pending")),
+    "Sponsor changed during batch quote",
+  );
+  const balance = await rpc.getBalance(sponsorAddress),
+    required = combinedOperatingFees(estimates, price);
+  return {
+    steps,
+    requiredWei: String(required),
+    balanceWei: String(balance),
+    priceWei: String(price),
+    block: latest.number,
+    sponsorNonce: nonce,
+  };
 }
 async function main() {
   check(deployment?.chainId === chainId, "Expected product on Hedera testnet");
@@ -104,7 +260,6 @@ async function main() {
     gas: string;
   }[] = [];
   for (const [index, child] of children.entries()) {
-    const app = id("Heirloan conservation v1:" + diamond + ":" + child.address);
     const entry = await currentIntent(runDir, "child-" + index);
     const expiry = entry
       ? Number(
@@ -113,31 +268,13 @@ async function main() {
             Transaction.from(entry.raw).data,
           )[3],
         )
-      : (await rpc.getBlock("latest"))!.timestamp + 7 * 86400;
-    const consent = await child.signTypedData(
-      { name: "Heirloan", version: "1", chainId, verifyingContract: diamond },
-      {
-        Sponsorship: [
-          { name: "sponsor", type: "address" },
-          { name: "child", type: "address" },
-          { name: "applicationId", type: "bytes32" },
-          { name: "expiry", type: "uint64" },
-        ],
-      },
-      {
-        sponsor: sponsorAddress,
-        child: child.address,
-        applicationId: app,
-        expiry,
-      },
-    );
-    const data = abi.encodeFunctionData("sponsor", [
-      child.address,
-      allocation,
-      app,
-      expiry,
-      consent,
-    ]);
+      : await batchExpiry(
+          runDir,
+          "child-" + index,
+          (await rpc.getBlock("latest"))!.timestamp,
+          false,
+        );
+    const { data, app } = await sponsorshipData(child, diamond, expiry);
     const receipt = await tx.send(
       "child-" + index,
       signer,

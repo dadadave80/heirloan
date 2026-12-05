@@ -1,0 +1,193 @@
+// Withdraw only the verified unused portion of one settled grouped operating grant.
+import { readdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { JsonRpcProvider, Wallet, Transaction, getAddress } from "ethers";
+import { ADMIN, feeCeilings, settledFundingDebit } from "./fixture-budget";
+import {
+  check,
+  existing,
+  FixtureTransactions,
+  currentIntent,
+  TINY,
+  paddedGas,
+} from "./fixture-transactions";
+import { fields, rows, text, mirrorJson } from "./schedule-evidence";
+const sponsor = "0x81529584971717651fF63780c13287a8dC49873a",
+  seed = "0x27948195325941D2Cb528c075338335EdF02c79C",
+  diamond = "0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19";
+export function groupResidual(
+  value: bigint,
+  expenses: bigint,
+  opening: bigint,
+  closing: bigint,
+  fee: bigint,
+) {
+  check(
+    value > 0n &&
+      expenses >= 0n &&
+      fee > 0n &&
+      opening + value === closing + expenses,
+    "Sponsor balance has other movements; reconcile before recovering any funds",
+  );
+  const unused = value - expenses - fee;
+  return unused > 0n ? (unused / TINY) * TINY : 0n;
+}
+async function nativeFee(hash: string, block: number) {
+  const r = fields(await mirrorJson("/contracts/results/" + hash));
+  check(
+    r.hash === hash && r.block_number === block && r.result === "SUCCESS",
+    "Unexpected sponsorship result",
+  );
+  const stamp = text(r.timestamp, /^\d{10}\.\d{9}$/, "sponsorship timestamp");
+  const parents = rows(
+    fields(await mirrorJson("/transactions?timestamp=" + stamp)).transactions,
+  )
+    .map(fields)
+    .filter(
+      (t) =>
+        t.consensus_timestamp === stamp &&
+        t.nonce === 0 &&
+        t.name === "ETHEREUMTRANSACTION" &&
+        t.result === "SUCCESS",
+    );
+  check(parents.length === 1, "Missing native sponsorship");
+  const parent = parents[0]!,
+    fee = parent.charged_tx_fee;
+  check(
+    typeof fee === "number" && Number.isSafeInteger(fee) && fee > 0,
+    "Missing sponsorship fee",
+  );
+  const debits = rows(parent.transfers)
+    .map(fields)
+    .filter((x) => x.account === "0.0.11736454");
+  check(
+    debits.length === 1 && debits[0]!.amount === -fee,
+    "Unexpected sponsor debit",
+  );
+  return BigInt(fee) * TINY;
+}
+async function main() {
+  const home = process.env.HEIRLOAN_FIXTURE_HOME,
+    hash = process.argv[2];
+  check(
+    home && hash && /^0x[0-9a-f]{64}$/.test(hash),
+    "Provide canonical home and a grouped funding hash",
+  );
+  const state = join(resolve(home), ".env-conservation"),
+    run = join(state, "conservation-" + diamond.toLowerCase()),
+    funds = join(state, "funding");
+  const evidence = await existing<{
+    diamond: string;
+    sponsor: string;
+    count: number;
+    afterBlock: number;
+    receipts: { hash: string; block: number }[];
+  }>(join(run, "evidence.json"));
+  check(
+    evidence?.count === 20 &&
+      evidence.receipts.length === 20 &&
+      evidence.sponsor === sponsor &&
+      evidence.diamond === diamond,
+    "Missing verified twenty-edge evidence",
+  );
+  const rpc = new JsonRpcProvider("https://testnet.hashio.io/api", undefined, {
+    batchMaxCount: 1,
+  });
+  try {
+    check((await rpc.getNetwork()).chainId === 296n, "Wrong chain");
+    let indices: number[] | undefined;
+    for (const name of (await readdir(funds)).filter((n) =>
+      /^fund-\d+\.json$/.test(n),
+    )) {
+      const slot = fields(
+        JSON.parse(await readFile(join(funds, name), "utf8")),
+      );
+      if (slot.hash !== hash) continue;
+      const quote = fields(slot.batch);
+      indices = rows(quote.steps).map((s) => {
+        const i = fields(s).index;
+        check(
+          typeof i === "number" && Number.isSafeInteger(i) && i >= 0 && i < 20,
+          "Unexpected group index",
+        );
+        return i;
+      });
+      break;
+    }
+    check(
+      indices?.length &&
+        indices.every((i, n) => i === 20 - indices!.length + n),
+      "Not a verified suffix group",
+    );
+    const [grant, receipt] = await Promise.all([
+      rpc.getTransaction(hash),
+      rpc.getTransactionReceipt(hash),
+    ]);
+    check(
+      grant &&
+        receipt?.status === 1 &&
+        grant.from === ADMIN &&
+        grant.to === sponsor &&
+        grant.chainId === 296n &&
+        grant.data === "0x",
+      "Unexpected funding grant",
+    );
+    await settledFundingDebit(hash, sponsor, grant.value, receipt.blockNumber);
+    let expenses = 0n;
+    for (const i of indices) {
+      const e = evidence.receipts[i]!,
+        tx = await rpc.getTransactionReceipt(e.hash);
+      check(
+        tx?.status === 1 &&
+          tx.from === sponsor &&
+          tx.to === diamond &&
+          tx.blockNumber === e.block &&
+          tx.blockNumber > receipt.blockNumber,
+        "Unexpected grouped operation",
+      );
+      expenses += await nativeFee(e.hash, e.block);
+    }
+    const opening = await rpc.getBalance(sponsor, receipt.blockNumber - 1),
+      closing = await rpc.getBalance(sponsor, evidence.afterBlock);
+    const key = "recover-" + hash.slice(2);
+    const original = await currentIntent(run, key);
+    const price = (await rpc.getFeeData()).gasPrice;
+    check(price, "Missing recovery quote");
+    const fee = original
+      ? Transaction.from(original.raw).gasLimit *
+        Transaction.from(original.raw).gasPrice!
+      : paddedGas(
+          await rpc.estimateGas({ from: sponsor, to: seed, value: TINY }),
+          price,
+        ) * price;
+    check(fee > 0n && fee <= feeCeilings.topup, "Unexpected recovery fee");
+    const value = groupResidual(grant.value, expenses, opening, closing, fee);
+    console.log(
+      JSON.stringify({
+        fundingHash: hash,
+        expensesWei: String(expenses),
+        recoveryWei: String(value),
+        maxFeeWei: String(fee),
+        receiver: seed,
+      }),
+    );
+    if (!value || !process.argv.includes("--broadcast-testnet")) return;
+    const wallet = await Wallet.fromEncryptedJson(
+      await readFile(join(home, ".env-s4-buyer", "buyer.json"), "utf8"),
+      await readFile(join(home, ".env-s4-buyer", "password"), "utf8"),
+    );
+    check(wallet.address === getAddress(sponsor), "Wrong sponsor");
+    await new FixtureTransactions(rpc, run, true).send(
+      key,
+      wallet,
+      seed,
+      "0x",
+      value,
+      fee,
+      opening,
+    );
+  } finally {
+    await rpc.destroy();
+  }
+}
+if (import.meta.main) await main();
