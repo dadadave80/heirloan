@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Product deployment.** The owner confirmed hbar1 as product upgrade administrator. Foundry’s seven-transaction testnet deployment requires local signer authentication. When resuming, inspect the existing deployment receipts and the predicted Diamond before attempting another broadcast. Keep deposits closed until live routing, native token association and independent review pass.
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -49,4 +51,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Use the five spike results to specify the walking skeleton and its accounting checks.
+Complete the product deployment, verify native USDC association, confirm the configured roles and run the deposit, sponsor, borrow and repay sequence. Publish the reconciled register and receipts before closing the walking skeleton.
