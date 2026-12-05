@@ -31,3 +31,5 @@ Regenerate the web manifest from the confirmed broadcast and verify the current 
 bun scripts/generate-bindings.ts --record broadcast/DeployHeirloan.s.sol/296/run-latest.json
 bun scripts/verify-deployment.ts
 ```
+
+For a completed loan schedule, locate the terminal native transaction from the schedule’s executed timestamp and confirm its schedule ID, payer, target and outcome. Save the Mirror receipt and full native transaction hash. For the admin receipt attestation, base64-decode Mirror’s transaction_hash and compute Keccak-256 over those raw bytes. Record both hashes, the receipt link and the resulting confirmation transaction. This gives a reproducible 32-byte contract argument for a 48-byte native SHA-384 hash. Release surplus only to the original schedule funder or its chosen receiver.
