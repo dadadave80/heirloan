@@ -1,0 +1,34 @@
+import {expect, test} from "bun:test";
+import {messagesFor, readRecord} from "../src/journal";
+
+test("small decisions and chunked UTF-8 entries retain the same content", async () => {
+  for (const reason of ["Insufficient unused capacity", "Δ".repeat(1300)]) {
+    const record = {v:1 as const, type:"decision" as const, id:"app-2:decision", body:{reason, principal:"10000"}};
+    const messages = await messagesFor(record);
+    expect(messages.every(m => new TextEncoder().encode(m).length <= 1024)).toBe(true);
+    expect(await readRecord(messages)).toEqual(record);
+    if (messages.length > 1) {
+      await expect(readRecord(messages.slice(1))).rejects.toThrow();
+      await expect(readRecord([messages[0]!, ...messages])).rejects.toThrow();
+    }
+  }
+});
+
+import {proto} from "@hiero-ledger/proto";
+import {privateKeyToAccount,generatePrivateKey} from "viem/accounts";
+import {prepareHcs} from "../src/hcs";
+
+test("native HCS envelopes bind the signer, topic and message to the same transaction ID on each testnet node",async()=>{
+  const operator=privateKeyToAccount(generatePrivateKey());
+  const result=await prepareHcs("0.0.123",operator,{type:"submit",topic:"0.0.45",message:"sample"});
+  for (const [i,tx] of result.transactions.entries()) {
+    const raw=proto.Transaction.decode(Buffer.from(tx,"base64"));
+    const signed=proto.SignedTransaction.decode(raw.signedTransactionBytes);
+    const body=proto.TransactionBody.decode(signed.bodyBytes);
+    expect(body.nodeAccountID?.accountNum?.toString()).toBe(String(3+i));
+    expect(body.transactionID?.accountID?.accountNum?.toString()).toBe("123");
+    expect(body.consensusSubmitMessage?.topicID?.topicNum?.toString()).toBe("45");
+    expect(new TextDecoder().decode(body.consensusSubmitMessage!.message!)).toBe("sample");
+    expect(signed.sigMap?.sigPair?.[0]?.ECDSASecp256k1?.length).toBe(64);
+  }
+});

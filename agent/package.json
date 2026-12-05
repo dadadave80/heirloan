@@ -5,7 +5,9 @@
   "scripts": {
     "network": "bun src/network.ts",
     "test": "bun test test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "worker:dev": "wrangler dev --local",
+    "worker:check": "wrangler deploy --dry-run"
   },
   "dependencies": {
     "@hiero-ledger/proto": "2.32.0",
