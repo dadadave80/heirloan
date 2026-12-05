@@ -27,3 +27,5 @@ footer{margin-top:56px;padding:20px 0;border-top:1px solid var(--line)}
 @media(max-width:720px){.register li{grid-template-columns:1fr}.amounts{grid-template-columns:repeat(2,1fr)}.summary{padding:16px;grid-template-columns:1fr}.intro{margin:32px 0}}
 .identity{padding-inline-start:calc(var(--depth,0) * 10px);border-inline-start:3px solid var(--line)}
 .identity span,.identity>a,.identity>small{padding-inline-start:8px}
+
+.register li:target,.register li:focus-visible{outline:2px solid var(--green);outline-offset:4px;background:#e9eee5;scroll-margin-block:16px}

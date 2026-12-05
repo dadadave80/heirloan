@@ -16,6 +16,17 @@ bun run --cwd web dev
 
 The [testing guide](docs/testing.md) describes the local checks, hook and CI output. The agent's read-only network check is `bun run --cwd agent network`. The Hedera probe and verification steps are in [the spike record](docs/spikes.md).
 
+## Discover an agent by ENS name
+
+Resolve either in-house fixture from the repository root. Each lookup verifies its signed Hedera operating account, reads its chain-specific payment address and USDC preference, and returns a web endpoint pointing to that account’s row in the public register.
+
+```sh
+bun agent/src/identity/setup.ts verify seed.heirloan.eth
+bun agent/src/identity/setup.ts verify applicant.seed.heirloan.eth
+```
+
+The output includes the consent expiry and both read blocks. [Identity records and receipts](agent/src/identity/README.md)
+
 ## How credit moves
 
 The seed vault issues a restricted share for each unit of seed capital. A seed can withdraw only the portion still free of debt and delegations. Sponsorship moves capacity between accounts without moving USDC. Borrowing requires an accepted offer and a funded, loan-specific Hedera schedule. Repayment returns principal and interest. In the current core rules a non-root borrower’s sponsor accrues 20% of interest, rounded down. The borrower earns half of the remaining protocol premium, rounded down, as additional borrowing capacity. The rest accrues to the protocol treasury. A default consumes the borrower’s earned credit first and carries residual loss only up its sponsor path.
