@@ -11,7 +11,11 @@ import { nativeAccount } from "./application";
 import { network, usdc } from "./native";
 import { Store } from "./store";
 
-type Env = IntakeEnv & { APPLICATIONS: DurableObjectNamespace };
+export { NameSync } from "../name-sync/worker";
+type Env = IntakeEnv & {
+  APPLICATIONS: DurableObjectNamespace;
+  NAME_SYNC: DurableObjectNamespace;
+};
 export class Applications {
   private store: Store;
   constructor(
@@ -101,8 +105,18 @@ export class Applications {
   }
 }
 export default {
+  async scheduled(_event: unknown, env: Env) {
+    const ns = env.NAME_SYNC;
+    await ns
+      .get(ns.idFromName("product-296"))
+      .fetch("https://internal/_wake", { method: "POST" });
+  },
   fetch(request: CFRequest, env: Env) {
     const path = new URL(request.url).pathname;
+    if (path === "/name-sync" || path.startsWith("/name-sync/")) {
+      const ns = env.NAME_SYNC;
+      return ns.get(ns.idFromName("product-296")).fetch(request);
+    }
     if (request.method === "GET" && (path === "/" || path === "/apply")) {
       if (
         !/^https:\/\/[a-z0-9.-]+$/.test(env.PUBLIC_ORIGIN) ||

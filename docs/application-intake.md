@@ -44,3 +44,31 @@ bun scripts/apply-testnet.ts seed.heirloan.eth \
 ```
 
 The first run signs the sponsorship consent and shows the price. To authorize the fee, repeat that command with `--pay-testnet`. Reuse the same request directory to recover a submitted application. Each new application needs a fresh directory.
+
+### Nested name after sponsorship
+
+Read the public synchronization status at `GET /name-sync/{operatingAddress}`. A new positive delegation creates a job with the name `agent-<Hedera entity number>.<sponsor name>`. The existing in-house fixture keeps `applicant.seed.heirloan.eth`. Each child signs the ENSIP-28 association for the exact assigned name with its own Hedera operating account. A proof for a different name cannot authorize the new association.
+
+```sh
+bun scripts/consent-nested-name.ts --keystore /private/path/applicant.json --password-file /private/path/password
+```
+
+Review the proposed name, then repeat with `--publish` to submit the 30-day association. The signer stays local. The public endpoint accepts only a valid signature for an indexed child and its assigned name. The Worker derives the payment recipient from the verified operating account. It generates the credit-tree endpoint from that same account.
+
+### ENS synchronization operations
+
+The independent SQLite Durable Object scans Mirror log pages in ascending order and commits each page together with its cursor. It tracks the source consensus timestamp and log index, generation, parent, confirmed Hedera block, Sepolia block, and latest Sepolia transaction. A fresh registry and consent read can mark an existing correct name as synchronized before any transaction. New names require a live positive edge, unexpired consent, an available label and the correct parent registry. The retry loop writes signed bytes to durable storage before relay and reconciles receipts at Sepolia’s safe head. A zero edge retains the core identity and its history.
+
+The project holds new name tokens with the same Sepolia owner as the seed. A separate project operator receives the registrar role on the seed subregistry and each newly created child subregistry. It can register unused labels there. Its dedicated resolver grants address, text and data editing for names attached to that resolver. The owner retains role administration and can revoke either grant. Existing dave1 records use a different resolver.
+
+Generate and simulate the exact owner calls with the operator’s public address. This command prints unsigned, zero-value Sepolia calldata.
+
+```sh
+bun scripts/prepare-name-sync-operator.ts "$OPERATOR_ADDRESS"
+```
+
+Production defaults to `NAME_SYNC_MODE=read-only`. This mode can reconcile existing records and accept verified public consents. Signing and relay require `NAME_SYNC_MODE=scoped-writes`. The Worker reads public `NAME_SYNC_ADDRESS` and `NAME_SYNC_RESOLVER` configuration and the dedicated `NAME_SYNC_KEY` secret. Never supply the owner's keystore. Each Worker call requires a fee cap of at most 0.02 gwei and at most 4,000,000 gas. Validate changes on a loopback fork with `bun scripts/simulate-name-sync.ts http://127.0.0.1:19577`. The simulation checks registration, ownership, subregistry and resolver restrictions, all six records and a normal signed ENS identity readback.
+
+For the existing second-level fixture, include `--include-applicant` when preparing the owner operations. When the current applicant has no linked child registry, the preparation adds a dedicated subregistry and the owner's attachment call. The prepared operations retain the existing name owner. Existing linked subregistries can receive just the registrar role.
+
+On a fork of Sepolia the second-level fixture consumed 2,224,406 owner gas for resolver deployment, the seed-registry grant and the applicant-registry deployment and attachment. A funding transfer adds 21,000 gas. The child’s dedicated registry, name registration, and six record writes consumed 4,182,361 operator gas. At 0.01 gwei the owner operations plus transfer cost 0.00002245406 test ETH. The proposed ceilings for this one leaf are a 0.000100 test ETH transfer and 0.000030 test ETH in cumulative owner transaction fees. The live Sepolia block 12273105 fee estimate was 0.000608042 gwei. These are fork measurements and budget limits.
