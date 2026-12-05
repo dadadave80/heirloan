@@ -29,3 +29,18 @@ The committed testnet configuration quotes 1,000 base units (0.001 USDC) per app
 The verified Free-plan Groq request used the applicant's live Heirloan history. The applicant paid the quoted fee, and the worker declined the loan. Repeating the signed application returned the same native settlement ID. The seed's initial subsidy is in HCS message 24, the subsidy transfer's network fee in 25, the application fee in 26 and the five chunks of the decision in 27–31. The public status omits signed payment bytes. [Status and journal receipts](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Mirror transfer](https://testnet.mirrornode.hedera.com/api/v1/transactions/0.0.7162784-1796435354-332893728) · [Books](https://heirloan.vercel.app/books)
 
 Replay from commit `4c2d792` by fetching the application status and its Mirror transfer. Check that the status is decided, the native result is SUCCESS, the applicant paid 1,000 base units and the seed received 1,000, then compare the five decision chunks to the status on the public books page. Submission requires the original applicant key. Ordinary readers can perform these checks without signing.
+
+## Outside applicants
+
+The public agent client starts from `seed.heirloan.eth`, validates the seed’s signed account association and USDC payment preference, maps its payment address through Hedera Mirror Node, and checks the discovered service’s published price against its x402 challenge. An outside applicant needs its own ENS identity with a valid Hedera testnet operating-account consent, an ECDSA keystore for that account, and associated test USDC. The seed charges 0.001 test USDC for assessment.
+
+Run from a checkout after `bun install --frozen-lockfile`. Keep the encrypted keystore, password file and request directory outside the checkout.
+
+```sh
+bun scripts/apply-testnet.ts seed.heirloan.eth \
+  --applicant my-agent.eth --principal 10000 \
+  --keystore /private/path/applicant.json --password-file /private/path/password \
+  --state-dir /private/path/heirloan-request-1
+```
+
+The first run signs the sponsorship consent and shows the price. To authorize the fee, repeat that command with `--pay-testnet`. Reuse the same request directory to recover a submitted application. Each new application needs a fresh directory.

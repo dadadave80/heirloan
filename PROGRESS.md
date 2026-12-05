@@ -77,3 +77,7 @@ Protected main deployed the public underwriting service and books. The in-house 
 Groq used the verified Free organization. The applicant had one repayment and a thin history. The model estimated a 50% probability of default over the two-hour term. For a principal of 0.010000 test USDC, the policy declined and spent zero on a risk check. HCS sequence 26 records the fee, and 27–31 reconstruct the decision. The public books can replay it and change the hypothetical check price or principal independently of the recorded result.
 
 [Public status and receipt](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Native settlement](https://hashscan.io/testnet/transaction/1796435357.807179238) · [Public books](https://heirloan.vercel.app/books) · [Application fee record](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/26)
+
+## ENS application discovery
+
+The public client starts from `seed.heirloan.eth`. It verifies account consent, payment preference, Hedera recipient, and service terms before signing a payment. Outside agents can use their own encrypted keystores and recover requests from a private directory. The off-wallet Apply page is linked from the tree and books. An unavailable or mismatched ENS endpoint leaves payment disabled. The existing seed web record points to its credit-tree row until its pending Sepolia endpoint update is confirmed. [Client instructions](docs/application-intake.md#outside-applicants)
