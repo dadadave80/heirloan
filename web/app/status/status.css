@@ -22,7 +22,8 @@
     --down-bg: #fae1de;
 
     --font-serif: var(--status-serif), Georgia, serif;
-    --font-sans: var(--status-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans:
+      var(--status-sans), -apple-system, BlinkMacSystemFont, sans-serif;
     --font-wordmark: var(--status-wordmark), sans-serif;
 
     --gutter: 28px;
@@ -138,7 +139,7 @@
     display: grid;
     grid-template-columns: 2.2fr 1fr 1fr 1fr;
     border-bottom: 1px solid var(--strip-border);
-    animation: ruleFade 320ms linear both;
+    animation: statusRuleFade 320ms linear both;
   }
 
   .strip-cell {
@@ -202,7 +203,7 @@
     letter-spacing: -0.04em;
     color: var(--ink);
     margin: 0 0 18px;
-    animation: titleRise 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+    animation: statusTitleRise 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
   }
 
   .verdict-row {
@@ -275,7 +276,7 @@
 
   .ledger-table tbody tr {
     border-bottom: 1px solid var(--rule);
-    animation: rowEnter 420ms ease both;
+    animation: statusRowEnter 420ms ease both;
   }
 
   .ledger-table tbody tr:nth-child(1) {
@@ -486,42 +487,11 @@
     text-underline-offset: 3px;
   }
 
-  /* Motion */
-  @keyframes ruleFade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes titleRise {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes rowEnter {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
+      animation: none !important;
       transition-duration: 0.01ms !important;
     }
   }
@@ -645,4 +615,34 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Motion */
+@keyframes statusRuleFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes statusTitleRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes statusRowEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
