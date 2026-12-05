@@ -48,3 +48,21 @@ At block 43,941,528 the Diamond replaced the Loans facet with `0x530affc1D717876
 Mirror Node reported SUCCESS for all three native transactions and matched each Foundry gas figure. At block 43,941,528 the Keccak-256 runtime hash was `0x04959a222dea3a58f2e9577705620b4f45635e2599e4384ceee8ceec93571ccf` for Loans and `0x0d1468fb024914178b2bd011466961df4f596eb1e2a66753af5b0583b8ee29d7` for RefundUpgradeGate.
 
 Comparing the complete loupe tables at blocks 43,941,527 and 43,941,528 found the same set of 60 selectors. Exactly the 14 compiled Loans selectors moved from the original Loans address to the replacement. The other 46 retained their original facet addresses. No selector pointed at the execution guard. The original admin held DEFAULT_ADMIN_ROLE at both blocks. A separate strict check at block 43,941,553 matched all 60 individual selector routes and the runtime of every installed facet to the compiled artifacts, and confirmed the USDC asset address.
+
+## First live loan
+
+The dedicated seed deposited 0.990000 test USDC. Its in-house borrower drew 0.010000 and repaid 0.011000. The borrower earned 0.000400 in credit, and the remaining 0.000600 of interest accrued as cash claims to the seed and treasury (the same project account). At settlement, principal outstanding was zero, vault cash was 0.991000 USDC and outside revenue was zero. The schedule and payer for loan 1 are `0x0000000000000000000000000000000000b31884` and `0xBC0045ffA944841A75844dF22c81Ee54eDF33C0c`.
+
+| Action | Gas | Fee (test HBAR) | Native receipt |
+| --- | ---: | ---: | --- |
+| approve-deposit | 727,020 | 1.45404000 | [HashScan](https://hashscan.io/testnet/transaction/1796431340.129800104) |
+| deposit | 131,356 | 0.26271200 | [HashScan](https://hashscan.io/testnet/transaction/1796431349.945980104) |
+| borrower-gas | 21,000 | 0.04200000 | [HashScan](https://hashscan.io/testnet/transaction/1796431356.066138104) |
+| borrower-interest | 36,868 | 0.07373600 | [HashScan](https://hashscan.io/testnet/transaction/1796431362.533426621) |
+| sponsor | 233,451 | 0.46690200 | [HashScan](https://hashscan.io/testnet/transaction/1796431368.630759104) |
+| offer | 324,292 | 0.64858400 | [HashScan](https://hashscan.io/testnet/transaction/1796431374.389730104) |
+| schedule-reserve | 57,324 | 0.11464800 | [HashScan](https://hashscan.io/testnet/transaction/1796431382.994677104) |
+| approve-repayment | 727,008 | 1.45401600 | [HashScan](https://hashscan.io/testnet/transaction/1796431388.753241745) |
+| borrower-gas-shortfall | 21,000 | 0.04200000 | [HashScan](https://hashscan.io/testnet/transaction/1796431512.920761879) |
+| borrow | 2,371,041 | 4.74208200 | [HashScan](https://hashscan.io/testnet/transaction/1796431518.800788579) |
+| repay | 179,651 | 0.35930200 | [HashScan](https://hashscan.io/testnet/transaction/1796431524.412570747) |
