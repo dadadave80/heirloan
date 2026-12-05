@@ -407,3 +407,18 @@ test("schedule evidence locates the original draw near schedule creation and nor
   });
   expect(r.expiry).toBe(1800100000n);
 });
+
+test("refund event tinybars match relay wei, native payer debit and original funder net transfer", async () => {
+  const { refundAmounts } = await import("./loan-refund");
+  const gross = 293770860n,
+    fee = 6217940n;
+  expect(
+    refundAmounts(gross, gross * TINY, 0n, -gross, gross - fee, fee).amountWei,
+  ).toBe("2937708600000000000");
+  expect(() =>
+    refundAmounts(gross, gross, 0n, -gross, gross - fee, fee),
+  ).toThrow("wei");
+  expect(() =>
+    refundAmounts(gross, gross * TINY, 0n, -gross, gross, fee),
+  ).toThrow("fee");
+});

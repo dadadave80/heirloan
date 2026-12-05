@@ -31,3 +31,11 @@ If an ordinary fixture call has a confirmed failed receipt, run `bun scripts/ret
 The write path requires verified conservation evidence before starting the public default and a verified public default before the isolated deployment. The shared nonce ledger is fixed at `~/.local/state/heirloan/testnet-fixture-nonces` under the operating-system account’s home. It must be owned by the current user and inaccessible to other accounts. All fixture and original-seed refund actions use it across checkouts. Dry-runs bypass signing and nonce reservation. If the shared public root has unrelated activity in the same record block, its exact loan-attributable loss comes from the callback’s native timestamp and events. The evidence retains both surrounding balances and the earned-versus-base burn. The isolated breaker run still enforces exact block balance deltas. Its payer reserve remains isolated.
 
 The local depth-eight public borrow used 952,016 gas through the deployed product paths with a mocked native schedule. Hedera charges the native schedule separately, so live funding still uses a fresh network estimate and the per-step fee ceiling. A changed quote stops before signing. The funding scan conservatively includes other outgoing hbar1 transaction fees during the observation window, including a public fixture refund attestation. The attestation preflight prints its gas limit and price so the operator can enforce the quoted maximum.
+
+The repaid first product loan’s native callback used 31,620 gas and charged 6,229,140 tinybars. The original seed funder recovered 293,770,860 tinybars (2.93770860 HBAR) at block 43,950,984. Its withdrawal fee was 6,217,940 tinybars, leaving a net credit of 287,552,920 tinybars. The Solidity event reports tinybars and the relay reports balances in wei. The verifier checks their conversion and the two native transfer legs. Recheck both settled transactions without a keystore using this command. [Native callback](https://hashscan.io/testnet/transaction/1796438725.027004208) · [Refund](https://hashscan.io/testnet/transaction/1796450594.417858104)
+
+```sh
+bun scripts/loan-refund.ts \
+  --attestation 0x382e07b575f9b71ef1f37f222112160db903522e4fe6631b3ea854aad5c45a44 \
+  --withdrawal-receipt 0xc269d02b76d769486b9887c5d4873ecd463d8f349f679ef304d032a27165170e
+```

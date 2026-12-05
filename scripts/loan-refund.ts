@@ -8,15 +8,24 @@ import {
   Wallet,
   HDNodeWallet,
   getAddress,
+  type TransactionReceipt,
 } from "ethers";
 import { deployment, heirloanAbi } from "../web/generated/heirloan";
 import { chainFunding } from "./fixture-budget";
-import { scheduledEvidence, originalSchedule } from "./schedule-evidence";
+import {
+  scheduledEvidence,
+  originalSchedule,
+  fields,
+  rows,
+  mirrorJson,
+  text,
+} from "./schedule-evidence";
 import {
   check,
   FixtureTransactions,
   paddedGas,
   HBAR,
+  TINY,
   existing,
   verifyFixtureRoot,
 } from "./fixture-transactions";
@@ -31,6 +40,110 @@ const iface = new Interface(heirloanAbi),
     "function withdrawRefund(address)",
     "event RefundWithdrawn(address indexed funder,address indexed receiver,uint256 amount)",
   ]);
+export function refundAmounts(
+  emittedTinybars: bigint,
+  priorWei: bigint,
+  afterWei: bigint,
+  nativeDebit: bigint,
+  netCredit: bigint,
+  fee: bigint,
+) {
+  check(
+    emittedTinybars > 0n &&
+      emittedTinybars * TINY === priorWei &&
+      afterWei === 0n,
+    "Refund event and Hashio wei balances differ",
+  );
+  check(
+    fee > 0n &&
+      nativeDebit === -emittedTinybars &&
+      netCredit + fee === emittedTinybars,
+    "Native refund or original funder fee differs",
+  );
+  return {
+    amountTinybars: String(emittedTinybars),
+    amountWei: String(emittedTinybars * TINY),
+    feeTinybars: String(fee),
+    netCreditTinybars: String(netCredit),
+  };
+}
+async function verifyWithdrawal(
+  rpc: JsonRpcProvider,
+  payerAddress: string,
+  payerId: string,
+  result: TransactionReceipt,
+  attestationBlock: number,
+) {
+  check(
+    result.status === 1 &&
+      result.from === seed &&
+      result.to === payerAddress &&
+      result.blockNumber >= attestationBlock,
+    "Wrong settled withdrawal",
+  );
+  const events = result.logs
+    .filter((x) => x.address === getAddress(payerAddress))
+    .map((x) => payerAbi.parseLog(x))
+    .filter((v) => v?.name === "RefundWithdrawn");
+  check(
+    events.length === 1 &&
+      events[0]?.args.funder === seed &&
+      events[0].args.receiver === seed,
+    "Wrong refund event funder or receiver",
+  );
+  const indexed = fields(await mirrorJson("/contracts/results/" + result.hash));
+  check(
+    indexed.hash === result.hash &&
+      indexed.block_number === result.blockNumber &&
+      indexed.result === "SUCCESS",
+    "Native refund result mismatch",
+  );
+  const stamp = text(indexed.timestamp, /^\d{10}\.\d{9}$/, "refund timestamp");
+  const page = fields(await mirrorJson("/transactions?timestamp=" + stamp));
+  const transactions = rows(page.transactions)
+    .map(fields)
+    .filter(
+      (t) =>
+        t.consensus_timestamp === stamp &&
+        t.name === "ETHEREUMTRANSACTION" &&
+        t.result === "SUCCESS" &&
+        t.nonce === 0,
+    );
+  check(transactions.length === 1, "Ambiguous refund at consensus timestamp");
+  const native = transactions[0]!,
+    fee = native.charged_tx_fee;
+  check(
+    typeof fee === "number" && Number.isSafeInteger(fee),
+    "Invalid native refund fee",
+  );
+  const legs = rows(native.transfers).map(fields);
+  function amount(account: string) {
+    const group = legs.filter((x) => x.account === account);
+    check(
+      group.length === 1 &&
+        typeof group[0]?.amount === "number" &&
+        Number.isSafeInteger(group[0].amount),
+      "Missing unique refund transfer",
+    );
+    return BigInt(group[0].amount);
+  }
+  const amounts = refundAmounts(
+    events[0].args.amount,
+    await rpc.getBalance(payerAddress, result.blockNumber - 1),
+    await rpc.getBalance(payerAddress, result.blockNumber),
+    amount(payerId),
+    amount("0.0.11736783"),
+    BigInt(fee),
+  );
+  console.log(
+    JSON.stringify({
+      refundHash: result.hash,
+      consensusTimestamp: stamp,
+      receiver: seed,
+      ...amounts,
+    }),
+  );
+}
 async function main() {
   const rpc = new JsonRpcProvider("https://testnet.hashio.io/api", undefined, {
     batchMaxCount: 1,
@@ -167,8 +280,13 @@ async function main() {
       );
     }
     console.log(JSON.stringify(report));
-    const flag = process.argv.indexOf("--attestation");
-    if (!process.argv.includes("--withdraw-after-attestation") && flag < 0)
+    const flag = process.argv.indexOf("--attestation"),
+      receiptFlag = process.argv.indexOf("--withdrawal-receipt");
+    if (
+      !process.argv.includes("--withdraw-after-attestation") &&
+      flag < 0 &&
+      receiptFlag < 0
+    )
       return;
     check(
       released &&
@@ -195,6 +313,23 @@ async function main() {
           e.args.nativeReceiptHash === evidence.hash.digest,
       );
     check(matched, "Attestation digest, loan or payer mismatch");
+    if (receiptFlag >= 0) {
+      const hash = process.argv[receiptFlag + 1];
+      check(
+        hash && /^0x[0-9a-f]{64}$/i.test(hash),
+        "Provide a withdrawal transaction hash",
+      );
+      const withdrawal = await rpc.getTransactionReceipt(hash);
+      check(withdrawal, "Withdrawal receipt unavailable");
+      await verifyWithdrawal(
+        rpc,
+        l.payer,
+        evidence.payerId,
+        withdrawal,
+        receipt.blockNumber,
+      );
+      return;
+    }
     if (!process.argv.includes("--withdraw-after-attestation")) return;
     check(home, "Set the canonical project keystore home");
     const dir = join(
@@ -226,25 +361,12 @@ async function main() {
       400000000000000000n,
     );
     if (!result) return;
-    const e = result.logs
-      .filter((x) => x.address === getAddress(l.payer))
-      .map((x) => payerAbi.parseLog(x))
-      .find((v) => v?.name === "RefundWithdrawn");
-    check(
-      e?.args.funder === seed &&
-        e.args.receiver === seed &&
-        e.args.amount > 0n &&
-        e.args.amount ===
-          (await rpc.getBalance(l.payer, result.blockNumber - 1)) &&
-        (await rpc.getBalance(l.payer, result.blockNumber)) === 0n,
-      "Refund receipt mismatch",
-    );
-    console.log(
-      JSON.stringify({
-        refundHash: result.hash,
-        amountWei: String(e.args.amount),
-        receiver: seed,
-      }),
+    await verifyWithdrawal(
+      rpc,
+      l.payer,
+      evidence.payerId,
+      result,
+      receipt.blockNumber,
     );
   } finally {
     await rpc.destroy();
