@@ -85,3 +85,7 @@ The public client starts from `seed.heirloan.eth`. It verifies account consent, 
 ## ENS delegation synchronization
 
 The independent Worker projects confirmed product delegation and loss events into a durable name journal. The register links to a public names view with separate Hedera and Sepolia freshness. An unsigned real-network replay verified the seed-to-applicant edge at source 1796431368.630759104, Sepolia block 12273038 and Hedera block 43943167. A local Sepolia fork verified a new nested second-level name, its signed consent, its record and registration permissions, and its final readback. Live automation for new names needs the dedicated scoped operator and bounded test ETH funding. [Name synchronization operations](docs/application-intake.md#ens-synchronization-operations)
+
+### Production accessibility and performance
+
+Production Apply and Books passed automated WCAG checks at 320, 390 and 1440 pixels with no horizontal overflow or browser errors. The skip link focused the main content, and the paid decision controls worked by keyboard. One throttled lab run per route used 4× CPU slowdown, 120 ms latency and 1.5 Mbps download. LCP was 2.016 s on Apply and 2.308 s on Books. Both runs recorded zero CLS and a 24 ms interaction sample.
