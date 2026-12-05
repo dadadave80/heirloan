@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Depth fixture signer.** The sixth delegation settled. Its child activated as `0.0.11742469` with one tinybar and a 1.14884784 test-HBAR fee. Gross stage-four funding reached 16.44374209 of the authorized 50 test HBAR through that activation. Further funding uses the pending local `hbar1` signer when authentication is requested. Reconcile the existing journal before resuming. [Sixth delegation](https://hashscan.io/testnet/transaction/0x04368d4ef2aeca49109db1411a2fdaf1645e8bd591f5cbdd5248cd24415d1631) · [Activation](https://hashscan.io/testnet/transaction/0x26677a47c155bd674c694934811653a079f92889c278ab99af0c2552a91632a9)
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -136,3 +134,5 @@ HCS entries 83–86 record the two conservation funding grants and their fees. P
 Loan 2’s scheduled callback succeeded after repayment. It used 31,620 gas and charged its dedicated payer 0.05976180 test HBAR. The loan remained repaid, and 2.94023820 test HBAR remained in the unreleased payer at the verification block. [Callback and recovery evidence](docs/second-level-loan.md#scheduled-callback-after-repayment)
 
 The fourth depth delegation settled after account `0.0.11742313` activated. Its activation fee was 1.14884784 test HBAR, and the fourth delegation used 233,495 gas. The next path account, `0.0.11742368`, subsequently activated with one tinybar. Gross stage-four funding through that activation reached 12.66318013 test HBAR including fees. [Fourth delegation](https://hashscan.io/testnet/transaction/1796458932.626989149) · [Next activation](https://hashscan.io/testnet/transaction/0x68445f8b85afc20991f0e37a438a30bc8fd81b5551ede3c3eac40085e106bfdb)
+
+All eight public depth delegations settled. Account `0.0.11742469` received 0.68186843 test HBAR with a 0.03969000 transfer fee. The public loan offer estimated 330,087 gas at 1.98 trillion wei per gas, or 0.87636384 test HBAR with the fixture’s ordinary padding. The owner authorized a 0.90000000 ceiling for this public offer. The isolated offer retains its 0.60000000 ceiling and the total additional funding ceiling is 50 test HBAR. [Funding](https://hashscan.io/testnet/transaction/1796459809.153747088) · [Eighth delegation](https://hashscan.io/testnet/transaction/0x4daf20b4d92deeb35c6ef353c3ff03adbab526400ad39b2e524f69b2eec2ff50)

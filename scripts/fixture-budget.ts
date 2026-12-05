@@ -281,6 +281,7 @@ export const feeCeilings = {
   approve: ceiling(2000),
   deposit: ceiling(500),
   offer: ceiling(600),
+  publicOffer: ceiling(900),
   fund: ceiling(400),
   borrow: ceiling(6400),
   associate: ceiling(2100),
@@ -323,6 +324,8 @@ export function stepPolicy(scope: Scope, step: string) {
     return { action: "sponsor", fee: feeCeilings.edge };
   if (scope === "public" && (step === "associate" || step === "activate"))
     return { action: step, fee: feeCeilings.associate };
+  if (scope === "public" && step === "offer")
+    return { action: step, fee: feeCeilings.publicOffer };
   if (["offer", "fund", "borrow"].includes(step))
     return {
       action: step,
@@ -419,7 +422,7 @@ export function openingAllowances(
     ...path.map((address, i) => ({
       address,
       cost:
-        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.offer : 0n),
+        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.publicOffer : 0n),
       topups: i === 6 || i === 7 ? 3 : 2,
       fresh: true,
     })),

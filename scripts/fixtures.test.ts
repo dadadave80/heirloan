@@ -19,6 +19,16 @@ test("public loss checks include all outstanding exposure and the live rolling t
   expect(() => expected("public", 40000n, 9999n)).toThrow();
   expect(expected("isolated", 0n, 0n)).toBe(50000n);
 });
+test("the public depth offer uses its approved cap for signing and funding", async () => {
+  const { openingAllowances, stepPolicy } = await import("./fixture-budget");
+  const path = Array.from({ length: 8 }, (_, i) => String(i));
+  const sponsor = openingAllowances("public", "seed", "buyer", path)[7]!;
+  expect(sponsor.address).toBe(path[6]!);
+  expect(stepPolicy("public", "offer").fee).toBe(9n * HBAR / 10n);
+  expect(sponsor.cost).toBe(stepPolicy("public", "edge-8").fee + stepPolicy("public", "offer").fee);
+  expect(stepPolicy("isolated", "offer").fee).toBe(6n * HBAR / 10n);
+  expect(CAP).toBe(50n * HBAR);
+});
 test("funding rounds upward to one tinybar and caps the combined amount including fees", () => {
   expect(shortfall(123n, 124n)).toBe(0n);
   expect(shortfall(TINY + 1n, 0n)).toBe(2n * TINY);
