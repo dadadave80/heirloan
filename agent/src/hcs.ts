@@ -1,3 +1,4 @@
+import { Writer } from "protobufjs/minimal.js";
 import Long from "long";
 import {proto} from "@hiero-ledger/proto";
 import {bytesToHex, hexToBytes, keccak256, type Hex} from "viem";
@@ -46,7 +47,7 @@ export async function prepareHcs(payer:string, operator:PrivateKeyAccount, actio
       nodeAccountID:{accountNum:Long.fromNumber(node.number)},transactionFee:Long.fromNumber(action.type === "create" ? 200000000 : 20000000),
       transactionValidDuration:{seconds:Long.fromNumber(120)},...data,
     });
-    const bodyBytes=proto.TransactionBody.encode(body).finish();
+    const bodyBytes=proto.TransactionBody.encode(body, new Writer()).finish();
     const signature=await operator.sign({hash:keccak256(bodyBytes)});
     const signedTransactionBytes=proto.SignedTransaction.encode({bodyBytes,sigMap:{
       sigPair:[{pubKeyPrefix:publicKey,ECDSASecp256k1:hexToBytes(signature.slice(0,130) as Hex)}],

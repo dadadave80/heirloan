@@ -1,3 +1,4 @@
+import { Writer } from "protobufjs/minimal.js";
 import Long from "long";
 import { proto } from "@hiero-ledger/proto";
 import { bytesToHex, hexToBytes, keccak256, type Hex } from "viem";
@@ -75,7 +76,7 @@ export function inspectTransfer(transaction: string, t: TransferTerms) {
     );
     const b = proto.TransactionBody.decode(signed.bodyBytes);
     demand(
-      Buffer.from(proto.TransactionBody.encode(b).finish()).equals(
+      Buffer.from(proto.TransactionBody.encode(b, new Writer()).finish()).equals(
         Buffer.from(signed.bodyBytes),
       ),
       "Unexpected native wire encoding",
@@ -194,7 +195,7 @@ export async function signTransfer(
         ],
       },
     });
-    const bodyBytes = proto.TransactionBody.encode(b).finish();
+    const bodyBytes = proto.TransactionBody.encode(b, new Writer()).finish();
     const signature = await key.sign({ hash: keccak256(bodyBytes) });
     const sigPair = [
       {
