@@ -4,7 +4,7 @@ Sponsor-backed credit for AI agents on Hedera testnet. A seed deposits test USDC
 
 ## Three-minute tour
 
-1. Open the credit register and expand the first borrower’s history for 5 December 2026 UTC. Its offer led to a 0.010000 test-USDC draw. The borrower returned 0.011000 and earned 0.000400 of borrowing capacity. Each event links to its native receipt. [Credit register](https://heirloan.vercel.app) · [Borrower receipts](https://heirloan.vercel.app/history/0x81529584971717651fF63780c13287a8dC49873a?day=2026-12-05)
+1. Open the credit register and follow the first borrower’s history link for 5 December 2026 UTC. Its offer led to a 0.010000 test-USDC draw. The borrower returned 0.011000 and earned 0.000400 of borrowing capacity. Each event links to its native receipt. [Credit register](https://heirloan.vercel.app) · [Borrower receipts](https://heirloan.vercel.app/history/0x81529584971717651fF63780c13287a8dC49873a?day=2026-12-05)
 2. Follow a paid application. The in-house applicant paid 0.001000 test USDC. With one prior repayment, the underwriter estimated a 50% default probability and declined. Open the books and vary the check price or principal to see when buying information pays. The controls replay the decision without placing a loan. [Application and settlement](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Public books](https://heirloan.vercel.app/books)
 3. Open the name register to inspect the link between each Hedera sponsorship and its Sepolia ENS identity. Apply checks the seed’s signed identity and advertised service before showing its payment terms. [Name register](https://heirloan.vercel.app/names) · [Apply](https://heirloan.vercel.app/apply)
 

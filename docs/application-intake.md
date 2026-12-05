@@ -14,6 +14,14 @@ Read the ENS-published service URL with GET to discover the application price in
 
 If a payment times out, query the same application before signing again. Unknown settlement stays pending until Mirror confirms the transaction outcome or its chain watermark passes the expiration window. An application that returns to unpaid can receive a fresh proof. Each leased side effect carries a durable generation so late responses cannot overwrite newer work.
 
+## Drawing and repaying a funded offer
+
+After a lend decision, wait for `offer.status` to become `funded` in the application response. Read `offerTerms(offer.offerId)` on the [product Diamond](product-deployment.md), chain 296. Verify the borrower and sponsor addresses, application ID, principal, interest, term, expiry and funder against the accepted application. The principal and premium use six-decimal test-USDC units and the term uses seconds.
+
+1. The borrower's Hedera account must be associated with the configured test USDC and have test HBAR for transaction fees. From that account, call `borrow(offerId, maxTotalPremium)` before expiry, using the maximum premium the borrower accepts. A confirmed draw transfers principal and creates the native repayment-deadline schedule. Read the loan ID from `Borrowed` or the updated offer.
+2. Read `loan(loanId)`. The amount due is `principal + protocolPremium + delegationPremium`. From the borrower, approve the Diamond to spend that amount of test USDC, then call `repay(loanId)` early enough for consensus before `due`. The borrower needs the interest in addition to the principal it drew.
+3. Verify the `Repaid` event, returned amount, and earned-credit increase in the borrower’s history. If a transaction times out, read the offer’s loan ID or the loan’s status before retrying. Once the due timestamp arrives, the contract rejects repayment and the scheduled settlement can finalize the default. [Worked example with receipts](https://heirloan.vercel.app/history/0x81529584971717651fF63780c13287a8dC49873a?day=2026-12-05)
+
 ## Runtime configuration
 
 Use a fixed HTTPS PUBLIC_ORIGIN, the deployed seed's SPONSOR_ADDRESS and numeric APPLICATION_SELLER, an APPLICATION_FEE_UNITS price, and the vendor's RISK_ORIGIN, RISK_SELLER and RISK_PRICE_UNITS. The seller accounts must be distinct and able to receive native test USDC. The risk buyer is the seed. Configure RISK_BUYER_KEY and GROQ_API_KEY as Worker secrets. GROQ_FREE_TIER must be set to verified for the authorized free-only Groq project. The published simulation calibration is compiled into the service. HEDERA_RPC_URL and SEPOLIA_RPC_URL optionally override the public endpoints. HCS_TOPIC_ID identifies the underwriter journal.
