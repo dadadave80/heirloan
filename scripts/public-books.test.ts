@@ -1,0 +1,140 @@
+import { expect, test } from "bun:test";
+import { messagesFor, type JournalRecord } from "../agent/src/journal";
+import { applicationPaymentBook } from "../agent/src/books";
+import { firstLoanBooks } from "./first-loan-books";
+import { readPublicBooks, topic, mirror } from "../web/lib/books";
+const path = "/api/v1/topics/" + topic + "/messages";
+const row = (n: number, message: string) => ({
+  topic_id: topic,
+  consensus_timestamp: "1796432101." + String(n).padStart(9, "0"),
+  sequence_number: n,
+  message: btoa(message),
+});
+const history = firstLoanBooks.map((r, i) => row(i + 1, JSON.stringify(r)));
+function fixture(
+  rows: typeof history,
+  options: { size?: number; corruptLink?: boolean; receipt?: unknown } = {},
+) {
+  let reads = 0;
+  const request = (async (input: URL | string | Request) => {
+    const u = new URL(String(input));
+    expect(u.origin).toBe(mirror);
+    if (u.pathname.startsWith("/api/v1/transactions/"))
+      return Response.json(options.receipt);
+    expect(u.pathname).toBe(path);
+    const index = Number(u.searchParams.get("cursor") ?? 0);
+    if (u.searchParams.get("order") === "desc")
+      return Response.json({ messages: rows.slice(-1), links: { next: null } });
+    reads++;
+    const msgs = rows.slice(index, index + (options.size ?? 100)),
+      end = index + msgs.length;
+    return Response.json({
+      messages: msgs,
+      links: {
+        next:
+          end >= rows.length
+            ? null
+            : options.corruptLink
+              ? "https://wrong.example/o"
+              : path + "?cursor=" + end,
+      },
+    });
+  }) as typeof fetch;
+  return { request, reads: () => reads };
+}
+test("paginated HCS replay matches published first-loan records, excludes incomplete snapshots", async () => {
+  const f = fixture(history, { size: 3 }),
+    r = await readPublicBooks(f.request);
+  expect(r.reconciled).toBe(true);
+  expect(r.entries.length).toBe(22);
+  expect(r.totals.underwriterNetUSDC).toBe(-400);
+  expect(f.reads()).toBe(8);
+  expect(
+    (await readPublicBooks(fixture(history.slice(0, 10)).request)).reconciled,
+  ).toBe(false);
+  await expect(
+    readPublicBooks(fixture(history, { size: 2, corruptLink: true }).request),
+  ).rejects.toThrow("pagination");
+  await expect(
+    readPublicBooks(
+      fixture([...history.slice(0, 3), ...history.slice(4)]).request,
+    ),
+  ).rejects.toThrow("sequence");
+  const altered = structuredClone(firstLoanBooks[3]!);
+  altered.body.amount++;
+  await expect(
+    readPublicBooks(
+      fixture([...history, row(23, JSON.stringify(altered))]).request,
+    ),
+  ).rejects.toThrow("Conflicting");
+});
+test("interleaved HCS chunks require matching digest; retries stay idempotent", async () => {
+  const r: JournalRecord = {
+    v: 1,
+    type: "decision",
+    id: "app:decision",
+    applicationId: "abc",
+    body: { detail: "x".repeat(2560) },
+  };
+  const parts = await messagesFor(r);
+  const text = [...parts.slice(1), parts[1]!, parts[0]!];
+  const valid = await readPublicBooks(
+    fixture(
+      text.map((s, i) => row(i + 1, s)),
+      { size: 2 },
+    ).request,
+  );
+  expect(valid.decisions.length).toBe(1);
+  expect(valid.incomplete).toBe(0);
+  expect(
+    (await readPublicBooks(fixture([row(1, parts[0]!)]).request)).incomplete,
+  ).toBe(1);
+  const changed = JSON.parse(parts[1]!);
+  changed.data = btoa("tampered");
+  await expect(
+    readPublicBooks(
+      fixture(
+        parts.map((s, i) => row(i + 1, i === 1 ? JSON.stringify(changed) : s)),
+      ).request,
+    ),
+  ).rejects.toThrow("digest");
+});
+test("published application cash requires its exact native receipt, memo, amount and account", async () => {
+  const id = "0x" + "2".repeat(64),
+    ts = "1796440000.000000001";
+  const b = applicationPaymentBook({
+    applicationId: id,
+    amount: 500,
+    payer: "0.0.800",
+    seller: "0.0.11736783",
+    counterparty: "unverified",
+    transactionId: "0.0.3-1796440000-000000000",
+    timestamp: ts,
+  });
+  const receipt = {
+    transactions: [
+      {
+        transaction_id: b.body.transactionId,
+        consensus_timestamp: ts,
+        nonce: 0,
+        result: "SUCCESS",
+        name: "CRYPTOTRANSFER",
+        memo_base64: btoa("heirloan:apply:" + id),
+        charged_tx_fee: 10,
+        transfers: [],
+        token_transfers: [
+          { account: b.body.payer, token_id: "0.0.429274", amount: -500 },
+          { account: b.body.seller, token_id: "0.0.429274", amount: 500 },
+        ],
+      },
+    ],
+  };
+  const rows = [...history, row(23, JSON.stringify(b))];
+  const r = await readPublicBooks(fixture(rows, { receipt }).request);
+  expect(r.totals.unverifiedFees).toBe(500);
+  expect(r.totals.outsideFees).toBe(0);
+  receipt.transactions[0]!.token_transfers[0]!.amount = -501;
+  await expect(
+    readPublicBooks(fixture(rows, { receipt }).request),
+  ).rejects.toThrow("movement");
+});
