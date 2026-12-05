@@ -25,7 +25,7 @@ Native USDC is token `0.0.429274`, with six decimals. Mirror recorded an explici
 
 The initial Loans implementation was `0xa399e7d02677B771126128863658E54F6116f4A3`. Its runtime matched its mined creation transaction. During review, the local Loans implementation changed while its 14 selectors stayed the same. The initial receipt and source match above identify the deployed version at that block. A later change to implementation requires a separate authorized cut and fresh evidence.
 
-Regenerate the web manifest from the confirmed broadcast and verify the current selector routing with the following commands. The first command also checks the entire initial DiamondCut against the compiled selector set. The second checks current facet bytecode. To audit the original deployment against mined creation transactions when local code has changed, supply `--broadcast broadcast/DeployHeirloan.s.sol/296/run-latest.json` to the second command.
+Regenerate the web manifest from the confirmed broadcast and verify the current selector routing with the following commands. The first command also checks the entire initial DiamondCut against the compiled selector set. The second checks current facet bytecode. To audit the Diamond at its original creation block using the independently reproduced original Loans runtime and the other six compiled artifacts, supply `--broadcast broadcast/DeployHeirloan.s.sol/296/run-latest.json` to the second command.
 
 ```sh
 bun scripts/generate-bindings.ts --record broadcast/DeployHeirloan.s.sol/296/run-latest.json
@@ -66,3 +66,10 @@ The dedicated seed deposited 0.990000 test USDC. Its in-house borrower drew 0.01
 | borrower-gas-shortfall | 21,000 | 0.04200000 | [HashScan](https://hashscan.io/testnet/transaction/1796431512.920761879) |
 | borrow | 2,371,041 | 4.74208200 | [HashScan](https://hashscan.io/testnet/transaction/1796431518.800788579) |
 | repay | 179,651 | 0.35930200 | [HashScan](https://hashscan.io/testnet/transaction/1796431524.412570747) |
+
+
+## Independent contract review
+
+The independent reviewer checked the credit accounting, local default propagation, schedule reserves, refund authority, and the upgrade’s fourteen-selector replacement. Recompiling the original Loans sources with Solidity 0.8.36 reproduced the creation transaction byte for byte. Its 17,592-byte runtime has Keccak-256 digest `0xce33d74acf99bfedb8f3d7df66cda014d3f29edb9a14481d8ed39a968e6f4b7b`. The original and replacement ABIs retain every function selector, return tuple and original event. Current verification requires the compiled runtime for every routed facet. Historical verification fixes the block to the original Diamond creation receipt and checks the original Loans address and runtime digest. [Original Loans creation](https://hashscan.io/testnet/transaction/1796430349.566001449) · [Governed replacement](https://hashscan.io/testnet/transaction/1796431214.812384104)
+
+The depth-eight local test verified the callback arguments and surviving capacity at each edge. The remaining live measurement is a native scheduled default across all eight edges with a seed loss and breaker trip. Record the native schedule, callback gas, execution fee, payer reserve before and after, and resulting balances before publishing a worst-case gas or reserve bound.
