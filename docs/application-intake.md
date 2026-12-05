@@ -34,3 +34,27 @@ bun scripts/apply-testnet.ts seed.heirloan.eth \
 ```
 
 The first run signs the sponsorship consent and shows the price. To authorize the fee, repeat that command with `--pay-testnet`. Reuse the same request directory to recover a submitted application. Each new application needs a fresh directory.
+
+### Nested name after sponsorship
+
+Read the public synchronization status at `GET /name-sync/{operatingAddress}`. A new positive delegation creates a job with the name `agent-<Hedera entity number>.<sponsor name>`. The existing in-house fixture keeps `applicant.seed.heirloan.eth`. Each child signs the ENSIP-28 association for the exact assigned name with its own Hedera operating account. A proof for a different name cannot authorize the new association.
+
+```sh
+bun scripts/consent-nested-name.ts --keystore /private/path/applicant.json --password-file /private/path/password
+```
+
+Review the proposed name, then repeat with `--publish` to submit the 30-day association. The signer stays local. The public endpoint accepts only a valid signature for an indexed child and its assigned name. The Worker derives the payment recipient from the verified operating account. It generates the credit-tree endpoint from that same account.
+
+### ENS synchronization operations
+
+The independent SQLite Durable Object scans Mirror log pages in ascending order and commits each page together with its cursor. It tracks the source consensus timestamp and log index, generation, parent, confirmed Hedera block, Sepolia block, and latest Sepolia transaction. A fresh registry and consent read can mark an existing correct name as synchronized before any transaction. New names require a live positive edge, unexpired consent, an available label and the correct parent registry. The retry loop writes signed bytes to durable storage before relay and reconciles receipts at Sepolia’s safe head. A zero edge retains the core identity and its history.
+
+The project holds new name tokens with the same Sepolia owner as the seed. A separate project operator receives the registrar role on the seed subregistry and each newly created child subregistry. It can register unused labels there. Its dedicated resolver grants address, text and data editing for names attached to that resolver. The owner retains role administration and can revoke either grant. Existing dave1 records use a different resolver.
+
+Generate and simulate the exact owner calls with the operator’s public address. This command prints unsigned, zero-value Sepolia calldata.
+
+```sh
+bun scripts/prepare-name-sync-operator.ts "$OPERATOR_ADDRESS"
+```
+
+The Worker reads public `NAME_SYNC_ADDRESS` and `NAME_SYNC_RESOLVER` configuration and the dedicated `NAME_SYNC_KEY` secret. Never supply the owner's keystore. Each Worker call requires a fee cap of at most 0.02 gwei and at most 3,000,000 gas. Validate changes on a loopback fork with `bun scripts/simulate-name-sync.ts http://127.0.0.1:19577`. The simulation checks registration, ownership, subregistry and resolver restrictions, all six records and a normal signed ENS identity readback.

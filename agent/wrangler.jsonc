@@ -15,8 +15,15 @@
     "RISK_PRICE_UNITS": "1",
     "HCS_TOPIC_ID": "0.0.11737491",
   },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "durable_objects": {
-    "bindings": [{ "name": "APPLICATIONS", "class_name": "Applications" }],
+    "bindings": [
+      { "name": "APPLICATIONS", "class_name": "Applications" },
+      { "name": "NAME_SYNC", "class_name": "NameSync" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Applications"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Applications"] },
+    { "tag": "v2", "new_sqlite_classes": ["NameSync"] },
+  ],
 }

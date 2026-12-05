@@ -1,0 +1,426 @@
+import type { DurableObjectState } from "@cloudflare/workers-types";
+import {
+  createPublicClient,
+  encodeAbiParameters,
+  encodeFunctionData,
+  getAddress,
+  http,
+  isAddress,
+  isHex,
+  keccak256,
+  TransactionReceiptNotFoundError,
+  zeroAddress,
+  type Address,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { hederaTestnet } from "viem/chains";
+import { deployment, heirloanAbi } from "../../../web/generated/heirloan";
+import { identitySnapshot } from "../identity/live";
+import {
+  accountListKey,
+  discoverIdentity,
+  preferenceContainsUsdc,
+  proofTypes,
+  verifyProof,
+} from "../identity/records";
+import { recordCalls, setters } from "../identity/publish-records";
+import { boundedBody } from "../intake/intake";
+import { numericAccount } from "../identity/service";
+import { projectOwner, registry, recordRoles } from "./registry";
+import { NameStore, seedAddress, type NameProof, type Edge } from "./store";
+
+type Env = {
+  SEPOLIA_RPC_URL?: string;
+  HEDERA_RPC_URL?: string;
+  NAME_SYNC_KEY?: Hex;
+  NAME_SYNC_ADDRESS?: Address;
+  NAME_SYNC_RESOLVER?: Address;
+};
+const mirror = "https://testnet.mirrornode.hedera.com";
+const json = async <T>(url: string): Promise<T> => {
+  const r = await fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!r.ok) throw Error("Mirror unavailable");
+  return r.json() as Promise<T>;
+};
+const response = (data: unknown, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: {
+      "cache-control": "no-store",
+      "access-control-allow-origin": "*",
+    },
+  });
+export class NameSync {
+  private store: NameStore;
+  constructor(
+    private ctx: DurableObjectState,
+    private env: Env,
+  ) {
+    this.store = new NameStore(ctx.storage.sql, (fn) =>
+      ctx.storage.transactionSync(fn),
+    );
+  }
+  async fetch(req: Request) {
+    const path = new URL(req.url).pathname;
+    if (req.method === "POST" && path === "/_wake") {
+      await this.wake();
+      return response({ status: "scheduled" });
+    }
+    if (req.method === "GET") {
+      if (path === "/name-sync") return response(this.store.status());
+      const account = path.split("/")[2] ?? "";
+      if (isAddress(account)) {
+        const edge = this.store.edge(getAddress(account));
+        return response(
+          edge ?? { error: "No indexed delegation" },
+          edge ? 200 : 404,
+        );
+      }
+    }
+    if (path === "/name-sync/consent" && req.method === "POST") {
+      try {
+        const p = (await boundedBody(req)) as NameProof;
+        if (
+          !isAddress(p.account) ||
+          !isHex(p.signature) ||
+          p.signature.length > 4100 ||
+          !/^\d{1,13}$/.test(p.expiresAt)
+        )
+          throw Error("Malformed public proof");
+        p.account = getAddress(p.account);
+        const edge = this.store.edge(p.account);
+        if (!edge || this.store.desired(edge) !== p.name)
+          return response({ error: "No matching nested-name delegation" }, 409);
+        const { reader } = await identitySnapshot(p.name, {
+          sepoliaRpc: this.env.SEPOLIA_RPC_URL,
+          hederaRpc: this.env.HEDERA_RPC_URL,
+        });
+        await verifyProof(
+          p.name,
+          p.account,
+          encodeAbiParameters(proofTypes, [BigInt(p.expiresAt), p.signature]),
+          reader,
+        );
+        this.store.saveProof({
+          name: p.name,
+          account: p.account,
+          signature: p.signature,
+          expiresAt: p.expiresAt,
+        });
+        await this.ctx.storage.setAlarm(Date.now() + 500);
+        return response({ name: p.name, status: "pending" }, 202);
+      } catch {
+        return response(
+          { error: "Could not verify the nested-name consent" },
+          400,
+        );
+      }
+    }
+    return response({ error: "Unknown name sync route" }, 404);
+  }
+  async alarm() {
+    // A persisted alarm restarts the process after an isolate exit or a transport failure.
+    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.tick();
+  }
+  async wake() {
+    const existing = await this.ctx.storage.getAlarm();
+    if (existing === null || existing > Date.now() + 1000)
+      await this.ctx.storage.setAlarm(Date.now() + 500);
+  }
+  private async tick() {
+    if (!deployment || deployment.chainId !== 296)
+      throw Error("Missing product deployment");
+    const tip = await json<{
+      blocks: { number: number; timestamp: { to: string } }[];
+    }>(mirror + "/api/v1/blocks?limit=1&order=desc");
+    const b = tip.blocks[0];
+    if (!b || !Number.isSafeInteger(b.number))
+      throw Error("Missing confirmed Hedera block");
+    await this.store.scan(deployment.diamond, b.timestamp.to, json);
+    const pending = this.store.pending();
+    const edge = this.store.next();
+    if (!pending && !edge) return;
+    const ens = await registry(this.env.SEPOLIA_RPC_URL);
+    if (pending) {
+      const client = ens.client;
+      try {
+        const r = await client.getTransactionReceipt({ hash: pending.hash });
+        if (
+          r.to?.toLowerCase() !== pending.to.toLowerCase() ||
+          r.from.toLowerCase() !== this.env.NAME_SYNC_ADDRESS?.toLowerCase()
+        )
+          throw Error("Unexpected registrar receipt");
+        const safe = await client.getBlock({ blockTag: "safe" });
+        if (r.blockNumber <= safe.number!)
+          this.store.receipt(pending, r.blockNumber, r.status === "success");
+      } catch (e) {
+        if (!(e instanceof TransactionReceiptNotFoundError)) throw e;
+        if (keccak256(pending.raw) !== pending.hash)
+          throw Error("Journal hash mismatch");
+        await client.sendRawTransaction({ serializedTransaction: pending.raw });
+      }
+      return;
+    }
+    const e = edge!;
+    try {
+      await this.reconcile(e, BigInt(b.number), ens);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Operation failed";
+      this.store.progress(
+        e,
+        this.store.desired(e),
+        "failed",
+        publicReason(msg),
+        300000,
+        { hedera: String(b.number) },
+      );
+    }
+  }
+  private async reconcile(
+    e: Edge,
+    block: bigint,
+    ens: Awaited<ReturnType<typeof registry>>,
+  ) {
+    if (!e.label) {
+      this.store.bindLabel(e.account, await numericAccount(e.account));
+      e = this.store.edge(e.account)!;
+    }
+    const name = this.store.desired(e);
+    const progress = (
+      status: string,
+      detail: string,
+      delay: number,
+      ensBlock?: bigint,
+    ) =>
+      this.store.progress(e, name, status, detail, delay, {
+        hedera: block.toString(),
+        ens: ensBlock?.toString(),
+      });
+    if (!name) {
+      progress("pending", "Waiting for parent name", 30000);
+      return;
+    }
+    const h = createPublicClient({
+      chain: hederaTestnet,
+      transport: http(
+        this.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api",
+      ),
+    });
+    if ((await h.getChainId()) !== 296) throw Error("Wrong Hedera network");
+    const row = await h.readContract({
+      address: deployment!.diamond,
+      abi: heirloanAbi,
+      functionName: "account",
+      args: [e.account],
+      blockNumber: block,
+    });
+    if (row.parent !== e.parent)
+      throw Error("Parent differs from confirmed Hedera edge");
+    if (row.incoming === 0n) {
+      progress(
+        "inactive",
+        "Zero delegation; financial history retained",
+        86400000,
+      );
+      return;
+    }
+    const entry = await ens.walk(name);
+    if (
+      entry.state.status !== 0 &&
+      (entry.state.status !== 2 || entry.state.latestOwner !== projectOwner)
+    )
+      throw Error("Nested name unavailable or owned by another account");
+    const snapshot = await identitySnapshot(name, {
+      sepoliaRpc: this.env.SEPOLIA_RPC_URL,
+      hederaRpc: this.env.HEDERA_RPC_URL,
+      universalResolver: ens.universal,
+    });
+    const proof = this.store.proof(e.account);
+    if (entry.state.status === 2) {
+      await ens.resolver(name);
+      try {
+        const actual = await discoverIdentity(name, snapshot.reader);
+        if (
+          actual.account === e.account &&
+          actual.paymentAddress === e.account &&
+          (!proof || actual.expiresAt >= BigInt(proof.expiresAt))
+        ) {
+          progress(
+            "succeeded",
+            "Nested name and signed operating account verified",
+            Math.min(
+              86400000,
+              Number(actual.expiresAt - snapshot.reader.now) * 1000,
+            ),
+            snapshot.ensBlock,
+          );
+          return;
+        }
+      } catch {
+        /* Incomplete records can be repaired only with matching consent and authority below. */
+      }
+    }
+    if (!proof) {
+      progress(
+        "pending",
+        "Waiting for consent signed for this nested name",
+        300000,
+        snapshot.ensBlock,
+      );
+      return;
+    }
+    await verifyProof(
+      name,
+      e.account,
+      encodeAbiParameters(proofTypes, [
+        BigInt(proof.expiresAt),
+        proof.signature,
+      ]),
+      snapshot.reader,
+    );
+    const {
+      NAME_SYNC_ADDRESS: operator,
+      NAME_SYNC_KEY: key,
+      NAME_SYNC_RESOLVER: ownedResolver,
+    } = this.env;
+    if (!operator || !key || !ownedResolver) {
+      progress(
+        "pending",
+        "Waiting for the scoped Sepolia operator",
+        300000,
+        snapshot.ensBlock,
+      );
+      return;
+    }
+    const signer = privateKeyToAccount(key);
+    if (
+      signer.address !== getAddress(operator) ||
+      signer.address === projectOwner ||
+      signer.address === seedAddress ||
+      !isAddress(ownedResolver) ||
+      getAddress(ownedResolver) === zeroAddress
+    )
+      throw Error("Invalid scoped signing configuration");
+    let intent: { to: Address; data: Hex; purpose: string };
+    if (entry.state.status === 0) {
+      const parent = name.slice(name.indexOf(".") + 1);
+      intent = await ens.create(
+        name,
+        parent,
+        signer.address,
+        getAddress(ownedResolver),
+      );
+    } else {
+      if (
+        (await ens.resolver(name)) !== getAddress(ownedResolver) ||
+        (await ens.roleBitmap(ownedResolver, signer.address)) !== recordRoles
+      )
+        throw Error("Resolver requires its owner's scoped permission");
+      const oldAccounts = await snapshot.reader.data(accountListKey),
+        oldPay = await snapshot.reader.paymentAddress(),
+        oldPreference = await snapshot.reader.data("payment-preference");
+      if (
+        (oldAccounts !== "0x" &&
+          oldAccounts.toLowerCase() !==
+            encodeAbiParameters(
+              [{ type: "address" }],
+              [e.account],
+            ).toLowerCase()) ||
+        (oldPay && oldPay !== e.account) ||
+        (oldPreference !== "0x" && !preferenceContainsUsdc(oldPreference))
+      )
+        throw Error("Conflicting existing identity records");
+      const calls = recordCalls({
+        name,
+        account: e.account,
+        owner: projectOwner,
+        paymentAddress: e.account,
+        context:
+          "Hedera testnet credit account sponsored under " +
+          name.slice(name.indexOf(".") + 1),
+        webEndpoint:
+          "https://heirloan.vercel.app/#account-" + e.account.toLowerCase(),
+        expiresAt: BigInt(proof.expiresAt),
+        signature: proof.signature,
+      });
+      intent = {
+        to: getAddress(ownedResolver),
+        purpose: "publish-records",
+        data: encodeFunctionData({
+          abi: setters,
+          functionName: "multicall",
+          args: [
+            [
+              ...calls.standard,
+              ...(oldPreference === "0x" ? calls.data : calls.data.slice(0, 2)),
+            ],
+          ],
+        }),
+      };
+    }
+    const call = {
+      to: intent.to,
+      data: intent.data,
+      account: signer.address,
+      value: 0n,
+    };
+    await ens.client.call(call);
+    const [estimate, fees, nonce] = await Promise.all([
+      ens.client.estimateGas(call),
+      ens.client.estimateFeesPerGas(),
+      ens.client.getTransactionCount({
+        address: signer.address,
+        blockTag: "pending",
+      }),
+    ]);
+    const gas = (estimate * 125n) / 100n + 20000n;
+    if (gas > 3_000_000n || fees.maxFeePerGas > 20_000_000n)
+      throw Error("Sepolia gas budget exceeded");
+    if (
+      (await ens.client.getBalance({ address: signer.address })) <
+      gas * fees.maxFeePerGas
+    )
+      throw Error("Scoped operator needs test ETH");
+    const raw = await signer.signTransaction({
+      chainId: 11155111,
+      type: "eip1559",
+      to: intent.to,
+      data: intent.data,
+      value: 0n,
+      gas,
+      nonce,
+      ...fees,
+    });
+    this.store.stage({
+      account: e.account,
+      raw,
+      hash: keccak256(raw),
+      purpose: intent.purpose,
+      to: intent.to,
+    });
+    await this.ctx.storage.setAlarm(Date.now() + 1000);
+  }
+}
+function publicReason(s: string) {
+  const reasons = [
+    "Parent needs a linked ENSv2 subregistry",
+    "Parent differs from confirmed Hedera edge",
+    "Nested name unavailable or owned by another account",
+    "Conflicting existing identity records",
+    "Invalid consent encoding or validity window",
+    "Invalid operating account consent",
+    "Resolver requires its owner's scoped permission",
+    "Sepolia gas budget exceeded",
+    "Scoped operator needs test ETH",
+    "Invalid scoped signing configuration",
+  ];
+  return (
+    reasons.find((r) => s.includes(r)) ??
+    "Could not verify or simulate the name operation; retry scheduled"
+  );
+}

@@ -1,3 +1,4 @@
+import { recordCalls, setters, type Setup } from "./publish-records";
 // Operator tool: emits unsigned data and simulates eth_call. No wallet or signing transport.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -8,23 +9,17 @@ import {
   encodeFunctionData,
   getAddress,
   http,
-  isHex,
-  parseAbi,
-  toHex,
   zeroAddress,
   type Address,
   type Hex,
 } from "viem";
 import { sepolia } from "viem/chains";
-import { normalize, packetToBytes } from "viem/ens";
+import { normalize } from "viem/ens";
 import { identitySnapshot, readAgentIdentity } from "./live";
 import {
   accountListKey,
   consentData,
-  hederaCoinType,
-  hederaUsdcPreference,
   preferenceContainsUsdc,
-  proofKey,
   proofTypes,
   safeWebUrl,
   verifyProof,
@@ -32,13 +27,6 @@ import {
 
 const parent = "heirloan.eth";
 const pinnedCli = "9aa8a8cc3d5804b0c094babce135fed3089646c2";
-const setters = parseAbi([
-  "function setData(bytes name,string key,bytes value)",
-  "function setAddress(bytes name,uint256 coinType,bytes value)",
-  "function setText(bytes name,string key,string value)",
-  "function multicall(bytes[] calls) returns(bytes[])",
-]);
-
 export function fixtureName(input: string) {
   const name = normalize(input),
     seed = "seed." + parent;
@@ -51,62 +39,8 @@ function nonzero(input: string) {
   if (address === zeroAddress) throw Error("Expected nonzero address");
   return address;
 }
-export type Setup = {
-  name: string;
-  owner: Address;
-  account: Address;
-  paymentAddress: Address;
-  context: string;
-  webEndpoint: string;
-  expiresAt: bigint;
-  signature: Hex;
-};
-
 export function setupCalls(input: Setup) {
-  const dns = toHex(packetToBytes(fixtureName(input.name)));
-  if (
-    !input.context?.trim() ||
-    !isHex(input.signature) ||
-    input.signature === "0x"
-  )
-    throw Error("Missing context or signed consent");
-  const setData = (key: string, value: Hex) =>
-    encodeFunctionData({
-      abi: setters,
-      functionName: "setData",
-      args: [dns, key, value],
-    });
-  const texts = [
-    ["agent-context", input.context],
-    ["agent-endpoint[web]", safeWebUrl(input.webEndpoint)],
-  ] as const;
-  return {
-    standard: [
-      ...texts.map(([key, val]) =>
-        encodeFunctionData({
-          abi: setters,
-          functionName: "setText",
-          args: [dns, key, val],
-        }),
-      ),
-      encodeFunctionData({
-        abi: setters,
-        functionName: "setAddress",
-        args: [dns, hederaCoinType, nonzero(input.paymentAddress)],
-      }),
-    ],
-    data: [
-      setData(
-        accountListKey,
-        encodeAbiParameters([{ type: "address" }], [nonzero(input.account)]),
-      ),
-      setData(
-        proofKey(input.account),
-        encodeAbiParameters(proofTypes, [input.expiresAt, input.signature]),
-      ),
-      setData("payment-preference", hederaUsdcPreference),
-    ],
-  };
+  return recordCalls({ ...input, name: fixtureName(input.name) });
 }
 
 async function prepare(input: Setup) {
