@@ -22,7 +22,7 @@ The hook installer points this clone’s local `core.hooksPath` at the versioned
 | Vault backing and redemptions | `forge test --match-contract VaultInvariantTest -vv` |
 | Generated public ABI | Build the contracts, then run `bun scripts/generate-bindings.ts --check`. On an intentional ABI change, regenerate with `bun scripts/generate-bindings.ts`, inspect the diff and stage the published bindings. |
 | Agent, walking-skeleton journal, payments and read models | `bun run test` |
-| Borrower and paid application lifecycles in Chromium | `bunx playwright install chromium` once, then `bun run test:e2e` |
+| Borrower, paid application, and credit management lifecycles in Chromium | `bunx playwright install chromium` once, then `bun run test:e2e` |
 | ENS catalog and transaction validation | `python3 -B -m unittest discover -s spikes -p 'S5*_test.py'` |
 | TypeScript and production web build | `bun run typecheck` checks both workspaces and the root TypeScript scripts. `bun run build` builds the production site. |
 
@@ -31,6 +31,8 @@ The complete command stops at the first failed stage. Building from a cold clone
 The browser suite starts a disposable Anvil node on chain ID 296 and deploys the product Diamond through `DeployHeirloan.s.sol`. Chromium exercises the borrower UI with an injected test wallet and asserts the loan, allowance, and token balance on the local chain. Local fixtures supply test USDC and stand in for Hedera’s native token association and scheduling services. The suite uses no funded testnet account and makes no live writes. GitHub Actions runs it after the project checks.
 
 The application suite runs the real intake and underwriting state machine against temporary SQLite storage, with local fixtures for ENS, facilitator settlement, and the Mirror Node response. It verifies the signed consent, the exact native transfer, a single recorded debit on replay, and the decision and receipt read by application ID.
+
+The management specs use the Diamond and loan payer to check delegation, offers, schedule funding and refunds, token and share allowances, vault transfers, and premium claims. They verify recorded events and before-and-after contract state. The test fixture advances time and confirms a terminal schedule receipt to exercise the funder’s released-balance withdrawal.
 
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
 

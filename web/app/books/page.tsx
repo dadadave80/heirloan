@@ -548,6 +548,7 @@ export default async function Books() {
             Books
           </a>
           <a href="/apply">Apply</a>
+          <a href="/manage">Manage</a>
         </nav>
         <span>Hedera testnet</span>
       </header>

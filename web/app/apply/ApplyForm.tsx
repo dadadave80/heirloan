@@ -211,6 +211,10 @@ export default function ApplyForm({ initialId }: { initialId: string }) {
                 <div><dt>Assessment fee</dt><dd>{amount(review.terms.amount)}</dd></div>
               </dl>
               <p className={styles.hint}>Sponsorship consent signed for {review.application.name}.</p>
+              <p><a
+                href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(review.application))}
+                download={"heirloan-consent-" + review.application.id + ".json"}
+              >Download signed consent JSON</a> to give to your verified sponsor.</p>
               <button className={styles.pay} type="button" disabled={Boolean(working) || expired || submitted} onClick={pay}>
                 {working === "pay" ? "Submitting x402 payment…" : hasProof ? "Retry same payment" : "Pay " + amount(review.terms.amount)}
               </button>

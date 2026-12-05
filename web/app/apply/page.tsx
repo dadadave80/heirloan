@@ -18,6 +18,7 @@ export default async function Apply({
           <a href="/">Credit tree</a>
           <a href="/books">Books</a>
           <a href="/apply" aria-current="page">Apply</a>
+          <a href="/manage">Manage</a>
         </nav>
         <span className={styles.network}>Hedera testnet</span>
       </header>

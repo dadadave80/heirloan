@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import {
   decodePaymentRequiredHeader,
   decodePaymentResponseHeader,
@@ -73,6 +74,12 @@ test("signs consent, pays one exact x402 fee, and recovers the decided applicati
   });
   expect(draft.consent).toMatch(/^0x[a-fA-F0-9]{130}$/);
   expect(Object.keys(draft).sort()).toEqual(["account", "consent", "expiry", "id", "name", "nonce", "principal", "termSeconds"]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download signed consent JSON" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("heirloan-consent-" + id + ".json");
+  expect(JSON.parse(await readFile(await download.path(), "utf8"))).toEqual(draft);
   expect(await evidence(id)).toEqual({
     account: address,
     status: "unpaid",
