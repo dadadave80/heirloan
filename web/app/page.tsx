@@ -33,6 +33,6 @@ export default async function Home() {
       </li>)}</ul>}
     </>}
     </main>
-    <footer>Unaudited · Testnet USDC only <a href="https://github.com/dadadave80/heirloan">Source and receipts ↗</a></footer>
+    <footer>Unaudited · Testnet USDC only <a href="/status">Deployment status</a> <a href="https://github.com/dadadave80/heirloan">Source and receipts ↗</a></footer>
   </div>;
 }
