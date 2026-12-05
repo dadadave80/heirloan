@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Status page design.** Juice is connected. One design generation for the new status page is estimated at $0.60. Please authorize one generation and confirm whether automatic reload is enabled before any design spend.
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
