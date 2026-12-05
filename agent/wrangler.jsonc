@@ -1,0 +1,9 @@
+{
+  "name": "heirloan-agent",
+  "main": "src/intake/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "minify": true,
+  "durable_objects": { "bindings": [{ "name": "APPLICATIONS", "class_name": "Applications" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Applications"] }]
+}
