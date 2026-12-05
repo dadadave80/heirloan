@@ -2,7 +2,7 @@
   "name": "agent",
   "main": "src/intake/worker.ts",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "fetch_redirect_error"],
   "minify": true,
   "vars": {
     "PUBLIC_ORIGIN": "https://agent.heirloan.workers.dev",
