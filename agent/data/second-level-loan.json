@@ -1,0 +1,690 @@
+{
+  "outcome": {
+    "v": 1,
+    "type": "outcome",
+    "id": "hedera-296:11737004:loan-2:repaid",
+    "loanId": "2",
+    "applicationId": "0x34acff7b630419c285d66def77185e9dfa4e484fcba2b03cab79bf89c3ce62ce",
+    "body": {
+      "diamond": "0.0.11737004",
+      "state": "repaid",
+      "affiliation": "in-house",
+      "sponsor": "0.0.11736454",
+      "borrower": "0.0.11740754",
+      "token": "0.0.429274",
+      "principalBaseUnits": "1000",
+      "interestBaseUnits": "100",
+      "earnedCreditBaseUnits": "40",
+      "cashClaimsBaseUnits": "60",
+      "sponsorClaimBaseUnits": "20",
+      "treasuryClaimBaseUnits": "40",
+      "settlementReceipt": "1796451556.709506863"
+    }
+  },
+  "offerId": "2",
+  "loanId": "2",
+  "schedule": "0x0000000000000000000000000000000000b326Ed",
+  "nativeSchedule": {
+    "schedule_id": "0.0.11740909",
+    "payer_account_id": "0.0.11740908",
+    "creator_account_id": "0.0.11740754",
+    "expiration_time": "1796458752.000000000",
+    "deleted": false,
+    "wait_for_expiry": true
+  },
+  "payer": "0xCCaf696D1DdBA1EDe8CFF7DDD5c6b7b948670593",
+  "due": "1796458744",
+  "name": "agent-11740754.applicant.seed.heirloan.eth",
+  "affiliation": "in-house",
+  "nativeGrant": {
+    "payer": "0.0.10499114",
+    "recipient": "0.0.11740754",
+    "amount": 100,
+    "transactionId": "0.0.7314364-1796450988-430138952",
+    "consensus": "1796450996.039107105"
+  },
+  "cashWindow": {
+    "openingBlock": 43951197,
+    "closingBlock": 43951456,
+    "opening": {
+      "0.0.11736783": {
+        "HBAR": 817604281,
+        "USDC": 9000
+      },
+      "0.0.11736454": {
+        "HBAR": 223638770,
+        "USDC": 0
+      },
+      "0.0.11740754": {
+        "HBAR": 1111967280,
+        "USDC": 100
+      },
+      "0.0.11737004": {
+        "HBAR": 0,
+        "USDC": 991000
+      },
+      "0.0.11740908": {
+        "HBAR": 0,
+        "USDC": 0
+      }
+    },
+    "closing": {
+      "0.0.11736783": {
+        "HBAR": 817604281,
+        "USDC": 9000
+      },
+      "0.0.11736454": {
+        "HBAR": 120908240,
+        "USDC": 0
+      },
+      "0.0.11740754": {
+        "HBAR": 187150000,
+        "USDC": 0
+      },
+      "0.0.11737004": {
+        "HBAR": 0,
+        "USDC": 991100
+      },
+      "0.0.11740908": {
+        "HBAR": 300000000,
+        "USDC": 0
+      }
+    }
+  },
+  "feesSpentTinybars": "988075810",
+  "activation": {
+    "transactionId": "0.0.7314364-1796450702-732443065",
+    "creditedTinybars": "1250000000",
+    "fundingFeeTinybars": "115492640"
+  },
+  "treasuryNetUSDC": 40,
+  "fundingAccountNetUSDC": -100,
+  "sponsorNetUSDC": 20,
+  "sponsorClaimUnits": 20,
+  "treasuryClaimUnits": 40,
+  "earnedUnits": 40,
+  "borrowerInterestUnits": 100,
+  "receipts": [
+    {
+      "step": "sponsor",
+      "hash": "0xcf8cbf966802721f8296930102b76e3eb7a10d433e3c4d3e47e15da15f7b3b7e",
+      "block": 43951198,
+      "gas": "233507",
+      "transactionId": "0.0.7314364-1796451024-147265804",
+      "nonce": 0,
+      "timestamp": "1796451029.279585104",
+      "payer": "0.0.11736454",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 44366330
+    },
+    {
+      "step": "offer",
+      "hash": "0xc54f70b544bd2d2ed1777800999446f2650e84dd4d90f4ce9f68806d7c5800ac",
+      "block": 43951205,
+      "gas": "307180",
+      "transactionId": "0.0.7314364-1796451037-731383471",
+      "nonce": 0,
+      "timestamp": "1796451045.119400667",
+      "payer": "0.0.11736454",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 58364200
+    },
+    {
+      "step": "reserve",
+      "hash": "0xe13c0d0012c1e0be3d9c33e2d208fab22ee68f02fbf304b3111bbb89fe19bd87",
+      "block": 43951213,
+      "gas": "57324",
+      "transactionId": "0.0.7314364-1796451054-954552374",
+      "nonce": 0,
+      "timestamp": "1796451059.879376104",
+      "payer": "0.0.11740754",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 10891560
+    },
+    {
+      "step": "approve",
+      "hash": "0xb844281a8c94e81b9111711d369a74ddcf85949d8d437783f8739c8c0f7d9b6f",
+      "block": 43951220,
+      "gas": "727008",
+      "transactionId": "0.0.7314364-1796451069-565391430",
+      "nonce": 0,
+      "timestamp": "1796451075.017392126",
+      "payer": "0.0.11740754",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 138131520
+    },
+    {
+      "step": "borrow",
+      "hash": "0x3d232080ce79b56137475bb2b61a97c095f1983055869235520cfcb9662efd25",
+      "block": 43951450,
+      "gas": "2353929",
+      "transactionId": "0.0.7314364-1796451540-012053761",
+      "nonce": 0,
+      "timestamp": "1796451546.028996025",
+      "payer": "0.0.11740754",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 447246510
+    },
+    {
+      "step": "repay",
+      "hash": "0x1830393b8384891e435798ce9f9e399206fa4a5f6604e5a36ed02e0ac1ba39ac",
+      "block": 43951456,
+      "gas": "150251",
+      "transactionId": "0.0.7314364-1796451550-980722886",
+      "nonce": 0,
+      "timestamp": "1796451556.709506863",
+      "payer": "0.0.11740754",
+      "seller": "network",
+      "counterparty": "in-house",
+      "feeTinybars": 28547690
+    }
+  ],
+  "books": [
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451029.279585104:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451024-147265804",
+        "timestamp": "1796451029.279585104",
+        "payer": "0.0.11736454",
+        "seller": "network",
+        "amount": 44366330,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451045.119400667:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451037-731383471",
+        "timestamp": "1796451045.119400667",
+        "payer": "0.0.11736454",
+        "seller": "network",
+        "amount": 58364200,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451059.879376104:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451054-954552374",
+        "timestamp": "1796451059.879376104",
+        "payer": "0.0.11740754",
+        "seller": "network",
+        "amount": 10891560,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451059.879376104:reserve",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "reserve",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451054-954552374",
+        "timestamp": "1796451059.879376104",
+        "payer": "0.0.11740754",
+        "seller": "0.0.11737004",
+        "amount": 300000000,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451075.017392126:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451069-565391430",
+        "timestamp": "1796451075.017392126",
+        "payer": "0.0.11740754",
+        "seller": "network",
+        "amount": 138131520,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451546.028996025:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451540-012053761",
+        "timestamp": "1796451546.028996025",
+        "payer": "0.0.11740754",
+        "seller": "network",
+        "amount": 447246510,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451546.028996025:reserve",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "reserve",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451540-012053761",
+        "timestamp": "1796451546.028996025",
+        "payer": "0.0.11737004",
+        "seller": "0.0.11740908",
+        "amount": 300000000,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451546.028996031:draw",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "draw",
+        "asset": "USDC",
+        "nonce": 6,
+        "transactionId": "0.0.7314364-1796451540-012053761",
+        "timestamp": "1796451546.028996031",
+        "payer": "0.0.11737004",
+        "seller": "0.0.11740754",
+        "amount": 1000,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451556.709506863:network",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "network",
+        "asset": "HBAR",
+        "nonce": 0,
+        "transactionId": "0.0.7314364-1796451550-980722886",
+        "timestamp": "1796451556.709506863",
+        "payer": "0.0.11740754",
+        "seller": "network",
+        "amount": 28547690,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451556.709506866:principal",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "principal",
+        "asset": "USDC",
+        "nonce": 3,
+        "transactionId": "0.0.7314364-1796451550-980722886",
+        "timestamp": "1796451556.709506866",
+        "payer": "0.0.11740754",
+        "seller": "0.0.11737004",
+        "amount": 1000,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451556.709506866:sponsor",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "sponsor",
+        "asset": "USDC",
+        "beneficiary": "0.0.11736454",
+        "nonce": 3,
+        "transactionId": "0.0.7314364-1796451550-980722886",
+        "timestamp": "1796451556.709506866",
+        "payer": "0.0.11740754",
+        "seller": "0.0.11737004",
+        "amount": 20,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451556.709506866:retained",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "retained",
+        "asset": "USDC",
+        "beneficiary": "0.0.11736783",
+        "nonce": 3,
+        "transactionId": "0.0.7314364-1796451550-980722886",
+        "timestamp": "1796451556.709506866",
+        "payer": "0.0.11740754",
+        "seller": "0.0.11737004",
+        "amount": 40,
+        "counterparty": "in-house"
+      }
+    },
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796451556.709506866:earned",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "earned",
+        "asset": "USDC",
+        "beneficiary": "0.0.11740754",
+        "nonce": 3,
+        "transactionId": "0.0.7314364-1796451550-980722886",
+        "timestamp": "1796451556.709506866",
+        "payer": "0.0.11740754",
+        "seller": "0.0.11737004",
+        "amount": 40,
+        "counterparty": "in-house"
+      }
+    }
+  ],
+  "windowNet": {
+    "balances": {
+      "0.0.11736783": {
+        "HBAR": 817604281,
+        "USDC": 9000
+      },
+      "0.0.11736454": {
+        "HBAR": 120908240,
+        "USDC": 0
+      },
+      "0.0.11740754": {
+        "HBAR": 187150000,
+        "USDC": 0
+      },
+      "0.0.11737004": {
+        "HBAR": 0,
+        "USDC": 991100
+      },
+      "0.0.11740908": {
+        "HBAR": 300000000,
+        "USDC": 0
+      }
+    },
+    "totals": {
+      "application": 0,
+      "risk": 0,
+      "capital": 0,
+      "prefund": 0,
+      "applicationSubsidy": 0,
+      "draw": 1000,
+      "principal": 1000,
+      "sponsor": 20,
+      "retained": 40,
+      "earned": 40,
+      "loss": 0,
+      "gasFunding": 0,
+      "reserve": 600000000,
+      "network": 727547810
+    },
+    "uniqueRecords": 13,
+    "outsideFees": 0,
+    "inHouseFees": 0,
+    "unverifiedFees": 0,
+    "independentPayers": [],
+    "grossInterest": 100,
+    "loanClaimIncome": 40,
+    "independentInterest": 0,
+    "confirmedOutsideRevenue": 0,
+    "underwriterNetUSDC": 40,
+    "receivableByLoan": {
+      "2": 0
+    },
+    "networkCostTinybars": 727547810
+  },
+  "prefundBooks": [
+    {
+      "v": 1,
+      "type": "book",
+      "id": "book:296:1796450996.039107105:prefund",
+      "loanId": "2",
+      "body": {
+        "schema": "heirloan-books-v1",
+        "kind": "prefund",
+        "asset": "USDC",
+        "beneficiary": "0.0.10499114",
+        "nonce": 1,
+        "transactionId": "0.0.7314364-1796450988-430138952",
+        "timestamp": "1796450996.039107105",
+        "payer": "0.0.10499114",
+        "seller": "0.0.11740754",
+        "amount": 100,
+        "counterparty": "in-house"
+      }
+    }
+  ],
+  "prefundNet": {
+    "balances": {},
+    "totals": {
+      "application": 0,
+      "risk": 0,
+      "capital": 0,
+      "prefund": 100,
+      "applicationSubsidy": 0,
+      "draw": 0,
+      "principal": 0,
+      "sponsor": 0,
+      "retained": 0,
+      "earned": 0,
+      "loss": 0,
+      "gasFunding": 0,
+      "reserve": 0,
+      "network": 0
+    },
+    "uniqueRecords": 1,
+    "outsideFees": 0,
+    "inHouseFees": 0,
+    "unverifiedFees": 0,
+    "independentPayers": [],
+    "grossInterest": 0,
+    "loanClaimIncome": 0,
+    "independentInterest": 0,
+    "confirmedOutsideRevenue": 0,
+    "underwriterNetUSDC": 0,
+    "receivableByLoan": {},
+    "networkCostTinybars": 0
+  },
+  "publication": {
+    "topic": "0.0.11737491",
+    "feeTinybars": 14750182,
+    "receipts": [
+      {
+        "recordId": "book:296:1796450708.997400104:gasFunding",
+        "sequence": 36,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451789-451668715",
+        "timestamp": "1796451793.310587104",
+        "feeTinybars": 784584
+      },
+      {
+        "recordId": "book:296:1796450708.997400104:network",
+        "sequence": 37,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451795-547744319",
+        "timestamp": "1796451799.010634104",
+        "feeTinybars": 766303
+      },
+      {
+        "recordId": "book:296:1796450925.479010104:network",
+        "sequence": 38,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451801-307227069",
+        "timestamp": "1796451804.830579104",
+        "feeTinybars": 734310
+      },
+      {
+        "recordId": "book:296:1796450996.039107104:network",
+        "sequence": 39,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451807-092086731",
+        "timestamp": "1796451810.710587104",
+        "feeTinybars": 731263
+      },
+      {
+        "recordId": "book:296:1796450996.039107105:prefund",
+        "sequence": 40,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451812-955782077",
+        "timestamp": "1796451816.470688104",
+        "feeTinybars": 776967
+      },
+      {
+        "recordId": "book:296:1796451029.279585104:network",
+        "sequence": 41,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451818-486235833",
+        "timestamp": "1796451821.990730104",
+        "feeTinybars": 732786
+      },
+      {
+        "recordId": "book:296:1796451045.119400667:network",
+        "sequence": 42,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451821-942329709",
+        "timestamp": "1796451825.470660104",
+        "feeTinybars": 732786
+      },
+      {
+        "recordId": "book:296:1796451059.879376104:network",
+        "sequence": 43,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451827-724247142",
+        "timestamp": "1796451831.230619104",
+        "feeTinybars": 764779
+      },
+      {
+        "recordId": "book:296:1796451059.879376104:reserve",
+        "sequence": 44,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451833-301820314",
+        "timestamp": "1796451836.810680104",
+        "feeTinybars": 773920
+      },
+      {
+        "recordId": "book:296:1796451075.017392126:network",
+        "sequence": 45,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451838-884969536",
+        "timestamp": "1796451842.393977563",
+        "feeTinybars": 734310
+      },
+      {
+        "recordId": "book:296:1796451546.028996025:network",
+        "sequence": 46,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451842-382596477",
+        "timestamp": "1796451845.870735104",
+        "feeTinybars": 766303
+      },
+      {
+        "recordId": "book:296:1796451546.028996025:reserve",
+        "sequence": 47,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451845-631387202",
+        "timestamp": "1796451849.110636104",
+        "feeTinybars": 773920
+      },
+      {
+        "recordId": "book:296:1796451546.028996031:draw",
+        "sequence": 48,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451851-404257383",
+        "timestamp": "1796451854.990691104",
+        "feeTinybars": 725169
+      },
+      {
+        "recordId": "book:296:1796451556.709506863:network",
+        "sequence": 49,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451857-216366811",
+        "timestamp": "1796451860.750735104",
+        "feeTinybars": 732786
+      },
+      {
+        "recordId": "book:296:1796451556.709506866:principal",
+        "sequence": 50,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451860-733299467",
+        "timestamp": "1796451864.230855310",
+        "feeTinybars": 772396
+      },
+      {
+        "recordId": "book:296:1796451556.709506866:sponsor",
+        "sequence": 51,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451866-213306638",
+        "timestamp": "1796451869.690590104",
+        "feeTinybars": 807436
+      },
+      {
+        "recordId": "book:296:1796451556.709506866:retained",
+        "sequence": 52,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451871-836507632",
+        "timestamp": "1796451875.330579104",
+        "feeTinybars": 810483
+      },
+      {
+        "recordId": "book:296:1796451556.709506866:earned",
+        "sequence": 53,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451877-609505455",
+        "timestamp": "1796451881.091017272",
+        "feeTinybars": 804389
+      },
+      {
+        "recordId": "hedera-296:11737004:loan-2:repaid",
+        "sequence": 54,
+        "topic": "0.0.11737491",
+        "transactionId": "0.0.11736783-1796451881-006190229",
+        "timestamp": "1796451884.510575104",
+        "feeTinybars": 1025292
+      }
+    ]
+  }
+}
