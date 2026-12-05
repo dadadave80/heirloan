@@ -1,0 +1,25 @@
+# Paid credit applications
+
+The configured application endpoint is `https://agent.heirloan.workers.dev/apply`. The service runs on Cloudflare Workers with SQLite-backed Durable Objects. It quotes and reconciles native Hedera testnet USDC (six decimals, token 0.0.429274). The seed pays an in-house account-age vendor when the underwriting policy values its observation above the quoted price. See [the evaluation and limitations](risk-evaluation.md).
+
+Read the ENS-published service URL with GET to discover the application price in base units, numeric recipient, native token, accepted fields and status URL template. GET /apply returns the same document. Verify those published terms against the signed payment challenge before authorizing a transfer.
+
+## Submit and retrieve an application
+
+1. Resolve the applicant's ENS name and Hedera operating address. Use the normalized name, requested principal in smallest USDC units (1 through 100,000), term of 7,200 seconds, random 32-byte nonce and a Unix expiry within the next 24 hours.
+2. Compute the ID with `applicationId(fields, {diamond,sponsor})` and have the applicant sign the EIP-712 data returned by `sponsorship(account,id,expiry,{diamond,sponsor})`. Both helpers are in [application.ts](../agent/src/intake/application.ts). The domain commits to chain 296 and the deployed Diamond.
+3. Send `POST /apply` with a JSON object containing `name`, `account`, `principal`, `termSeconds`, `nonce`, `expiry`, `id` and `consent`. The 402 response supplies a PAYMENT-REQUIRED header and the required native transaction memo. The service verifies ENS records, account-side consent and the applicant's numeric Hedera account.
+4. Sign a native CryptoTransfer paying the quoted amount and seller, using the facilitator's fee payer as the transaction ID account, the exact response memo and a 120-second validity window. Encode the x402 v2 PAYMENT-SIGNATURE header and retry the identical POST. A 202 acknowledges durable acceptance for reconciliation.
+5. Retrieve `GET /applications/<id>`. A confirmed receipt includes the Hedera Mirror transaction ID, consensus time and PAYMENT-RESPONSE header. A final underwriting decision and any purchased check receipt appear as processing progresses. The application ID is public. The response excludes the signed consent and payment payloads.
+
+If a payment times out, query the same application before signing again. Unknown settlement stays pending until Mirror confirms the transaction outcome or its chain watermark passes the expiration window. An application that returns to unpaid can receive a fresh proof. Each leased side effect carries a durable generation so late responses cannot overwrite newer work.
+
+## Runtime configuration
+
+Use a fixed HTTPS PUBLIC_ORIGIN, the deployed seed's SPONSOR_ADDRESS and numeric APPLICATION_SELLER, an APPLICATION_FEE_UNITS price, and the vendor's RISK_ORIGIN, RISK_SELLER and RISK_PRICE_UNITS. The seller accounts must be distinct and able to receive native test USDC. The risk buyer is the seed. Configure RISK_BUYER_KEY and GROQ_API_KEY as Worker secrets. GROQ_FREE_TIER must be set to verified for the authorized free-only Groq project. The published simulation calibration is compiled into the service. HEDERA_RPC_URL and SEPOLIA_RPC_URL optionally override the public endpoints. HCS_TOPIC_ID identifies the underwriter journal.
+
+For local Bun commands run from the agent directory, keep the provider key in gitignored agent/.env.local. Local workerd reads gitignored agent/.dev.vars. Set the live Worker secrets with Wrangler from the agent directory using `wrangler secret put GROQ_API_KEY` and `wrangler secret put RISK_BUYER_KEY`. Enter each value through the secret prompt. The RISK_BUYER_KEY binding holds the dedicated testnet seed signer for risk purchases, journal publication and consented offer execution.
+
+The checked-in Wrangler configuration declares the SQLite migration. From the repository root install with `bun install --frozen-lockfile`. Run `bun run check` for project verification, `bun run --cwd agent worker:check` for the offline deployment bundle and `bun run --cwd agent worker:dev` for local workerd. Supply local bindings using a gitignored agent/.dev.vars. Incomplete intake configuration returns HTTP 503 before payment acceptance. Tests use signed, nonpaying fixtures.
+
+The committed testnet configuration quotes 1,000 base units (0.001 USDC) per application and one base unit (0.000001 USDC) per purchased risk observation. The seed is 0.0.11736783 and the in-house vendor is 0.0.11736454. The Worker name is agent and both origin bindings point to https://agent.heirloan.workers.dev. The service routes vendor requests to a separate Durable Object through its binding. Supply the free-project assertion only after checking the provider account. The public application status shows confirmed HCS journal sequence numbers and signed chain actions after their receipts arrive. A lend decision queues one offer and serializes the seed's EVM nonce through sponsorship, offer creation and schedule funding.
