@@ -1,0 +1,284 @@
+{
+  "fixture": "public-depth-eight",
+  "target": "0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19",
+  "loanId": "3",
+  "drawHash": "0x2dc0cd1969153d36481c6ff24a1b6adb4bf4ac6222aaee95ad203a57dc76b3f3",
+  "scheduleId": "0.0.11742683",
+  "payer": "0x2c4F562A3D0A3f67116D1F39123E3353ABD37AcD",
+  "callbackBlock": 43956029,
+  "execution": "1796460916.029176208",
+  "nativeId": "0.0.7314364-1796460782-842084549",
+  "nativeHashHex": "0x6f099b328553ed4535a4cdeecb508040f0423dd6b878f2790b23dbcffecfb41654f84e9aa36e3a08edd30908ba5303b1",
+  "attestationDigest": "0x32555d0a4018e42b43f51ca386e70a8a17b86dfc6a005230288b020f27355c09",
+  "executionLink": "https://testnet.mirrornode.hedera.com/api/v1/transactions?timestamp=1796460916.029176208",
+  "scheduleLink": "https://testnet.mirrornode.hedera.com/api/v1/schedules/0.0.11742683",
+  "executionHashScan": "https://hashscan.io/testnet/transaction/1796460916.029176208",
+  "fundedReserveTinybars": "300000000",
+  "gasUsed": 298812,
+  "chargedTinybars": 56475468,
+  "payerBeforeWei": "3000000000000000000",
+  "payerAfterWei": "2435245320000000000",
+  "positions": [
+    {
+      "who": "0x27948195325941D2Cb528c075338335EdF02c79C",
+      "before": [
+        "0x0000000000000000000000000000000000000000",
+        "0",
+        "0",
+        "10002",
+        "990000",
+        "0",
+        "0",
+        "979998",
+        "0"
+      ],
+      "after": [
+        "0x0000000000000000000000000000000000000000",
+        "0",
+        "0",
+        "10001",
+        "989999",
+        "0",
+        "0",
+        "979998",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "1"
+    },
+    {
+      "who": "0x2c3eb118e6e248066d013ee0AfB7A53ff68e380e",
+      "before": [
+        "0x27948195325941D2Cb528c075338335EdF02c79C",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0x27948195325941D2Cb528c075338335EdF02c79C",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0x9c3A83210A8133B603e164192805169D82CF5CB5",
+      "before": [
+        "0x2c3eb118e6e248066d013ee0AfB7A53ff68e380e",
+        "2",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0x2c3eb118e6e248066d013ee0AfB7A53ff68e380e",
+        "2",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0xD6c9498441F80C7Ea6021BA3f59C6B32d4B1ac82",
+      "before": [
+        "0x9c3A83210A8133B603e164192805169D82CF5CB5",
+        "3",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0x9c3A83210A8133B603e164192805169D82CF5CB5",
+        "3",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0xdd1aAAD388CB37C0457A2ded1D2c8BEcfc25A4e8",
+      "before": [
+        "0xD6c9498441F80C7Ea6021BA3f59C6B32d4B1ac82",
+        "4",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0xD6c9498441F80C7Ea6021BA3f59C6B32d4B1ac82",
+        "4",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0x97732bf5ab94bFc799e9B5B6dFaCbDb5aAA8DAdF",
+      "before": [
+        "0xdd1aAAD388CB37C0457A2ded1D2c8BEcfc25A4e8",
+        "5",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0xdd1aAAD388CB37C0457A2ded1D2c8BEcfc25A4e8",
+        "5",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0xA5A44ee59D295Af4d294803628f793a47C8EE696",
+      "before": [
+        "0x97732bf5ab94bFc799e9B5B6dFaCbDb5aAA8DAdF",
+        "6",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0x97732bf5ab94bFc799e9B5B6dFaCbDb5aAA8DAdF",
+        "6",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0x5BF5d5739CCBBc3103aED76246b5A79CA8eaE65a",
+      "before": [
+        "0xA5A44ee59D295Af4d294803628f793a47C8EE696",
+        "7",
+        "2",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "after": [
+        "0xA5A44ee59D295Af4d294803628f793a47C8EE696",
+        "7",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "1",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    },
+    {
+      "who": "0x966A6819aF293C8d383010A215e02333454A516d",
+      "before": [
+        "0x5BF5d5739CCBBc3103aED76246b5A79CA8eaE65a",
+        "8",
+        "2",
+        "0",
+        "0",
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "after": [
+        "0x5BF5d5739CCBBc3103aED76246b5A79CA8eaE65a",
+        "8",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "0",
+      "earnedBurn": "0",
+      "baseBurn": "0"
+    }
+  ]
+}
