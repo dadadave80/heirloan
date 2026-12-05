@@ -31,12 +31,15 @@ try {
       throw Error("Anvil exited before accepting RPC requests (" + code + ").");
     }),
   ]);
-  const seed = Bun.spawnSync(["bun", "scripts/browser-fixture.ts", rpc], {
+  // Keep draining Anvil's stdout while the fixture sends RPC requests.
+  const seed = Bun.spawn(["bun", "scripts/browser-fixture.ts", rpc], {
     stdin: "ignore",
+    stdout: "pipe",
     stderr: "inherit",
   });
-  if (!seed.success) throw Error("Unable to deploy and fund the local borrower fixture.");
-  const fixture = JSON.parse(seed.stdout.toString()) as {
+  const [seedOutput, seedExit] = await Promise.all([new Response(seed.stdout).text(), seed.exited]);
+  if (seedExit !== 0) throw Error("Unable to deploy and fund the local borrower fixture.");
+  const fixture = JSON.parse(seedOutput) as {
     diamond: Address;
     borrower: Address;
     offerId: number;
