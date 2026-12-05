@@ -3,6 +3,7 @@ import { applicationPaymentBook, riskPaymentBook } from "../books";
 import { broadcastHcs, hcsReceipt, prepareHcs, verifyMessage, verifyTopic, type PreparedHcs } from "../hcs";
 import { messagesFor, type JournalRecord } from "../journal";
 import type { UnderwritingDecision } from "../underwriting";
+import { observe, OutcomeMismatch, type Watch } from "./outcome";
 import { advanceOffer } from "./offer";
 import type { Env } from "./live";
 import type { EventLease, Row } from "./store";
@@ -38,8 +39,16 @@ export async function publishEvent(lease: EventLease, row: Row, env: Env): Promi
     throw Error("Expected the funded project topic and publisher");
   const signer = privateKeyToAccount(env.RISK_BUYER_KEY);
   if (signer.address !== "0x27948195325941D2Cb528c075338335EdF02c79C") throw Error("Unexpected journal signer");
-  const messages = await messagesFor(publicRecord(lease,row));
-  const state: Cursor = (lease.state as Cursor | null) ?? {confirmed:[]};
+  const watch = lease.kind === "loan-active" || lease.kind === "loan-terminal" ? lease.state as Watch : undefined;
+  if (watch && !watch.record) {
+    try { return await observe(row,watch,env); }
+    catch (error) {
+      if (error instanceof OutcomeMismatch) return {state:{...watch,status:"review-required"},next:null};
+      throw error;
+    }
+  }
+  const messages = await messagesFor(watch?.record ?? publicRecord(lease,row));
+  const state: Cursor = {confirmed:[], ...(lease.state ?? {})};
   const message = messages[state.confirmed.length];
   if (message === undefined) throw Error("Journal cursor exceeds message count");
   if (!state.pending) {
@@ -56,11 +65,11 @@ export async function publishEvent(lease: EventLease, row: Row, env: Env): Promi
       if (!response.ok) throw Error("Hedera Mirror tip unavailable");
       const tip: {blocks:{timestamp:{to:string}}[]} = await response.json();
       if (Number(tip.blocks[0]?.timestamp.to) > state.pending.expires + 120 && !await hcsReceipt(state.pending.id))
-        return {state:{confirmed:state.confirmed},next:Date.now()};
+        return {state:{...watch,confirmed:state.confirmed,pending:undefined},next:Date.now()};
     } else await broadcastHcs(state.pending);
     return {state,next:Date.now()+5000};
   }
   const sequence = await verifyMessage(env.HCS_TOPIC_ID, receipt.consensus_timestamp, message);
   const confirmed = [...state.confirmed,{id:state.pending.id,timestamp:receipt.consensus_timestamp,sequence,feeTinybars:receipt.charged_tx_fee}];
-  return {state:{confirmed},next:confirmed.length === messages.length ? null : Date.now()};
+  return {state:{...watch,confirmed,pending:undefined},next:confirmed.length === messages.length ? null : Date.now()};
 }
