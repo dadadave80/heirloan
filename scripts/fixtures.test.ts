@@ -26,7 +26,7 @@ test("the public depth offer uses its approved cap for signing and funding", asy
   expect(sponsor.address).toBe(path[6]!);
   expect(stepPolicy("public", "offer").fee).toBe(9n * HBAR / 10n);
   expect(sponsor.cost).toBe(stepPolicy("public", "edge-8").fee + stepPolicy("public", "offer").fee);
-  expect(stepPolicy("isolated", "offer").fee).toBe(6n * HBAR / 10n);
+  expect(stepPolicy("isolated", "offer").fee).toBe(94n * HBAR / 100n);
   expect(CAP).toBe(50n * HBAR);
 });
 test("public offer funding binds the actual last sponsor, borrower and fixture terms", async () => {
