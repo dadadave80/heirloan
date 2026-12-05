@@ -73,3 +73,25 @@ After the native callback, preview the depth-eight default with `bun scripts/fix
 Every breaker book entry is labelled in-house and belongs to the isolated Diamond, with its own loan numbering and totals. The public depth-eight loss belongs to the public vault. Both scopes report principal lost in test USDC; HBAR funding, reserves, gas and HCS publication fees keep their own units. For an authorized HCS batch use the same command with `--testnet` and the coordinated HEIRLOAN_HCS_SEED_FLOOR_TINYBARS. The command checks the remaining message count and fee ceiling against the available seed balance before signing.
 
 For the isolated fixture, the deployment signature is capped at 12.30 test HBAR. Each hbar1 transfer funding the existing seed is capped at 0.12 test HBAR in network fees. Admission reserves 27.70 test HBAR for the seed’s operations and up to 1.32 test HBAR for eleven funding transfers. The runner deducts the seed’s available balance when calculating the required additional funding. It obtains a fresh gas estimate and price before each new signature. A quote above the applicable ceiling stops the operation. The cumulative hbar1 ceiling is 50 test HBAR, including fees.
+
+
+## Public loan 3 books and recoveries
+
+HCS sequences 89–106 on topic `0.0.11737491` contain 18 records for the in-house eight-edge default. Sequences 89–97 cover the eight delegations and the offer. Sequences 98–100 cover scheduling funds, the funding fee and token association. Sequences 101–103 cover the reserve transfer to the dedicated payer, the one-base-unit test USDC draw and the borrow fee. Sequences 104–106 record the one-base-unit loss, the callback fee and the default outcome. The public reader matched all 18 records to the native evidence; the books show zero outside revenue. [First entry](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/89) · [Outcome](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/106) · [Public books](https://heirloan.vercel.app/books)
+
+The 13 successful operation fees in this window totalled **10.43793702 test HBAR**, including the callback’s 0.56475468. Publishing the 18 entries cost the seed a further **0.13239876 test HBAR**, against its 0.27000000 maximum. The seed’s balance moved from 6.24836619 to 6.11596743 during publication. [Callback receipt](https://hashscan.io/testnet/transaction/1796460916.029176208)
+
+After default, eight project-controlled path accounts returned **1.85738895 test HBAR** in unused gas funding to the seed `0.0.11736783`. Each sender paid 0.03969000 test HBAR for its transfer, a combined 0.31752000. The table uses actual native credits and the corresponding sender fee debits. These transfers leave the original gross hbar1 grants charged against the fixture funding allowance.
+
+| Path depth | Sending account | HBAR credited to seed | Native receipt |
+|---:|---|---:|---|
+| 1 | `0.0.11741611` | 0.03439099 | [Receipt](https://hashscan.io/testnet/transaction/1796461001.108883104) |
+| 2 | `0.0.11742163` | 0.02061527 | [Receipt](https://hashscan.io/testnet/transaction/1796461013.909434140) |
+| 3 | `0.0.11742313` | 0.02059259 | [Receipt](https://hashscan.io/testnet/transaction/1796461026.969535262) |
+| 4 | `0.0.11742368` | 0.02059259 | [Receipt](https://hashscan.io/testnet/transaction/1796461040.810547070) |
+| 5 | `0.0.11742387` | 0.02059259 | [Receipt](https://hashscan.io/testnet/transaction/1796461050.786084198) |
+| 6 | `0.0.11742469` | 0.02058557 | [Receipt](https://hashscan.io/testnet/transaction/1796461060.349566299) |
+| 7 | `0.0.11742507` | 0.07583900 | [Receipt](https://hashscan.io/testnet/transaction/1796461073.766559455) |
+| 8 | `0.0.11742645` | 1.64418035 | [Receipt](https://hashscan.io/testnet/transaction/1796461082.929825511) |
+
+The loan 3 schedule payer `0.0.11742682` held a separate 3.00000000 test HBAR reserve. The callback spent 0.56475468. After the administrator confirmed its terminal receipt for 0.12808719 test HBAR, the seed withdrew the remaining **2.43524532 test HBAR**. The withdrawal fee was 0.06185214, so the seed’s native balance increased by **2.37339318 test HBAR** on that transaction. The reserve refund and eight path-account transfers can be audited from their individual receipts after the setup-to-default book window. [Admin confirmation](https://hashscan.io/testnet/transaction/1796461257.789075104) · [Withdrawal](https://hashscan.io/testnet/transaction/1796461392.774943791)
