@@ -28,3 +28,7 @@ The hook installer points this clone’s local `core.hooksPath` at the versioned
 The complete command stops at the first failed stage. Building from a cold clone can require network access to fetch the compiler and dependencies. Local credit and payment tests use test fixtures, mock RPC responses and mocked Hedera native services. They run with no wallet credentials. The public proof for HTS, HIP-1215, x402 and ENS is in the [spike receipts](spikes.md). The [product deployment record](product-deployment.md) identifies the live Diamond and the scope of its verification.
 
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
+
+The storage namespace regression reads each product library’s actual Solidity storage pointer, recomputes its ERC-7201 root, and checks its entire 256-slot page against the other product roots and the imported Diamond and Lattice slots. Run `forge test --match-contract StorageNamespacesTest`.
+
+For instrumented coverage, run `forge coverage --ir-minimum --no-match-contract UpgradeLoanRefundsTest --report lcov`, then `forge test --match-contract UpgradeLoanRefundsTest` with the normal compiler profile. The migration test verifies the published CREATE2 address. Instrumentation changes initcode and therefore that address. The normal full suite includes the migration tests.
