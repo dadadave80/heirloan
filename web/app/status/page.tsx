@@ -198,19 +198,19 @@ export default async function Status() {
                 "fresh",
                 "Fresh",
                 "Within five minutes",
-                "The source provided a block from the last five minutes, or the service terms were verified during this check.",
+                "The block or verified service response is at most five minutes old.",
               ],
               [
                 "stale",
                 "Stale",
                 "Older source data",
-                "The response was valid, but the verified observation is more than five minutes old.",
+                "The block or verified service response is more than five minutes old.",
               ],
               [
                 "down",
                 "Unavailable",
                 "No verified response",
-                "The source or a required dependency could not be verified. Inspect the source link and reload to check again.",
+                "The source could not be verified. Inspect its link, then reload to check again.",
               ],
             ].map(([key, label, title, copy]) => (
               <div className="rule-col" key={key}>

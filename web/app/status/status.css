@@ -437,6 +437,9 @@
 
   /* Footer */
   .site-footer {
+    margin: 0;
+    border: 0;
+    line-height: normal;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
