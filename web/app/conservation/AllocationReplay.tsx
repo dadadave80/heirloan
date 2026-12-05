@@ -13,7 +13,7 @@ export function AllocationReplay({
     .slice(0, count)
     .reduce((sum, n) => sum + BigInt(n), 0n);
   return (
-    <section aria-labelledby="replay-title">
+    <section className="replay-controls" aria-labelledby="replay-title">
       <h2 id="replay-title">Replay the recorded split</h2>
       <label htmlFor="replay-step">
         {count} of {allocations.length} delegations
