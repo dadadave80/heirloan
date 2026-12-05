@@ -6,7 +6,9 @@
   "scripts": {
     "build": "bun run --cwd web build",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun run --cwd agent test && bun test spikes/S4Payment.test.ts scripts/*.test.ts"
+    "test": "bun run --cwd agent test && bun test spikes/S4Payment.test.ts scripts/*.test.ts",
+    "check": "sh scripts/check.sh",
+    "hooks:install": "git config --local core.hooksPath .githooks"
   },
   "devDependencies": {
     "@hiero-ledger/sdk": "2.90.1",

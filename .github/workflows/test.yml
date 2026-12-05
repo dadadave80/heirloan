@@ -18,6 +18,30 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+          fetch-depth: 0
+
+      - name: List changes to existing tests
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changes=$(git diff --no-renames --diff-filter=MDT --name-status "$BASE_SHA...$HEAD_SHA" -- \
+            test/ ':(glob)**/test/**' ':(glob)**/tests/**' ':(glob)**/*.test.*' \
+            ':(glob)**/*.spec.*' ':(glob)**/*.t.sol' ':(glob)**/*_test.py' ':(glob)**/test_*.py')
+          {
+            echo '### Changes to existing tests'
+            if [ -n "$changes" ]; then
+              echo 'Review these edits alongside the implementation. A rename appears under its original path.'
+              echo
+              echo '```text'
+              printf '%s\n' "$changes"
+              echo '```'
+            else
+              echo 'No existing test files changed.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
@@ -25,22 +49,9 @@ jobs:
       - name: Show Forge version
         run: forge --version
 
-      - name: Run Forge fmt
-        run: forge fmt --check src test spikes script
-
-      - name: Run Forge build
-        run: forge build --sizes
-
-      - name: Run Forge tests
-        run: forge test -vvv
-
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - name: Check published contract bindings
-        run: bun scripts/generate-bindings.ts && git diff --exit-code -- web/generated
-      - run: bun run test
-      - run: python3 -B -m unittest discover -s spikes -p 'S5*_test.py'
-      - run: bun run typecheck
-      - run: bun run build
+      - name: Run project checks
+        run: bun run check
