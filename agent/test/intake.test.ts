@@ -58,7 +58,7 @@ test("native proof has one expected debit, recipient and app-bound memo on every
     seller: "0.0.234",
     feePayer: "0.0.345",
     amount: 1000,
-    memo: "heirloan:risk:abc",
+    memo: "heirloan:apply:0x" + "ab".repeat(32),
   };
   const wire = await signTransfer(
     terms,

@@ -6,7 +6,7 @@ import { bytesToHex, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { applicationId, parseApplication, sponsorship, type Application } from "../agent/src/intake/application";
 import { network, signTransfer, usdc } from "../agent/src/intake/native";
-import { paymentHeader, unwrap } from "../agent/src/intake/payments";
+import { paymentHeader, reconcile, unwrap } from "../agent/src/intake/payments";
 import { deployment } from "../web/generated/heirloan";
 
 const url = new URL(process.argv[2] ?? "");
@@ -45,7 +45,14 @@ if (quoteResponse.status === 402) {
   if (!process.argv.includes("--pay-testnet")) {
     console.log(JSON.stringify({applicationId:app.id,status:402,fee:"0.001000 test USDC"}));
   } else {
-    const file = new URL("proof.json",dir);
+    let file = new URL("proof.json",dir);
+    for (let attempt = 1; await Bun.file(file).exists(); attempt++) {
+      const previous = unwrap(await Bun.file(file).json(),quoted,"0.0.11736454",info.memo);
+      const result = await reconcile(previous.id,previous.native,previous.expires);
+      if (result.status === "confirmed") throw Error("Payment already settled: "+result.transactionId);
+      if (result.status !== "failed") break;
+      file = new URL("proof-"+attempt+".json",dir);
+    }
     if (!await Bun.file(file).exists()) {
       const start = Date.now()-2000;
       const nanos = start%1000*1e6 + crypto.getRandomValues(new Uint32Array(1))[0]!%1e6;
