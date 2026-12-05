@@ -71,6 +71,30 @@ export function paddedGas(gas: bigint, price: bigint, maxGas = 4_000_000n) {
   );
   return (gas * 5n) / 4n + 30_000n;
 }
+export function drawGasLimit(
+  estimate: bigint,
+  price: bigint,
+  maximumFee: bigint,
+  availableAfterReserve: bigint,
+  reserveWei: bigint,
+) {
+  // The first native repayment used 179,651 gas. The junior sponsor adds a second claimant.
+  // Preserve the 0.7 HBAR reserve against 50,000 extra gas plus ordinary padding.
+  check(
+    paddedGas(179_651n + 50_000n, price) * price <= reserveWei,
+    "Price no longer supports the verified repayment reserve",
+  );
+  const normal = paddedGas(estimate, price);
+  const ceiling =
+    maximumFee < availableAfterReserve ? maximumFee : availableAfterReserve;
+  const affordable = ceiling / price;
+  const limit = normal < affordable ? normal : affordable;
+  check(
+    limit >= (estimate * 115n + 99n) / 100n,
+    "Insufficient headroom for the draw plus a 15% gas margin",
+  );
+  return limit;
+}
 type Pending = { raw: string; hash: string };
 export class FixtureTransactions {
   constructor(
@@ -86,6 +110,7 @@ export class FixtureTransactions {
     value = 0n,
     maxFeeWei?: bigint,
     reserveWei = 0n,
+    boundDrawGas = false,
   ): Promise<TransactionReceipt | null> {
     let pending = await existing<Pending>(join(this.dir, key + ".json"));
     if (!pending) {
@@ -93,12 +118,21 @@ export class FixtureTransactions {
       const est = await this.rpc.estimateGas(call);
       const price = (await this.rpc.getFeeData()).gasPrice;
       check(price, "Gas price unavailable");
-      const gasLimit = paddedGas(
-          est,
-          price,
-          key === "deploy" ? 6_000_000n : 4_000_000n,
-        ),
-        balance = await this.rpc.getBalance(signer.address),
+      const balance = await this.rpc.getBalance(signer.address);
+      if (boundDrawGas)
+        check(
+          key === "borrow" && reserveWei > 0n && maxFeeWei !== undefined,
+          "Bounded draw requires repayment reserve and fee cap",
+        );
+      const gasLimit = boundDrawGas
+          ? drawGasLimit(
+              est,
+              price,
+              maxFeeWei!,
+              balance - value - reserveWei,
+              reserveWei,
+            )
+          : paddedGas(est, price, key === "deploy" ? 6_000_000n : 4_000_000n),
         needed = gasLimit * price + value + reserveWei;
       check(
         maxFeeWei === undefined || gasLimit * price <= maxFeeWei,
@@ -179,6 +213,18 @@ export class FixtureTransactions {
       return null;
     }
     if (!receipt) {
+      if (boundDrawGas && !(await this.rpc.getTransaction(pending.hash))) {
+        const [currentBalance, currentFee] = await Promise.all([
+          this.rpc.getBalance(signer.address),
+          this.rpc.getFeeData(),
+        ]);
+        check(
+          currentFee.gasPrice === signed.gasPrice &&
+            currentBalance >=
+              signed.gasLimit * signed.gasPrice + value + reserveWei,
+          "Draw price or available repayment reserve changed",
+        );
+      }
       if (!(await this.rpc.getTransaction(pending.hash)))
         await this.rpc.broadcastTransaction(pending.raw);
       receipt = await this.rpc.waitForTransaction(pending.hash, 1, 90000);

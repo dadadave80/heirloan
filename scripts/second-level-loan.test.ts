@@ -204,3 +204,63 @@ test("each pre-window donor has its own funded expense, distinct from the operat
       ).toThrow("donor");
   }
 });
+
+test("a capped draw preserves the fee limit, 15% estimate cushion and funded repayment", async () => {
+  const { drawGasLimit } = await import("./fixture-transactions");
+  const quote = 2_532_946n,
+    price = 2_000_000_000_000n;
+  const available = 6_629_442_000_000_000_000n - 700_000_000_000_000_000n;
+  const limit = drawGasLimit(
+    quote,
+    price,
+    6_100_000_000_000_000_000n,
+    available,
+    7n * 10n ** 17n,
+  );
+  expect(limit * price).toBeLessThanOrEqual(available);
+  expect(limit * 100n).toBeGreaterThanOrEqual(quote * 115n);
+  expect(() =>
+    drawGasLimit(
+      quote,
+      price,
+      5_800_000_000_000_000_000n,
+      available,
+      7n * 10n ** 17n,
+    ),
+  ).toThrow("margin");
+  expect(() =>
+    drawGasLimit(
+      quote,
+      price,
+      available,
+      5_800_000_000_000_000_000n,
+      7n * 10n ** 17n,
+    ),
+  ).toThrow("margin");
+});
+
+test("draw stops when the native repayment reference no longer fits the reserve", async () => {
+  const { drawGasLimit } = await import("./fixture-transactions");
+  expect(() =>
+    drawGasLimit(
+      2_532_946n,
+      3_000_000_000_000n,
+      10n ** 19n,
+      10n ** 19n,
+      7n * 10n ** 17n,
+    ),
+  ).toThrow("repayment reserve");
+});
+
+test("draw costing reads the actual configured repayment reserve", async () => {
+  const { drawGasLimit } = await import("./fixture-transactions");
+  expect(() =>
+    drawGasLimit(
+      2_532_946n,
+      2_000_000_000_000n,
+      10n ** 19n,
+      10n ** 19n,
+      600_000_000_000_000_000n,
+    ),
+  ).toThrow("repayment reserve");
+});
