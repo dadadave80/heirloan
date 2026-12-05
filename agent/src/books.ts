@@ -20,6 +20,7 @@ const kinds = {
 } as const;
 export type BookKind = keyof typeof kinds;
 export type Evidence = {
+  scheduled?: true;
   beneficiary?: string;
   nonce?: number;
   leg?: number;
@@ -53,6 +54,8 @@ export function book(
 ): Book {
   if (
     !Object.hasOwn(kinds, kind) ||
+    (e.scheduled !== undefined &&
+      (e.scheduled !== true || e.nonce === undefined)) ||
     (e.beneficiary !== undefined && !account.test(e.beneficiary)) ||
     (e.nonce !== undefined &&
       (!Number.isSafeInteger(e.nonce) || e.nonce < 0)) ||
@@ -94,6 +97,7 @@ export function book(
       schema: "heirloan-books-v1",
       kind,
       asset: kinds[kind],
+      ...(e.scheduled ? { scheduled: true as const } : {}),
       ...(e.beneficiary === undefined ? {} : { beneficiary: e.beneficiary }),
       ...(e.nonce === undefined ? {} : { nonce: e.nonce }),
       ...(e.leg === undefined ? {} : { leg: e.leg }),
@@ -195,7 +199,8 @@ export function replayBooks(
       continue;
     }
     const nonce = receiptNonce(b);
-    const native = b.transactionId + ":" + nonce;
+    const native =
+      b.transactionId + (b.scheduled ? ":scheduled:" : ":") + nonce;
     if (
       (nativeReceipts.has(native) &&
         nativeReceipts.get(native) !== b.timestamp) ||

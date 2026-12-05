@@ -2,6 +2,13 @@
 
 ## Needs you
 
+- **Loan 1 reserve.** The native callback succeeded. The local `hbar1` signer is pending for the verified receipt attestation. Its confirmation allows the seed to withdraw the 2.93770860 test-HBAR surplus. [Native callback evidence](docs/product-deployment.md#loan-1-scheduled-settlement)
+
+- **Seed service discovery.** Approve the pending local `dave1` Touch ID prompt to publish the application endpoint in the seed’s Sepolia ENS record. Until that transaction confirms, the verified public Worker remains reachable directly. [Apply](https://heirloan.vercel.app/apply)
+- **Automatic subnames.** The proposed dedicated Sepolia signer would receive revocable registration rights under the seed and applicant subregistries, plus record-editing rights on its dedicated resolver. The proposal authorizes installing only that operator key as a Worker secret, transferring up to 0.000100 test ETH to it, and spending up to 0.000030 test ETH in owner setup fees. Until approved, name synchronization runs read-only. [Permission and cost measurements](docs/application-intake.md#ens-synchronization-operations)
+- **Second-level loan.** The proposed separate in-house borrower needs up to 15 test HBAR inclusive of measured funding and execution costs, and 0.000100 test USDC to cover its premium. This is separate from stage four. Independent review passed on the script. No grant or draw has been sent for this loan. [Reviewed fixture](https://github.com/dadadave80/heirloan/pull/27)
+- **Scheduled default.** The public test will use a loss below the 0.050000 test-USDC breaker threshold. A separate testnet Diamond with the same code and limits will exercise the full threshold. Funding the isolated deposit with up to another 0.050000 test USDC requires the owner's decision. The approved ceiling across the conservation and default fixtures remains 50 additional test HBAR. Each fixture must fit the unspent portion before starting. The independently reviewed runner estimated upper bounds of 16.56361230, 30.95000008 and 25.31165011 test HBAR for conservation, public default and isolated default. The total of 72.82526249 exceeds the ceiling. Completing all three within the authorized amount depends on measured costs and recoverable reserves. The isolated deposit shortfall was 0.041000 test USDC at the observed liquid seed balance. [Fixture and accounting checks](https://github.com/dadadave80/heirloan/pull/24)
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -65,3 +72,37 @@ Connect verified ENS discovery to the paid application and underwriting flow.
 At product block 43941266 the per-edge delegation cap was 0.100000 USDC, the daily cap was 0.500000 USDC, and the loss threshold was 0.050000 USDC over 86,400 seconds. The configured native schedule uses an eight-second margin, 600,000 callback gas and a 3 HBAR reserve. Premiums accrue to the dedicated underwriter. All five accounting totals were zero at this checkpoint. [Schedule configuration](https://hashscan.io/testnet/transaction/0xb8586d9dfdc289730aecdf8cf435cf2ffa4f1e9b99315925ada72dcd734f146c) · [Treasury](https://hashscan.io/testnet/transaction/0x1e46136674d059dcfdc37a1f1caaaef36b72e8ca277e974af0b9c733903532a6) · [Caps](https://hashscan.io/testnet/transaction/0x295295db243130d40317372583e9935da96093f7d38d5ef3399214c44f0ea209)
 
 The first repaid loan is recorded at sequence 1 of the underwriter's HCS topic `0.0.11737491`. Mirror confirmed both the submit authority and the exact published message. Outside revenue remains zero. [Journal evidence](docs/product-deployment.md#public-outcome-journal)
+
+
+## First paid application
+
+Protected main deployed the public underwriting service and books. The in-house borrower paid 0.001000 test USDC after receiving HTTP 402. Mirror confirmed exactly one payer debit and one seed credit. A replay of the same application returned the original settlement. The facilitator paid the 0.02495895 test HBAR network fee. The seed had supplied the applicant's 0.001000 test USDC, so the subsidy and fee cancel in the seed's USDC income and outside revenue stays zero.
+
+Groq used the verified Free organization. The applicant had one repayment and a thin history. The model estimated a 50% probability of default over the two-hour term. For a principal of 0.010000 test USDC, the policy declined and spent zero on a risk check. HCS sequence 26 records the fee, and 27–31 reconstruct the decision. The public books can replay it and change the hypothetical check price or principal independently of the recorded result.
+
+[Public status and receipt](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Native settlement](https://hashscan.io/testnet/transaction/1796435357.807179238) · [Public books](https://heirloan.vercel.app/books) · [Application fee record](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/26)
+
+## ENS application discovery
+
+The public client starts from `seed.heirloan.eth`. It verifies account consent, payment preference, Hedera recipient, and service terms before signing a payment. Outside agents can use their own encrypted keystores and recover requests from a private directory. The off-wallet Apply page is linked from the tree and books. An unavailable or mismatched ENS endpoint leaves payment disabled. The existing seed web record points to its credit-tree row until its pending Sepolia endpoint update is confirmed. [Client instructions](docs/application-intake.md#outside-applicants)
+
+## ENS delegation synchronization
+
+The independent Worker projects confirmed product delegation and loss events into a durable name journal. The register links to a public names view with separate Hedera and Sepolia freshness. An unsigned real-network replay verified the seed-to-applicant edge at source 1796431368.630759104, Sepolia block 12273038 and Hedera block 43943167. A local Sepolia fork verified a new nested second-level name, its signed consent, its record and registration permissions, and its final readback. Live automation for new names needs the dedicated scoped operator and bounded test ETH funding. [Name synchronization operations](docs/application-intake.md#ens-synchronization-operations)
+
+### Production accessibility and performance
+
+Production Apply and Books passed automated WCAG checks at 320, 390 and 1440 pixels with no horizontal overflow or browser errors. The skip link focused the main content, and the paid decision controls worked by keyboard. One throttled lab run per route used 4× CPU slowdown, 120 ms latency and 1.5 Mbps download. LCP was 2.016 s on Apply and 2.308 s on Books. Both runs recorded zero CLS and a 24 ms interaction sample.
+
+## Public borrower history and name indexing
+
+The borrower’s UTC-day history resolves its offer, draw and repayment to three native Hedera receipts. The 0.011000 test-USDC repayment included interest and earned the borrower 0.000400 of credit. Browser verification found all three receipts at 320, 390 and 1440 pixels, working keyboard navigation, and zero automated WCAG violations. A throttled sample measured LCP 2.032 seconds and CLS 0. [Borrower history](https://heirloan.vercel.app/history/0x81529584971717651fF63780c13287a8dC49873a?day=2026-12-05) · [History release CI](https://github.com/dadadave80/heirloan/actions/runs/47465691253)
+
+The public name register reconciled the seed-to-applicant edge at Hedera block 43944167 and Sepolia block 12273196. The README tour now links to the live records. Borrower instructions cover reading a funded offer, bounding the premium, approving the exact repayment and verifying the settlement. [Names](https://heirloan.vercel.app/names) · [Borrower instructions](docs/application-intake.md#drawing-and-repaying-a-funded-offer)
+
+
+## Linked outcomes and fractional check values
+
+The Worker follows funded applications to the matching on-chain offer, draw and terminal receipt. The first loan’s read-only replay resolved the original draw and repayment. Its origination preceded the Worker, so it has no model forecast. The separate paid application still has a verified decline. No live funded Worker application has contributed a completed observation to calibration. [Outcome tracking release](https://github.com/dadadave80/heirloan/pull/31)
+
+Production browser verification used the paid application’s recorded inputs. With principal set to 0.000004 test USDC, gross check value was 0.0000002792. The free check changed the counterfactual decision to buy. Charging 0.000001 reduced net value to −0.0000007208 and restored the decline. Restoring the original loan size and price reproduced the published decision. [Books](https://heirloan.vercel.app/books) · [Release checks](https://github.com/dadadave80/heirloan/actions/runs/47467950163)

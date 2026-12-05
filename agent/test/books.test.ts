@@ -272,3 +272,32 @@ test("single seed income includes sponsored in-house fees, independent fees and 
     ]),
   ).toThrow("Subsidy");
 });
+
+test("a scheduled native receipt can share the scheduling transaction ID and child nonce", () => {
+  const evidence = {
+    transactionId: "0.0.7314364-1796431514-002569833",
+    timestamp: "1796431518.800788582",
+    nonce: 54,
+    payer: "0.0.11737219",
+    seller: "network",
+    amount: 1,
+    counterparty: "in-house" as const,
+  };
+  const creation = book("network", evidence, { loanId: "1" });
+  const later = {
+    ...evidence,
+    timestamp: "1796438725.027004208",
+    amount: 6229140,
+  };
+  const callback = book(
+    "network",
+    { ...later, scheduled: true },
+    { loanId: "1" },
+  );
+  expect(replayBooks([creation, callback, callback]).networkCostTinybars).toBe(
+    6229141,
+  );
+  expect(() =>
+    replayBooks([creation, book("network", later, { loanId: "1" })]),
+  ).toThrow();
+});

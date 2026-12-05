@@ -253,6 +253,7 @@ export async function readPublicBooks(request = fetch) {
 
 type Transfer = { account: string; amount: number };
 type NativeReceipt = {
+  scheduled?: boolean;
   transaction_id: string;
   consensus_timestamp: string;
   nonce: number;
@@ -266,9 +267,11 @@ type NativeReceipt = {
 async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
   const grouped = new Map<string, Book[]>();
   for (const l of lines) {
-    const group = grouped.get(l.body.transactionId) ?? [];
+    const key =
+      l.body.transactionId + (l.body.scheduled ? "?scheduled=true" : "");
+    const group = grouped.get(key) ?? [];
     group.push(l);
-    grouped.set(l.body.transactionId, group);
+    grouped.set(key, group);
   }
   const ids = [...grouped.keys()];
   async function get<T>(path: string): Promise<T> {
@@ -282,15 +285,17 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
   }
   for (let i = 0; i < ids.length; i += 4)
     await Promise.all(
-      ids.slice(i, i + 4).map(async (id) => {
-        const records = grouped.get(id)!;
+      ids.slice(i, i + 4).map(async (key) => {
+        const records = grouped.get(key)!;
+        const { transactionId: id, scheduled } = records[0]!.body;
         const data = await get<{ transactions: NativeReceipt[] }>(
-          "transactions/" + id,
+          "transactions/" + key,
         );
         for (const ts of new Set(records.map((r) => r.body.timestamp))) {
           const group = records.filter((r) => r.body.timestamp === ts);
           const row = data.transactions.find(
             (x) =>
+              (x.scheduled === true) === (scheduled === true) &&
               x.transaction_id === id &&
               x.consensus_timestamp === ts &&
               x.result === "SUCCESS",
@@ -355,21 +360,39 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
             }
           }
           for (const l of group.filter((x) => x.body.kind === "loss")) {
+            if (!deployment) throw Error("Missing product deployment");
+            const diamond = deployment.diamond.toLowerCase();
+            const event = toEventSelector("Defaulted(uint256,address,uint256)");
             const [acct, result] = await Promise.all([
               get<{ evm_address: string }>(
                 "accounts/" + l.body.seller + "?transactions=false",
               ),
               get<{
-                logs: { address: string; topics: string[]; data: string }[];
-              }>("contracts/results/" + id),
+                logs: {
+                  address: string;
+                  timestamp: string;
+                  topics: string[];
+                  data: string;
+                }[];
+                links: { next: string | null };
+              }>(
+                "contracts/" +
+                  diamond +
+                  "/results/logs?timestamp=" +
+                  ts +
+                  "&topic0=" +
+                  event +
+                  "&topic1=0x" +
+                  BigInt(l.loanId!).toString(16).padStart(64, "0") +
+                  "&limit=2",
+              ),
             ]);
-            if (!deployment) throw Error("Missing product deployment");
-            const diamond = deployment.diamond.toLowerCase();
+            if (result.links.next) throw Error("Ambiguous default event page");
             const matching = result.logs.filter(
               (log) =>
                 log.address.toLowerCase() === diamond &&
-                log.topics[0] ===
-                  toEventSelector("Defaulted(uint256,address,uint256)") &&
+                log.timestamp === ts &&
+                log.topics[0] === event &&
                 BigInt(log.topics[1]!) === BigInt(l.loanId!) &&
                 BigInt(log.topics[2]!) === BigInt(acct.evm_address) &&
                 BigInt(log.data) === BigInt(l.body.amount),

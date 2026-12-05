@@ -1,0 +1,30 @@
+{
+  "name": "agent",
+  "main": "src/intake/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "fetch_redirect_error"],
+  "minify": true,
+  "vars": {
+    "NAME_SYNC_MODE": "read-only",
+    "PUBLIC_ORIGIN": "https://agent.heirloan.workers.dev",
+    "RISK_ORIGIN": "https://agent.heirloan.workers.dev",
+    "GROQ_FREE_TIER": "verified",
+    "APPLICATION_SELLER": "0.0.11736783",
+    "SPONSOR_ADDRESS": "0x27948195325941D2Cb528c075338335EdF02c79C",
+    "APPLICATION_FEE_UNITS": "1000",
+    "RISK_SELLER": "0.0.11736454",
+    "RISK_PRICE_UNITS": "1",
+    "HCS_TOPIC_ID": "0.0.11737491",
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "APPLICATIONS", "class_name": "Applications" },
+      { "name": "NAME_SYNC", "class_name": "NameSync" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Applications"] },
+    { "tag": "v2", "new_sqlite_classes": ["NameSync"] },
+  ],
+}
