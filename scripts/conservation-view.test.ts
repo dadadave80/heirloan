@@ -13,6 +13,7 @@ const row = (i: number, limit: bigint) => ({
   outgoing: i === 1 ? 2000n - limit : 0n,
   earned: 0n,
   debt: 0n,
+  activeLoan: 0n,
   limit,
 });
 const steps = Array.from({ length: 20 }, (_, i) => ({
