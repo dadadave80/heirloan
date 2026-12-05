@@ -3,7 +3,7 @@ import { expect, test, spyOn } from "bun:test";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Wallet, Transaction, keccak256, type JsonRpcProvider } from "ethers";
+import { Wallet, Transaction, Interface, id, keccak256, type JsonRpcProvider } from "ethers";
 import {
   record,
   FixtureTransactions,
@@ -18,6 +18,35 @@ test("public loss checks include all outstanding exposure and the live rolling t
   expect(expected("public", 40000n, 9998n)).toBe(1n);
   expect(() => expected("public", 40000n, 9999n)).toThrow();
   expect(expected("isolated", 0n, 0n)).toBe(50000n);
+});
+test("the public depth offer uses its approved cap for signing and funding", async () => {
+  const { openingAllowances, stepPolicy } = await import("./fixture-budget");
+  const path = Array.from({ length: 8 }, (_, i) => String(i));
+  const sponsor = openingAllowances("public", "seed", "buyer", path)[7]!;
+  expect(sponsor.address).toBe(path[6]!);
+  expect(stepPolicy("public", "offer").fee).toBe(9n * HBAR / 10n);
+  expect(sponsor.cost).toBe(stepPolicy("public", "edge-8").fee + stepPolicy("public", "offer").fee);
+  expect(stepPolicy("isolated", "offer").fee).toBe(6n * HBAR / 10n);
+  expect(CAP).toBe(50n * HBAR);
+});
+test("public offer funding binds the actual last sponsor, borrower and fixture terms", async () => {
+  const { bindRequest } = await import("./fixture-budget");
+  const path = Array.from({length: 8}, () => Wallet.createRandom().address);
+  const diamond = Wallet.createRandom().address;
+  const app = id("Heirloan public depth fixture v1:" + diamond + ":" + path[7]);
+  const abi = new Interface(["function offer(address,uint256,uint64,uint256,uint64,bytes32)"]);
+  const terms = [path[7]!, 1, 120, 1, 123456, app];
+  const bind = (from: string, args: typeof terms) => bindRequest({
+    scope: "public", step: "offer", from, to: diamond,
+    data: abi.encodeFunctionData("offer", args), value: "0",
+  }, "public", diamond, diamond, diamond, path);
+  expect(bind(path[6]!, terms)).toBe(9n * HBAR / 10n);
+  expect(() => bind(path[0]!, terms)).toThrow("sponsor");
+  for (const [index, other] of [[0, path[0]!], [1, 2], [2, 121], [3, 2], [5, id("other")]] as const) {
+    const changed = [...terms];
+    changed[index] = other;
+    expect(() => bind(path[6]!, changed)).toThrow("terms");
+  }
 });
 test("funding rounds upward to one tinybar and caps the combined amount including fees", () => {
   expect(shortfall(123n, 124n)).toBe(0n);
@@ -240,9 +269,9 @@ test("funding counts actual admin debits including native fees and ignores incom
     data: "0x00000000",
     value: String(3n * 10n ** 18n),
   };
-  expect(() => bindRequest(req, "public", to, to, to)).toThrow("method");
+  expect(() => bindRequest(req, "public", to, to, to, [])).toThrow("method");
   expect(() =>
-    bindRequest({ ...req, value: "0" }, "public", to, to, to),
+    bindRequest({ ...req, value: "0" }, "public", to, to, to, []),
   ).toThrow("value");
   expect(openingAllowances("isolated", to, to, [])).toHaveLength(1);
 });

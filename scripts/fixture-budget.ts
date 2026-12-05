@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   HDNodeWallet,
+  Interface,
   Wallet,
   getAddress,
   id,
@@ -281,6 +282,7 @@ export const feeCeilings = {
   approve: ceiling(2000),
   deposit: ceiling(500),
   offer: ceiling(600),
+  publicOffer: ceiling(900),
   fund: ceiling(400),
   borrow: ceiling(6400),
   associate: ceiling(2100),
@@ -323,6 +325,8 @@ export function stepPolicy(scope: Scope, step: string) {
     return { action: "sponsor", fee: feeCeilings.edge };
   if (scope === "public" && (step === "associate" || step === "activate"))
     return { action: step, fee: feeCeilings.associate };
+  if (scope === "public" && step === "offer")
+    return { action: step, fee: feeCeilings.publicOffer };
   if (["offer", "fund", "borrow"].includes(step))
     return {
       action: step,
@@ -351,6 +355,7 @@ export function bindRequest(
   diamond: string,
   token: string,
   factory: string,
+  path: readonly string[],
 ) {
   const { action, fee } = stepPolicy(scope, req.step);
   const to =
@@ -371,6 +376,15 @@ export function bindRequest(
       "Unexpected funded method",
     );
   else check(req.data === "0x", "Unexpected activation calldata");
+  if (scope === "public" && action === "offer") {
+    check(path.length === 8 && req.from === path[6], "Wrong depth offer sponsor");
+    const abi = new Interface(["function " + selectors.offer]);
+    const [, , , , expiry] = abi.decodeFunctionData("offer", req.data);
+    const leaf = path[7]!;
+    const app = id("Heirloan public depth fixture v1:" + diamond + ":" + leaf);
+    const expected = abi.encodeFunctionData("offer", [leaf, 1, 120, 1, expiry, app]);
+    check(req.data === expected, "Wrong depth offer terms");
+  }
   return fee;
 }
 export type Allowance = {
@@ -419,7 +433,7 @@ export function openingAllowances(
     ...path.map((address, i) => ({
       address,
       cost:
-        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.offer : 0n),
+        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.publicOffer : 0n),
       topups: i === 6 || i === 7 ? 3 : 2,
       fresh: true,
     })),

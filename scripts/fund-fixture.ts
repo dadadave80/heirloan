@@ -137,6 +137,7 @@ async function main() {
       privateRun ? isolated : publicDiamond,
       token,
       factory,
+      path,
     );
     const directory = join(state, "funding");
     let spent = 0n;
