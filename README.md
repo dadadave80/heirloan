@@ -9,15 +9,12 @@ Install Foundry and Bun 1.4.5, clone this repository with submodules, then run:
 ```sh
 git submodule update --init --recursive
 bun install --frozen-lockfile
-forge build
-forge test
-bun run test
-bun run typecheck
-bun run build
+bun run check
+bun run hooks:install
 bun run --cwd web dev
 ```
 
-The agent's read-only network check is `bun run --cwd agent network`. The Hedera probe and verification steps are in [the spike record](docs/spikes.md).
+The [testing guide](docs/testing.md) describes the local checks, hook and CI output. The agent's read-only network check is `bun run --cwd agent network`. The Hedera probe and verification steps are in [the spike record](docs/spikes.md).
 
 ## How credit moves
 

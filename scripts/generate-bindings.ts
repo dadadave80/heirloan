@@ -71,7 +71,9 @@ export function deploymentFromBroadcast(value: unknown, expectedSelectors: Set<s
 
 async function main() {
   const args = Bun.argv.slice(2);
-  if (args.length && (args.length !== 2 || args[0] !== "--record")) throw new Error("Usage: bun scripts/generate-bindings.ts [--record broadcast.json]");
+  const check = args.length === 1 && args[0] === "--check";
+  const broadcastPath = args[0] === "--record" ? args[1] : undefined;
+  if (args.length && !check && (args.length !== 2 || !broadcastPath)) throw new Error("Usage: bun scripts/generate-bindings.ts [--check | --record broadcast.json]");
   const abi = new Map<string,string>();
   const selectors = new Set<string>();
   for (const contract of contracts) {
@@ -96,9 +98,16 @@ export const heirloanAbi = [
 ${sorted}
 ] as const;
 `;
-  const record = args.length ? deploymentFromBroadcast(JSON.parse(await readFile(args[1], "utf8")), selectors) : undefined;
+  const bindingsPath = join(generated, "heirloan.ts");
+  if (check) {
+    if (await readFile(bindingsPath, "utf8") !== source) {
+      throw new Error("Contract bindings changed. Run bun scripts/generate-bindings.ts and review the diff.");
+    }
+    return;
+  }
+  const record = broadcastPath ? deploymentFromBroadcast(JSON.parse(await readFile(broadcastPath, "utf8")), selectors) : undefined;
   await mkdir(generated,{recursive:true});
-  await writeFile(join(generated,"heirloan.ts"), source);
+  await writeFile(bindingsPath, source);
   const manifestPath = join(generated,"deployment.json");
   if (record !== undefined) await writeFile(manifestPath,JSON.stringify(record,null,2)+"\n");
   else if (!(await Bun.file(manifestPath).exists())) await writeFile(manifestPath,"null\n");
