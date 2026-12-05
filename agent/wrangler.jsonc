@@ -5,7 +5,9 @@
   "compatibility_flags": ["nodejs_compat", "fetch_redirect_error"],
   "minify": true,
   "vars": {
-    "NAME_SYNC_MODE": "read-only",
+    "NAME_SYNC_MODE": "scoped-writes",
+    "NAME_SYNC_ADDRESS": "0x936b93292C48ABc06Ad3d70fa6189976adeDbB52",
+    "NAME_SYNC_RESOLVER": "0x129aE6d8645C3B12226165F9E9EA8A2313524746",
     "PUBLIC_ORIGIN": "https://agent.heirloan.workers.dev",
     "RISK_ORIGIN": "https://agent.heirloan.workers.dev",
     "GROQ_FREE_TIER": "verified",
