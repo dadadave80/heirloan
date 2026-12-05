@@ -281,7 +281,7 @@ export const feeCeilings = {
   configure: ceiling(550),
   approve: ceiling(2000),
   deposit: ceiling(500),
-  offer: ceiling(600),
+  isolatedOffer: ceiling(940),
   publicOffer: ceiling(900),
   fund: ceiling(400),
   borrow: ceiling(6400),
@@ -341,7 +341,7 @@ export function stepPolicy(scope: Scope, step: string) {
       action: step,
       fee:
         step === "offer"
-          ? feeCeilings.offer
+          ? feeCeilings.isolatedOffer
           : step === "fund"
             ? feeCeilings.fund
             : feeCeilings.borrow,
@@ -385,6 +385,23 @@ export function bindRequest(
       "Unexpected funded method",
     );
   else check(req.data === "0x", "Unexpected activation calldata");
+  if (scope === "isolated" && action === "offer") {
+    const seed = "0x27948195325941D2Cb528c075338335EdF02c79C";
+    check(
+      diamond === "0x34Ef74aA32727E6F1579458fe59646f1eD9af698" &&
+        req.from === seed,
+      "Wrong isolated offer sponsor or Diamond",
+    );
+    const abi = new Interface(["function " + selectors.offer]);
+    const [, , , , expiry] = abi.decodeFunctionData("offer", req.data);
+    const app = id("Heirloan isolated default v1:" + diamond);
+    check(
+      expiry > 0n &&
+        req.data ===
+          abi.encodeFunctionData("offer", [seed, 50000, 120, 1, expiry, app]),
+      "Wrong isolated self-loan offer terms",
+    );
+  }
   if (scope === "public" && action === "offer") {
     check(
       path.length === 8 && req.from === path[6],
@@ -432,7 +449,7 @@ export function openingAllowances(
           4n * f.configure +
           f.approve +
           f.deposit +
-          f.offer +
+          f.isolatedOffer +
           f.fund +
           3n * HBAR +
           f.borrow +
