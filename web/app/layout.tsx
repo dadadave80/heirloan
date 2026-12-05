@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body><a className="skip" href="#main">Skip to credit tree</a>{children}</body></html>;
+  return <html lang="en"><body><a className="skip" href="#main">Skip to main content</a>{children}</body></html>;
 }
