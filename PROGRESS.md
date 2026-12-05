@@ -154,6 +154,14 @@ The isolated vault lent 0.050000 test USDC to the project seed. Hedera schedule 
 
 The deployment register checks the latest Mirror block, the public Diamond’s credit totals, the seed’s ENS identity and its advertised application terms. Each checked source has its own timestamp or verification failure. A verified observation older than five minutes is shown as stale. [Live deployment status](https://heirloan.vercel.app/status)
 
-The owner authorized the 17 verified isolated-default HCS entries and the 63 supported funding and recovery entries. Each message is capped at 0.015 test HBAR, with separate batch limits of 0.255 and 0.945 and a 0.30 reset reserve. Publication requires native confirmation for each entry.
+The seed published 83 statements to HCS topic `0.0.11737491`. Each statement matched its intended journal entry and successful native receipt. Every fee matched the seed debit and stayed within the 0.015 test HBAR per-message ceiling.
+
+| Journal entries | HCS sequences | Fees paid (test HBAR) | Authorized maximum (test HBAR) |
+| --- | --- | ---: | ---: |
+| 17 isolated-default statements | 107–123 | 0.13405174 | 0.255 |
+| 63 funding and recovery statements | 124–186 | 0.47401839 | 0.945 |
+| 3 supplemental statements | 187–189 | 0.02279182 | 0.045 |
+
+The supplemental entries record hbar1’s 0.041000 test USDC capital grant, its 0.06968052 test HBAR transfer fee and the 0.05976180 test HBAR callback fee for public loan 2. The seed spent 0.63086195 test HBAR publishing all 83 statements. Its balance moved from 1.87726374 to 1.24640179 test HBAR, preserving the 0.30 reset reserve. Outside revenue remained zero. [Per-message native receipts](docs/replay/stage-four-journal.json) · [Public books](https://heirloan.vercel.app/books)
 
 In a production browser test with fourfold CPU throttling, 120 ms of added network latency and 1.5 Mbps download bandwidth, the status register painted its largest element in 2.04 seconds with a warmed source cache. Layout shift was 0.00003 and the measured keyboard interaction took 16 ms. Automated WCAG checks reported no violations at 320, 390 and 1440 pixels. These are lab measurements.

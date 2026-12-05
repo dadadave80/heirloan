@@ -1,0 +1,695 @@
+{
+  "network": "Hedera testnet",
+  "topic": "0.0.11737491",
+  "payer": "0.0.11736783",
+  "openingBalanceTinybars": 187726374,
+  "closingBalanceTinybars": 124640179,
+  "resetReserveTinybars": 30000000,
+  "batches": [
+    {
+      "group": "isolated-books",
+      "capTinybars": 25500000,
+      "paidTinybars": 13405174,
+      "receipts": [
+        {
+          "sequence": 107,
+          "statementId": "book:296:1796461593.417862044:network",
+          "transactionId": "0.0.11736783-1796463279-549039855",
+          "consensusTimestamp": "1796463284.006787104",
+          "chargedTinybars": 755178,
+          "seedDebitTinybars": 755178
+        },
+        {
+          "sequence": 108,
+          "statementId": "book:296:1796461603.621016104:network",
+          "transactionId": "0.0.11736783-1796463286-653406625",
+          "consensusTimestamp": "1796463290.426464104",
+          "chargedTinybars": 753662,
+          "seedDebitTinybars": 753662
+        },
+        {
+          "sequence": 109,
+          "statementId": "book:296:1796461613.400342489:network",
+          "transactionId": "0.0.11736783-1796463293-119748113",
+          "consensusTimestamp": "1796463296.966918104",
+          "chargedTinybars": 753662,
+          "seedDebitTinybars": 753662
+        },
+        {
+          "sequence": 110,
+          "statementId": "book:296:1796461622.520248104:network",
+          "transactionId": "0.0.11736783-1796463297-317002052",
+          "consensusTimestamp": "1796463301.109223104",
+          "chargedTinybars": 752145,
+          "seedDebitTinybars": 752145
+        },
+        {
+          "sequence": 111,
+          "statementId": "book:296:1796461631.940328076:network",
+          "transactionId": "0.0.11736783-1796463303-713602632",
+          "consensusTimestamp": "1796463307.466336104",
+          "chargedTinybars": 753662,
+          "seedDebitTinybars": 753662
+        },
+        {
+          "sequence": 112,
+          "statementId": "book:296:1796461646.340199104:network",
+          "transactionId": "0.0.11736783-1796463309-902424653",
+          "consensusTimestamp": "1796463313.706262104",
+          "chargedTinybars": 755178,
+          "seedDebitTinybars": 755178
+        },
+        {
+          "sequence": 113,
+          "statementId": "book:296:1796461654.949699107:capital",
+          "transactionId": "0.0.11736783-1796463316-042302521",
+          "consensusTimestamp": "1796463319.766886104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 114,
+          "statementId": "book:296:1796461654.949699104:network",
+          "transactionId": "0.0.11736783-1796463320-006034595",
+          "consensusTimestamp": "1796463323.726823104",
+          "chargedTinybars": 753662,
+          "seedDebitTinybars": 753662
+        },
+        {
+          "sequence": 115,
+          "statementId": "book:296:1796462108.428820104:network",
+          "transactionId": "0.0.11736783-1796463324-147406004",
+          "consensusTimestamp": "1796463327.986263104",
+          "chargedTinybars": 753662,
+          "seedDebitTinybars": 753662
+        },
+        {
+          "sequence": 116,
+          "statementId": "book:296:1796462585.873395104:reserve",
+          "transactionId": "0.0.11736783-1796463330-431495221",
+          "consensusTimestamp": "1796463334.166940104",
+          "chargedTinybars": 794605,
+          "seedDebitTinybars": 794605
+        },
+        {
+          "sequence": 117,
+          "statementId": "book:296:1796462585.873395104:network",
+          "transactionId": "0.0.11736783-1796463336-462460696",
+          "consensusTimestamp": "1796463340.229242104",
+          "chargedTinybars": 785507,
+          "seedDebitTinybars": 785507
+        },
+        {
+          "sequence": 118,
+          "statementId": "book:296:1796462701.080020141:reserve",
+          "transactionId": "0.0.11736783-1796463340-654685503",
+          "consensusTimestamp": "1796463344.426311104",
+          "chargedTinybars": 814319,
+          "seedDebitTinybars": 814319
+        },
+        {
+          "sequence": 119,
+          "statementId": "book:296:1796462701.080020147:draw",
+          "transactionId": "0.0.11736783-1796463345-019323051",
+          "consensusTimestamp": "1796463348.869074384",
+          "chargedTinybars": 767310,
+          "seedDebitTinybars": 767310
+        },
+        {
+          "sequence": 120,
+          "statementId": "book:296:1796462701.080020141:network",
+          "transactionId": "0.0.11736783-1796463351-363515109",
+          "consensusTimestamp": "1796463355.226191104",
+          "chargedTinybars": 806737,
+          "seedDebitTinybars": 806737
+        },
+        {
+          "sequence": 121,
+          "statementId": "book:296:1796462827.079843208:loss",
+          "transactionId": "0.0.11736783-1796463357-859143788",
+          "consensusTimestamp": "1796463361.587150104",
+          "chargedTinybars": 870426,
+          "seedDebitTinybars": 870426
+        },
+        {
+          "sequence": 122,
+          "statementId": "book:296:1796462827.079843208:network",
+          "transactionId": "0.0.11736783-1796463364-128551985",
+          "consensusTimestamp": "1796463367.946844104",
+          "chargedTinybars": 832516,
+          "seedDebitTinybars": 832516
+        },
+        {
+          "sequence": 123,
+          "statementId": "hedera-296:11742863:loan-1:defaulted",
+          "transactionId": "0.0.11736783-1796463370-275343930",
+          "consensusTimestamp": "1796463374.006375104",
+          "chargedTinybars": 946248,
+          "seedDebitTinybars": 946248
+        }
+      ]
+    },
+    {
+      "group": "ancillary",
+      "capTinybars": 94500000,
+      "paidTinybars": 47401839,
+      "receipts": [
+        {
+          "sequence": 124,
+          "statementId": "book:296:1796455253.206673221:gasFunding",
+          "transactionId": "0.0.11736783-1796463470-712062844",
+          "consensusTimestamp": "1796463474.866255104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 125,
+          "statementId": "book:296:1796455253.206673221:network",
+          "transactionId": "0.0.11736783-1796463477-665245042",
+          "consensusTimestamp": "1796463481.526196104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 126,
+          "statementId": "book:296:1796457920.249413498:gasFunding",
+          "transactionId": "0.0.11736783-1796463484-008223759",
+          "consensusTimestamp": "1796463487.766328104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 127,
+          "statementId": "book:296:1796457920.249413498:network",
+          "transactionId": "0.0.11736783-1796463490-602954823",
+          "consensusTimestamp": "1796463494.366269104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 128,
+          "statementId": "book:296:1796458143.364932546:gasFunding",
+          "transactionId": "0.0.11736783-1796463496-690020179",
+          "consensusTimestamp": "1796463500.426363104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 129,
+          "statementId": "book:296:1796458143.364932546:network",
+          "transactionId": "0.0.11736783-1796463502-890953924",
+          "consensusTimestamp": "1796463506.666338104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 130,
+          "statementId": "book:296:1796458409.525450104:gasFunding",
+          "transactionId": "0.0.11736783-1796463509-377492514",
+          "consensusTimestamp": "1796463513.086318104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 131,
+          "statementId": "book:296:1796458409.525450104:network",
+          "transactionId": "0.0.11736783-1796463515-367593720",
+          "consensusTimestamp": "1796463519.086395104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 132,
+          "statementId": "book:296:1796458834.826831104:gasFunding",
+          "transactionId": "0.0.11736783-1796463521-671916221",
+          "consensusTimestamp": "1796463525.446458104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 133,
+          "statementId": "book:296:1796458834.826831104:network",
+          "transactionId": "0.0.11736783-1796463527-826513499",
+          "consensusTimestamp": "1796463531.626304104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 134,
+          "statementId": "book:296:1796458903.300797104:gasFunding",
+          "transactionId": "0.0.11736783-1796463534-295505741",
+          "consensusTimestamp": "1796463538.106258104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 135,
+          "statementId": "book:296:1796458903.300797104:network",
+          "transactionId": "0.0.11736783-1796463540-798856281",
+          "consensusTimestamp": "1796463544.526333104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 136,
+          "statementId": "book:296:1796459160.086844659:gasFunding",
+          "transactionId": "0.0.11736783-1796463547-224417221",
+          "consensusTimestamp": "1796463551.006395104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 137,
+          "statementId": "book:296:1796459160.086844659:network",
+          "transactionId": "0.0.11736783-1796463555-801493454",
+          "consensusTimestamp": "1796463559.586261104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 138,
+          "statementId": "book:296:1796459213.189697108:gasFunding",
+          "transactionId": "0.0.11736783-1796463564-032493156",
+          "consensusTimestamp": "1796463567.806318104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 139,
+          "statementId": "book:296:1796459213.189697108:network",
+          "transactionId": "0.0.11736783-1796463570-090924219",
+          "consensusTimestamp": "1796463573.806211104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 140,
+          "statementId": "book:296:1796459275.925934164:gasFunding",
+          "transactionId": "0.0.11736783-1796463576-585147803",
+          "consensusTimestamp": "1796463580.346913104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 141,
+          "statementId": "book:296:1796459275.925934164:network",
+          "transactionId": "0.0.11736783-1796463582-877837428",
+          "consensusTimestamp": "1796463586.646378104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 142,
+          "statementId": "book:296:1796459340.448630104:gasFunding",
+          "transactionId": "0.0.11736783-1796463589-341734014",
+          "consensusTimestamp": "1796463593.189186104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 143,
+          "statementId": "book:296:1796459340.448630104:network",
+          "transactionId": "0.0.11736783-1796463595-720420408",
+          "consensusTimestamp": "1796463599.486512104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 144,
+          "statementId": "book:296:1796459549.729057432:gasFunding",
+          "transactionId": "0.0.11736783-1796463599-655925238",
+          "consensusTimestamp": "1796463603.446288104",
+          "chargedTinybars": 752145,
+          "seedDebitTinybars": 752145
+        },
+        {
+          "sequence": 145,
+          "statementId": "book:296:1796459549.729057432:network",
+          "transactionId": "0.0.11736783-1796463605-678755466",
+          "consensusTimestamp": "1796463609.446273104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 146,
+          "statementId": "book:296:1796459697.793085104:gasFunding",
+          "transactionId": "0.0.11736783-1796463611-948219746",
+          "consensusTimestamp": "1796463615.748988104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 147,
+          "statementId": "book:296:1796459697.793085104:network",
+          "transactionId": "0.0.11736783-1796463616-159468565",
+          "consensusTimestamp": "1796463619.947040104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 148,
+          "statementId": "book:296:1796459809.153747088:gasFunding",
+          "transactionId": "0.0.11736783-1796463620-163848950",
+          "consensusTimestamp": "1796463623.907246104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 149,
+          "statementId": "book:296:1796459809.153747088:network",
+          "transactionId": "0.0.11736783-1796463626-815334004",
+          "consensusTimestamp": "1796463630.686366104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 150,
+          "statementId": "book:296:1796459880.508728137:gasFunding",
+          "transactionId": "0.0.11736783-1796463633-114411513",
+          "consensusTimestamp": "1796463636.988872104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 151,
+          "statementId": "book:296:1796459880.508728137:network",
+          "transactionId": "0.0.11736783-1796463639-500879248",
+          "consensusTimestamp": "1796463643.286466104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 152,
+          "statementId": "book:296:1796459949.665668249:gasFunding",
+          "transactionId": "0.0.11736783-1796463645-791849484",
+          "consensusTimestamp": "1796463649.526412104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 153,
+          "statementId": "book:296:1796459949.665668249:network",
+          "transactionId": "0.0.11736783-1796463652-084950562",
+          "consensusTimestamp": "1796463655.826957104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 154,
+          "statementId": "book:296:1796460486.789089993:gasFunding",
+          "transactionId": "0.0.11736783-1796463658-374818128",
+          "consensusTimestamp": "1796463662.126240104",
+          "chargedTinybars": 758211,
+          "seedDebitTinybars": 758211
+        },
+        {
+          "sequence": 155,
+          "statementId": "book:296:1796460486.789089993:network",
+          "transactionId": "0.0.11736783-1796463664-469326280",
+          "consensusTimestamp": "1796463668.246363104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 156,
+          "statementId": "book:296:1796460587.705021758:gasFunding",
+          "transactionId": "0.0.11736783-1796463671-120212440",
+          "consensusTimestamp": "1796463674.846429104",
+          "chargedTinybars": 747596,
+          "seedDebitTinybars": 747596
+        },
+        {
+          "sequence": 157,
+          "statementId": "book:296:1796460587.705021758:network",
+          "transactionId": "0.0.11736783-1796463675-330968697",
+          "consensusTimestamp": "1796463679.166432104",
+          "chargedTinybars": 743047,
+          "seedDebitTinybars": 743047
+        },
+        {
+          "sequence": 158,
+          "statementId": "book:296:1796460667.931573035:gasFunding",
+          "transactionId": "0.0.11736783-1796463679-514181627",
+          "consensusTimestamp": "1796463683.366330104",
+          "chargedTinybars": 759727,
+          "seedDebitTinybars": 759727
+        },
+        {
+          "sequence": 159,
+          "statementId": "book:296:1796460667.931573035:network",
+          "transactionId": "0.0.11736783-1796463685-874156547",
+          "consensusTimestamp": "1796463689.606198104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 160,
+          "statementId": "book:296:1796460759.050266816:gasFunding",
+          "transactionId": "0.0.11736783-1796463692-201623014",
+          "consensusTimestamp": "1796463695.966858104",
+          "chargedTinybars": 759727,
+          "seedDebitTinybars": 759727
+        },
+        {
+          "sequence": 161,
+          "statementId": "book:296:1796460759.050266816:network",
+          "transactionId": "0.0.11736783-1796463698-498676714",
+          "consensusTimestamp": "1796463702.206119104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 162,
+          "statementId": "book:296:1796461001.108883104:gasFunding",
+          "transactionId": "0.0.11736783-1796463704-733766391",
+          "consensusTimestamp": "1796463708.509664104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 163,
+          "statementId": "book:296:1796461001.108883104:network",
+          "transactionId": "0.0.11736783-1796463711-397792920",
+          "consensusTimestamp": "1796463715.165983104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 164,
+          "statementId": "book:296:1796461013.909434140:gasFunding",
+          "transactionId": "0.0.11736783-1796463717-684177706",
+          "consensusTimestamp": "1796463721.405979104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 165,
+          "statementId": "book:296:1796461013.909434140:network",
+          "transactionId": "0.0.11736783-1796463724-081999907",
+          "consensusTimestamp": "1796463727.886049104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 166,
+          "statementId": "book:296:1796461026.969535262:gasFunding",
+          "transactionId": "0.0.11736783-1796463727-846477212",
+          "consensusTimestamp": "1796463731.606084104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 167,
+          "statementId": "book:296:1796461026.969535262:network",
+          "transactionId": "0.0.11736783-1796463734-301173047",
+          "consensusTimestamp": "1796463738.208843104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 168,
+          "statementId": "book:296:1796461040.810547070:gasFunding",
+          "transactionId": "0.0.11736783-1796463738-280843593",
+          "consensusTimestamp": "1796463742.045958104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 169,
+          "statementId": "book:296:1796461040.810547070:network",
+          "transactionId": "0.0.11736783-1796463742-436805777",
+          "consensusTimestamp": "1796463746.246003104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 170,
+          "statementId": "book:296:1796461050.786084198:gasFunding",
+          "transactionId": "0.0.11736783-1796463746-706466786",
+          "consensusTimestamp": "1796463750.625908104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 171,
+          "statementId": "book:296:1796461050.786084198:network",
+          "transactionId": "0.0.11736783-1796463751-171000649",
+          "consensusTimestamp": "1796463754.945966104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 172,
+          "statementId": "book:296:1796461060.349566299:gasFunding",
+          "transactionId": "0.0.11736783-1796463757-551650933",
+          "consensusTimestamp": "1796463761.485930104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 173,
+          "statementId": "book:296:1796461060.349566299:network",
+          "transactionId": "0.0.11736783-1796463763-972017617",
+          "consensusTimestamp": "1796463767.726020104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 174,
+          "statementId": "book:296:1796461073.766559455:gasFunding",
+          "transactionId": "0.0.11736783-1796463770-059513894",
+          "consensusTimestamp": "1796463773.786012104",
+          "chargedTinybars": 756695,
+          "seedDebitTinybars": 756695
+        },
+        {
+          "sequence": 175,
+          "statementId": "book:296:1796461073.766559455:network",
+          "transactionId": "0.0.11736783-1796463776-513289889",
+          "consensusTimestamp": "1796463780.325956104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 176,
+          "statementId": "book:296:1796461082.929825511:gasFunding",
+          "transactionId": "0.0.11736783-1796463783-061004519",
+          "consensusTimestamp": "1796463786.926028104",
+          "chargedTinybars": 759727,
+          "seedDebitTinybars": 759727
+        },
+        {
+          "sequence": 177,
+          "statementId": "book:296:1796461082.929825511:network",
+          "transactionId": "0.0.11736783-1796463789-293526930",
+          "consensusTimestamp": "1796463793.046016104",
+          "chargedTinybars": 740014,
+          "seedDebitTinybars": 740014
+        },
+        {
+          "sequence": 178,
+          "statementId": "book:296:1796461257.789075104:network",
+          "transactionId": "0.0.11736783-1796463795-550778485",
+          "consensusTimestamp": "1796463799.346053104",
+          "chargedTinybars": 729399,
+          "seedDebitTinybars": 729399
+        },
+        {
+          "sequence": 179,
+          "statementId": "book:296:1796461392.774943791:network",
+          "transactionId": "0.0.11736783-1796463802-028189809",
+          "consensusTimestamp": "1796463805.825862104",
+          "chargedTinybars": 759727,
+          "seedDebitTinybars": 759727
+        },
+        {
+          "sequence": 180,
+          "statementId": "book:296:1796461392.774943791:reserve",
+          "transactionId": "0.0.11736783-1796463808-319976167",
+          "consensusTimestamp": "1796463812.065943104",
+          "chargedTinybars": 770342,
+          "seedDebitTinybars": 770342
+        },
+        {
+          "sequence": 181,
+          "statementId": "book:296:1796461569.236299510:gasFunding",
+          "transactionId": "0.0.11736783-1796463816-374321745",
+          "consensusTimestamp": "1796463820.645982104",
+          "chargedTinybars": 803704,
+          "seedDebitTinybars": 803704
+        },
+        {
+          "sequence": 182,
+          "statementId": "book:296:1796461569.236299510:network",
+          "transactionId": "0.0.11736783-1796463823-715364607",
+          "consensusTimestamp": "1796463827.545886104",
+          "chargedTinybars": 783990,
+          "seedDebitTinybars": 783990
+        },
+        {
+          "sequence": 183,
+          "statementId": "book:296:1796462561.549009923:gasFunding",
+          "transactionId": "0.0.11736783-1796463830-534492452",
+          "consensusTimestamp": "1796463834.385947104",
+          "chargedTinybars": 803704,
+          "seedDebitTinybars": 803704
+        },
+        {
+          "sequence": 184,
+          "statementId": "book:296:1796462561.549009923:network",
+          "transactionId": "0.0.11736783-1796463839-447960135",
+          "consensusTimestamp": "1796463843.265804104",
+          "chargedTinybars": 783990,
+          "seedDebitTinybars": 783990
+        },
+        {
+          "sequence": 185,
+          "statementId": "book:296:1796462676.149031535:gasFunding",
+          "transactionId": "0.0.11736783-1796463846-073995603",
+          "consensusTimestamp": "1796463849.866047104",
+          "chargedTinybars": 803704,
+          "seedDebitTinybars": 803704
+        },
+        {
+          "sequence": 186,
+          "statementId": "book:296:1796462676.149031535:network",
+          "transactionId": "0.0.11736783-1796463852-362821599",
+          "consensusTimestamp": "1796463856.166590104",
+          "chargedTinybars": 783990,
+          "seedDebitTinybars": 783990
+        }
+      ]
+    },
+    {
+      "group": "supplemental",
+      "capTinybars": 4500000,
+      "paidTinybars": 2279182,
+      "receipts": [
+        {
+          "sequence": 187,
+          "statementId": "book:296:1796458752.068879307:network",
+          "transactionId": "0.0.11736783-1796463983-162733301",
+          "consensusTimestamp": "1796463987.565958104",
+          "chargedTinybars": 755178,
+          "seedDebitTinybars": 755178
+        },
+        {
+          "sequence": 188,
+          "statementId": "book:296:1796461467.799432928:network",
+          "transactionId": "0.0.11736783-1796463990-001572542",
+          "consensusTimestamp": "1796463993.749075104",
+          "chargedTinybars": 752145,
+          "seedDebitTinybars": 752145
+        },
+        {
+          "sequence": 189,
+          "statementId": "book:296:1796461467.799432929:capitalGrant",
+          "transactionId": "0.0.11736783-1796463996-072441846",
+          "consensusTimestamp": "1796463999.805948104",
+          "chargedTinybars": 771859,
+          "seedDebitTinybars": 771859
+        }
+      ]
+    }
+  ]
+}
