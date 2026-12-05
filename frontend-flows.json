@@ -1,5 +1,5 @@
 {
-  "phase": "review",
+  "phase": "build",
   "flows": [
     {
       "id": "configure-limits",
@@ -139,9 +139,9 @@
       "route": "/borrow/offer/[id]",
       "control": "Draw",
       "result": "Offer has a loan ID and the borrower receives principal",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/borrower.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed locally. Offer loan ID 0 → 1 and borrower balance 100 → 10100 base units.",
       "note": ""
     },
     {
@@ -243,9 +243,9 @@
       "route": "/borrow/loan/[id]",
       "control": "Repay",
       "result": "Loan becomes Repaid and repayment receipt matches the loan",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/borrower.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed locally. Loan Active → Repaid, borrower balance 10100 → 0, and allowance 10100 → 0.",
       "note": ""
     },
     {
@@ -399,9 +399,9 @@
       "route": "/borrow/loan/[id]",
       "control": "Repayment approval",
       "result": "USDC allowance to the Diamond covers principal plus premium",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/borrower.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed locally. USDC allowance 0 → 10100 base units. The loan stayed active.",
       "note": ""
     },
     {
@@ -412,9 +412,9 @@
       "route": "/borrow/offer/[id]",
       "control": "Connect borrower wallet",
       "result": "Connected account is recognized and eligible loan action becomes available",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/borrower.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed locally. Recognized the offer’s borrower and exposed the network switch.",
       "note": ""
     },
     {
@@ -425,9 +425,9 @@
       "route": "/borrow/offer/[id]",
       "control": "Switch to Hedera testnet",
       "result": "Wallet reports chain ID 296 and eligible write is enabled",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/borrower.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed locally. Switched the wallet from chain 1 to 296 and enabled Draw. The offer remained undrawn.",
       "note": ""
     },
     {

@@ -3,6 +3,7 @@ out/
 broadcast/
 node_modules/
 .next/
+test-results/
 .vercel/
 *.tsbuildinfo
 .env*

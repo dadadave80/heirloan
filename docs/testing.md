@@ -22,10 +22,13 @@ The hook installer points this clone’s local `core.hooksPath` at the versioned
 | Vault backing and redemptions | `forge test --match-contract VaultInvariantTest -vv` |
 | Generated public ABI | Build the contracts, then run `bun scripts/generate-bindings.ts --check`. On an intentional ABI change, regenerate with `bun scripts/generate-bindings.ts`, inspect the diff and stage the published bindings. |
 | Agent, walking-skeleton journal, payments and read models | `bun run test` |
+| Borrower wallet and loan lifecycle in Chromium | `bunx playwright install chromium` once, then `bun run test:e2e` |
 | ENS catalog and transaction validation | `python3 -B -m unittest discover -s spikes -p 'S5*_test.py'` |
 | TypeScript and production web build | `bun run typecheck` checks both workspaces and the root TypeScript scripts. `bun run build` builds the production site. |
 
 The complete command stops at the first failed stage. Building from a cold clone can require network access to fetch the compiler and dependencies. Local credit and payment tests use test fixtures, mock RPC responses and mocked Hedera native services. They run with no wallet credentials. The public proof for HTS, HIP-1215, x402 and ENS is in the [spike receipts](spikes.md). The [product deployment record](product-deployment.md) identifies the live Diamond and the scope of its verification.
+
+The browser suite starts a disposable Anvil node on chain ID 296 and deploys the product Diamond through `DeployHeirloan.s.sol`. Chromium exercises the borrower UI with an injected test wallet and asserts the loan, allowance, and token balance on the local chain. Local fixtures supply test USDC and stand in for Hedera’s native token association and scheduling services. The suite uses no funded testnet account and makes no live writes. GitHub Actions runs it after the project checks.
 
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
 

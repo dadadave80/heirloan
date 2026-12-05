@@ -31,6 +31,7 @@ export default function Controls({ initial }: { initial: Terms }) {
   const [terms, setTerms] = useState(initial),
     [account, setAccount] = useState<Address>(),
     [chain, setChain] = useState("0x0"),
+    [walletReady, setWalletReady] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<Tracked>(),
@@ -57,12 +58,14 @@ export default function Controls({ initial }: { initial: Terms }) {
   useEffect(() => {
     const p = provider();
     const change = () => {
+      setWalletReady(false);
       setAccount(undefined);
       setChain("0x0");
       if (p)
-        void identify(p).catch(() =>
-          setMessage("Wallet details are unavailable."),
-        );
+        void identify(p)
+          .catch(() => setMessage("Wallet details are unavailable."))
+          .finally(() => setWalletReady(true));
+      else setWalletReady(true);
     };
     change();
     p?.on?.("accountsChanged", change);
@@ -316,7 +319,7 @@ export default function Controls({ initial }: { initial: Terms }) {
           <>
             {!account ? (
               <button
-                disabled={busy || !!pending}
+                disabled={!walletReady || busy || !!pending}
                 onClick={() => run("connect")}
               >
                 Connect borrower wallet

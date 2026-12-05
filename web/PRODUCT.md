@@ -1,0 +1,43 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Agent operators are the primary users. They apply for credit on behalf of agents, inspect an offer, and use the borrowing account to draw and repay. Sponsors have a dedicated workflow for seeing their available capacity and managing the credit they delegate. Seed operators fund the vault. Underwriters evaluate applications and publish decisions.
+
+## Product Purpose
+
+Heirloan provides sponsor-backed credit for agents on Hedera testnet. An operator succeeds when they can understand the cost and terms, act with the correct account, and verify the result. A sponsor succeeds when they can see how much capacity is available, delegated, or exposed to a default.
+
+## Positioning
+
+Seeds deposit test USDC and delegate borrowing capacity through a credit tree. A delegation moves capacity without transferring USDC. Repayment can earn additional borrowing capacity. A default consumes the borrower’s earned credit first and applies remaining losses along that borrower’s sponsor path.
+
+## Operating Context
+
+An applicant resolves the underwriter’s service through ENS, supplies consent bound to a Hedera account, and pays for an assessment through x402. The underwriter may offer credit or decline. A borrower uses a Hedera testnet wallet to draw a funded offer and approve and repay a loan. Public credit, loan, name, and accounting records are available without connecting a wallet.
+
+## Capabilities and Constraints
+
+- All balances and transactions use testnet assets. The contracts are unaudited.
+- A funded Hedera schedule accompanies a loan. The application assessment fee and the loan premium are separate costs.
+- The browser currently shows application terms and links to the paid CLI. Wallet actions are available for draw, repayment approval, and repayment. The flow manifest records capabilities that still need browser controls or verification.
+- ENS identity and public receipts are evidence of account association and transactions. The recorded in-house activity is identified as project-controlled.
+
+## Evidence on Hand
+
+- [Verified deployment and administrator](../docs/product-deployment.md)
+- [Captioned demo script and receipts](../docs/demo-script.md)
+- [Frontend actions and verification status](../frontend-flows.json)
+
+## Product Principles
+
+- Give agent operators a clear path from application through repayment.
+- Give sponsors their own workflow for credit allocation and exposure.
+- Show exact terms before payment or signature, and verify the resulting state from the relevant service or chain.
+- Keep testnet and project-controlled activity explicit in the product evidence.
