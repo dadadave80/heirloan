@@ -256,10 +256,7 @@ export function replayBooks(
       throw Error("Application fee did not reach the underwriter");
     if (b.kind === "risk" && b.payer !== seed)
       throw Error("Risk cost was not paid by the underwriter");
-    if (
-      (b.kind === "prefund" || b.kind === "applicationSubsidy") &&
-      b.payer !== seed
-    )
+    if (b.kind === "applicationSubsidy" && b.payer !== seed)
       throw Error("Subsidy was not paid by the underwriter");
     if (["sponsor", "earned", "retained"].includes(b.kind)) {
       if (b.seller !== vault || loans.get(loanId!)?.borrower !== b.payer)
@@ -280,7 +277,9 @@ export function replayBooks(
           independentInterest = checkInteger(independentInterest + b.amount);
       }
     }
-    if (b.kind === "prefund")
+    if (b.kind === "prefund" && b.payer !== seed && b.beneficiary !== b.payer)
+      throw Error("Non-seed prefund must identify its actual donor");
+    if (b.kind === "prefund" && b.payer === seed)
       prefundCost = checkInteger(prefundCost + b.amount);
     if (b.kind === "risk") riskCost = checkInteger(riskCost + b.amount);
     if (b.kind === "loss") {

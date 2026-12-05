@@ -155,3 +155,52 @@ test("stage-3 cash window attributes the junior sponsor claim apart from seed tr
   expect(replay.receivableByLoan["2"]).toBe(0);
   expect(replay.confirmedOutsideRevenue).toBe(0);
 });
+
+test("unrecorded child spending and excess funding cannot enter a stage opening", async () => {
+  const { verifyChildCash } = await import("./second-level-loan");
+  expect(() => verifyChildCash(1250000000n, 1250000000n, 0n)).not.toThrow();
+  expect(() =>
+    verifyChildCash(1250000000n, 1230000000n, 20000000n),
+  ).not.toThrow();
+  expect(() => verifyChildCash(1250000000n, 1229999999n, 20000000n)).toThrow(
+    "outside",
+  );
+  expect(() => verifyChildCash(1250000000n, 1250000001n, 0n)).toThrow(
+    "outside",
+  );
+});
+test("each pre-window donor has its own funded expense, distinct from the operating seed", async () => {
+  const { book, replayBooks } = await import("../agent/src/books");
+  for (const donor of ["0.0.11736783", "0.0.11736454", "0.0.10499114"]) {
+    const l = book(
+      "prefund",
+      {
+        transactionId: "0.0.5-1800000000-000000000",
+        timestamp: "1800000000.000000001",
+        nonce: 1,
+        counterparty: "in-house",
+        amount: 100,
+        payer: donor,
+        seller: "0.0.800001",
+        beneficiary: donor,
+      },
+      { loanId: "2" },
+    );
+    const before = {
+      [donor]: { USDC: 100, HBAR: 0 },
+      "0.0.800001": { USDC: 0, HBAR: 0 },
+    };
+    const after = {
+      [donor]: { USDC: 0, HBAR: 0 },
+      "0.0.800001": { USDC: 100, HBAR: 0 },
+    };
+    expect(replayBooks([l], before, after).underwriterNetUSDC).toBe(
+      donor === "0.0.11736783" ? -100 : 0,
+    );
+    expect(replayBooks([]).totals.prefund).toBe(0);
+    if (donor !== "0.0.11736783")
+      expect(() =>
+        replayBooks([{ ...l, body: { ...l.body, beneficiary: "0.0.8" } }]),
+      ).toThrow("donor");
+  }
+});

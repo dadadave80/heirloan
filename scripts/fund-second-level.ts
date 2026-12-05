@@ -8,7 +8,7 @@ import {
   check,
   TINY,
 } from "./fixture-transactions";
-import { child, grantCapTinybars } from "./second-level-loan";
+import { child, grantCapTinybars, stageKeys } from "./second-level-loan";
 const funder = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd",
   rpcUrl = "https://testnet.hashio.io/api";
 export function withinStageGrant(value: bigint, fee: bigint) {
@@ -37,6 +37,27 @@ async function main() {
   let intent = await existing<{ raw: string; hash: string }>(
     join(dir, "grant-native.json"),
   );
+  if (mode === "--execute-approved") {
+    await stageKeys(resolve(process.env.HEIRLOAN_FIXTURE_HOME ?? "."));
+    const r = await fetch(
+      "https://testnet.mirrornode.hedera.com/api/v1/accounts/" +
+        funder +
+        "?transactions=false",
+      { redirect: "error", signal: AbortSignal.timeout(12000) },
+    );
+    check(r.ok, "Unable to confirm funding identity");
+    const a = (await r.json()) as {
+      account: string;
+      evm_address: string;
+      deleted: boolean;
+    };
+    check(
+      a.account === "0.0.10499114" &&
+        a.evm_address?.toLowerCase() === funder.toLowerCase() &&
+        !a.deleted,
+      "Funding alias does not resolve to hbar1",
+    );
+  }
   if (!intent) {
     const url =
       "https://testnet.mirrornode.hedera.com/api/v1/accounts/" +

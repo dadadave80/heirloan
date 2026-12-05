@@ -217,6 +217,28 @@ async function nativeRows(r: TransactionReceipt) {
   );
   return { parent, rows: batch!.transactions };
 }
+export async function stageKeys(home: string) {
+  const pw = await readFile(join(home, ".env-s4-buyer/password"), "utf8");
+  const hd = await Wallet.fromEncryptedJson(
+    await readFile(join(home, ".env-conservation/children.json"), "utf8"),
+    pw,
+  );
+  check(hd instanceof HDNodeWallet, "Expected encrypted fixture root");
+  verifyFixtureRoot(hd);
+  const borrower = hd.deriveChild(28);
+  check(borrower.address === child, "Unexpected child");
+  return { borrower, pw };
+}
+export function verifyChildCash(
+  grant: bigint,
+  observed: bigint,
+  spent: bigint,
+) {
+  check(
+    grant >= 0n && observed >= 0n && spent >= 0n && grant - observed === spent,
+    "Unexpected child HBAR movements outside the stage journal",
+  );
+}
 async function main() {
   const mode = process.argv[2] ?? "--inspect";
   check(
@@ -370,18 +392,12 @@ async function main() {
     fee: String(activationFee),
   });
   let feesSpent = activationFee;
-  const pw = await readFile(join(home, ".env-s4-buyer/password"), "utf8");
-  const hd = await Wallet.fromEncryptedJson(
-    await readFile(join(home, ".env-conservation/children.json"), "utf8"),
-    pw,
-  );
-  check(hd instanceof HDNodeWallet, "Expected encrypted fixture root");
-  verifyFixtureRoot(hd);
-  const borrower = hd.deriveChild(28);
-  check(borrower.address === child, "Unexpected child");
+  const { borrower, pw } = await stageKeys(home);
   const tx = new FixtureTransactions(rpc, dir, true);
   if (mode === "--associate-funded") {
     if (!who.associated) {
+      if (!(await existing(join(dir, "associate.json"))))
+        verifyChildCash(credited, BigInt(who.hbar), 0n);
       const r = await tx.send(
         "associate",
         borrower,
@@ -410,9 +426,26 @@ async function main() {
   check(wallet.address === sponsor, "Unexpected sponsor wallet");
   const app = id("Heirloan stage 3 in-house " + diamond + " " + child);
   const key = join(dir, "terms.json");
+  let associationFee = 0n;
+  const association = await existing<{ hash: string }>(
+    join(dir, "associate.json"),
+  );
+  if (association) {
+    const receipt = await rpc.getTransactionReceipt(association.hash);
+    check(
+      receipt?.status === 1 && receipt.from === child && receipt.to === token,
+      "Missing dedicated child association receipt",
+    );
+    associationFee = BigInt((await nativeRows(receipt)).parent.charged_tx_fee);
+  }
+  if (!(await existing(key)))
+    verifyChildCash(credited, BigInt(who.hbar), associationFee);
+  feesSpent += associationFee;
   let initial = await existing<{
     expiry: number;
     ensExpiry: number;
+    openingChildTinybars: string;
+    associationFeeTinybars: string;
     premiumGrant: string;
     childId: string;
   }>(key);
@@ -455,6 +488,8 @@ async function main() {
     initial = await record(dir, "terms", {
       expiry: now + 86400,
       ensExpiry: now + 30 * 86400,
+      openingChildTinybars: String(who.hbar),
+      associationFeeTinybars: String(associationFee),
       premiumGrant: ref,
       childId: who.id,
     });
@@ -508,20 +543,17 @@ async function main() {
     childAccountId: who.id,
     parentName: "applicant.seed.heirloan.eth",
   });
-  const association = await existing<{ hash: string }>(
-    join(dir, "associate.json"),
-  );
-  if (association) {
-    const assocReceipt = await rpc.getTransactionReceipt(association.hash);
-    check(assocReceipt?.status === 1, "Unconfirmed association fee");
-    feesSpent += BigInt((await nativeRows(assocReceipt)).parent.charged_tx_fee);
-  }
   const premiumRows = (await read<{ transactions: Native[] }>(
     "/transactions/" + initial.premiumGrant,
   ))!.transactions;
   feesSpent += premiumRows
     .filter((r) => r.result === "SUCCESS")
     .reduce((n, r) => n + BigInt(r.charged_tx_fee), 0n);
+  check(
+    BigInt(initial.associationFeeTinybars) === associationFee,
+    "Association receipt differs from opening journal",
+  );
+  let childOut = 0n;
   const receipts: { step: string; by: string; receipt: TransactionReceipt }[] =
     [];
   async function send(
@@ -531,6 +563,14 @@ async function main() {
     data: string,
     value = 0n,
   ) {
+    if (!(await existing(join(dir, step + ".json")))) {
+      const cashWei = await rpc.getBalance(child);
+      verifyChildCash(
+        BigInt(initial!.openingChildTinybars) * 10000000000n,
+        cashWei,
+        childOut,
+      );
+    }
     const r = await tx.send(
       step,
       by,
@@ -541,7 +581,9 @@ async function main() {
       step === "borrow" ? feeCaps.repay * 10000000000n : 0n,
     );
     check(r, "Expected a recorded native transaction");
-    feesSpent += BigInt((await nativeRows(r)).parent.charged_tx_fee);
+    const charged = BigInt((await nativeRows(r)).parent.charged_tx_fee);
+    feesSpent += charged;
+    if (by.address === child) childOut += charged * 10000000000n + value;
     check(
       feesSpent + 300000000n <= grantCapTinybars,
       "Cumulative stage reserve and native fees exceed grant ceiling",
@@ -828,7 +870,7 @@ async function main() {
     closingBlock = paid.blockNumber;
   const opening = await cash(openingBlock),
     closing = await cash(closingBlock);
-  replayBooks(books, opening, closing);
+  const windowNet = replayBooks(books, opening, closing);
   const cashWindow = { openingBlock, closingBlock, opening, closing };
   const proof = await read<{ transactions: Native[] }>(
     "/transactions/" + initial.premiumGrant,
@@ -837,22 +879,22 @@ async function main() {
     proof!.transactions,
     who.id,
   );
-  if (grantPayer === nativeSeed)
-    books.push(
-      book(
-        "prefund",
-        {
-          payer: nativeSeed,
-          seller: who.id,
-          amount: 100,
-          counterparty: "in-house",
-          transactionId: grant.transaction_id,
-          nonce: grant.nonce,
-          timestamp: grant.consensus_timestamp,
-        },
-        link,
-      ),
-    );
+  const prefundBooks = [
+    book(
+      "prefund",
+      {
+        payer: grantPayer,
+        seller: who.id,
+        beneficiary: grantPayer,
+        amount: 100,
+        counterparty: "in-house",
+        transactionId: grant.transaction_id,
+        nonce: grant.nonce,
+        timestamp: grant.consensus_timestamp,
+      },
+      link,
+    ),
+  ];
   const repayReceipt = publicReceipts.find(
     (receipt) => receipt.step === "repay",
   );
@@ -903,6 +945,8 @@ async function main() {
       creditedTinybars: String(credited),
       fundingFeeTinybars: String(activationFee),
     },
+    treasuryNetUSDC: 40 - (grantPayer === nativeSeed ? 100 : 0),
+    fundingAccountNetUSDC: grantPayer === "0.0.10499114" ? -100 : 0,
     sponsorNetUSDC: 20 - (grantPayer === nativeSponsor ? 100 : 0),
     sponsorClaimUnits: 20,
     treasuryClaimUnits: 40,
@@ -910,7 +954,9 @@ async function main() {
     borrowerInterestUnits: 100,
     receipts: publicReceipts,
     books,
-    windowNet: replayBooks(books),
+    windowNet,
+    prefundBooks,
+    prefundNet: replayBooks(prefundBooks),
   };
   await record(dir, "evidence", report);
   console.log(json(report));
