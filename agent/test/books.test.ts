@@ -301,3 +301,42 @@ test("a scheduled native receipt can share the scheduling transaction ID and chi
     replayBooks([creation, book("network", later, { loanId: "1" })]),
   ).toThrow();
 });
+
+test("an isolated deployment may reuse a public loan ID without merging receivables or default losses", () => {
+  const vault = "0.0.888",
+    seed = "0.0.11736783",
+    borrower = "0.0.777";
+  const fields = {
+    fixture: "isolated-breaker" as const,
+    counterparty: "in-house" as const,
+    transactionId: "0.0.9-1796450000-000000001",
+    timestamp: "1796450001.000000001",
+    nonce: 1,
+    payer: vault,
+    seller: borrower,
+    amount: 50000,
+  };
+  const draw = book("draw", fields, { loanId: "1" });
+  const loss = book(
+    "loss",
+    {
+      ...fields,
+      transactionId: "0.0.9-1796450000-000000002",
+      timestamp: "1796450002.000000002",
+      scheduled: true,
+      beneficiary: seed,
+    },
+    { loanId: "1" },
+  );
+  const isolated = replayBooks([draw, loss], {}, undefined, vault);
+  expect(isolated.totals.loss).toBe(50000);
+  expect(isolated.underwriterNetUSDC).toBe(-50000);
+  expect(isolated.confirmedOutsideRevenue).toBe(0);
+  expect(() => replayBooks([draw, loss])).toThrow("perimeter");
+  expect(() =>
+    replayBooks([draw, loss], {}, undefined, "0.0.11737004"),
+  ).toThrow("vault");
+  expect(() =>
+    book("draw", { ...fields, counterparty: "independent" }, { loanId: "1" }),
+  ).toThrow();
+});

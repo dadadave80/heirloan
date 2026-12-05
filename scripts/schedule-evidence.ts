@@ -74,7 +74,10 @@ export function nativeDigest(v: unknown) {
   );
   return { base64: hash, hex: hexlify(bytes), digest: keccak256(bytes) };
 }
-async function nativeContract(alias: string, load: Retrieve) {
+export async function nativeContract(
+  alias: string,
+  load: Retrieve = mirrorJson,
+) {
   const c = fields(await load("/contracts/" + alias));
   check(
     getAddress(text(c.evm_address, address, "contract alias")) === alias &&

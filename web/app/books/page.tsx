@@ -109,6 +109,7 @@ function Journal({
       : [];
   });
   const times = d.entries
+    .filter((e) => (e.record as Book).body.fixture === undefined)
     .map((e) => String(e.record.body.timestamp))
     .sort((a, b) => a.padStart(21, "0").localeCompare(b.padStart(21, "0")));
   return (
@@ -130,12 +131,39 @@ function Journal({
           pending.
         </p>
       )}
+      {d.isolatedTotals && (
+        <section aria-labelledby="isolated-books">
+          <h2 id="isolated-books">Isolated breaker fixture</h2>
+          <p>
+            Project-controlled test vault. These receipts have their own loan
+            balances and accounting period.
+          </p>
+          <dl className="book-facts">
+            <Metric
+              label="Isolated fixture operating costs"
+              value={d.isolatedTotals.networkCostTinybars}
+              asset="HBAR"
+            />
+            <Metric
+              label="Isolated seed principal loss"
+              value={d.isolatedTotals.totals.loss}
+              asset="USDC"
+            />
+          </dl>
+          {d.isolatedOutcomes.map((e) => (
+            <p key={e.record.id}>
+              Isolated loan {e.record.loanId} · {String(e.record.body.state)} ·{" "}
+              <Proof entry={e} />
+            </p>
+          ))}
+        </section>
+      )}
       <section aria-labelledby="income">
         <h2 id="income">Income and costs</h2>
         {hasTotals ? (
           <>
             <p>
-              All published settlements from {utc(times[0]!)} through{" "}
+              Public product settlements from {utc(times[0]!)} through{" "}
               {utc(times.at(-1)!)}.
             </p>
             <dl className="summary book-summary">
@@ -466,7 +494,12 @@ function Journal({
                     const b = (e.record as Book).body;
                     return (
                       <tr key={e.record.id}>
-                        <th scope="row">{kind[b.kind]}</th>
+                        <th scope="row">
+                          {kind[b.kind]}
+                          {b.fixture === "isolated-breaker" && (
+                            <small> · Isolated breaker fixture</small>
+                          )}
+                        </th>
                         <td>
                           {units(b.amount, b.asset)} {b.asset}
                         </td>

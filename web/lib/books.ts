@@ -1,3 +1,4 @@
+import { isolatedDiamond } from "../../agent/src/books";
 import { readRecord, type JournalRecord } from "../../agent/src/journal";
 import { toEventSelector } from "viem";
 import { deployment } from "../generated/heirloan";
@@ -169,7 +170,10 @@ export async function readPublicBooks(request = fetch) {
   }
   const all = Array.from(records.values());
   const posted = all.filter((e) => e.record.type === "book");
-  const receipts = new Map<string, { count: number; expected: number }>();
+  const receipts = new Map<
+    string,
+    { count: number; expected: number; fixture?: string }
+  >();
   for (const entry of posted) {
     const r = entry.record as Book;
     const b = r.body;
@@ -184,8 +188,16 @@ export async function readPublicBooks(request = fetch) {
     )
       throw Error("Invalid published book envelope");
     const count = b.receiptLineCount ?? 0;
-    const group = receipts.get(b.timestamp) ?? { count: 0, expected: count };
-    if (group.expected !== count || (count && group.count >= count))
+    const group = receipts.get(b.timestamp) ?? {
+      count: 0,
+      expected: count,
+      fixture: b.fixture,
+    };
+    if (
+      group.fixture !== b.fixture ||
+      group.expected !== count ||
+      (count && group.count >= count)
+    )
       throw Error("Conflicting receipt line count");
     group.count++;
     receipts.set(b.timestamp, group);
@@ -196,7 +208,24 @@ export async function readPublicBooks(request = fetch) {
   const entries = posted.filter(
     (e) => !pending.has((e.record as Book).body.timestamp),
   );
-  const books = entries.map((e) => e.record as Book);
+  const lines = entries.map((e) => e.record as Book);
+  const books = lines.filter((l) => l.body.fixture === undefined);
+  const isolated = lines.filter((l) => l.body.fixture === "isolated-breaker");
+  let isolatedTotals: ReturnType<typeof replayBooks> | undefined;
+  if (isolated.length) {
+    const r = await request(mirror + "/api/v1/contracts/" + isolatedDiamond, {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw Error("Isolated deployment identity unavailable");
+    const fixture = (await r.json()) as {
+      contract_id: string;
+      evm_address: string;
+    };
+    if (fixture.evm_address.toLowerCase() !== isolatedDiamond)
+      throw Error("Isolated deployment identity differs");
+    isolatedTotals = replayBooks(isolated, {}, undefined, fixture.contract_id);
+  }
   const expected = period.lines.map((l) =>
     book(
       l.kind as BookKind,
@@ -223,7 +252,7 @@ export async function readPublicBooks(request = fetch) {
   if (reconciled) replayBooks(historic, period.opening, period.closing);
   const historicalIds = new Set(expected.map((l) => l.id));
   await checkPublishedSettlements(
-    books.filter((l) => !historicalIds.has(l.id)),
+    lines.filter((l) => !historicalIds.has(l.id)),
     request,
   );
   const totals = replayBooks(reconciled ? books : []);
@@ -242,12 +271,31 @@ export async function readPublicBooks(request = fetch) {
   const incomplete =
     pending.size +
     Array.from(chunks.values()).filter((g) => g.parts.size < g.count).length;
-  const outcomes = all.filter((e) => e.record.type === "outcome");
+  const outcomes = all.filter(
+    (e) =>
+      e.record.type === "outcome" &&
+      e.record.body.fixture !== "isolated-breaker",
+  );
+  const isolatedOutcomes = all.filter(
+    (e) =>
+      e.record.type === "outcome" &&
+      e.record.body.fixture === "isolated-breaker",
+  );
+  if (
+    isolatedOutcomes.some(
+      (e) =>
+        e.record.body.fixtureDiamond !== isolatedDiamond ||
+        e.record.body.affiliation !== "in-house",
+    )
+  )
+    throw Error("Unexpected isolated outcome identity");
   const decisions = all.filter((e) => e.record.type === "decision");
   return {
     all,
     entries,
     totals,
+    isolatedTotals,
+    isolatedOutcomes,
     decisions,
     outcomes,
     incomplete,
@@ -374,7 +422,10 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
           }
           for (const l of group.filter((x) => x.body.kind === "loss")) {
             if (!deployment) throw Error("Missing product deployment");
-            const diamond = deployment.diamond.toLowerCase();
+            const diamond =
+              l.body.fixture === "isolated-breaker"
+                ? isolatedDiamond
+                : deployment.diamond.toLowerCase();
             const event = toEventSelector("Defaulted(uint256,address,uint256)");
             const [acct, result] = await Promise.all([
               get<{ evm_address: string }>(
