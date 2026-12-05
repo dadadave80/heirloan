@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Live underwriting.** The previous paid request expired after its decision. A fresh application requires new borrower consent and the 0.001000 test-USDC fee. The in-house applicant has a zero test-USDC balance. Its first fee and the second-level borrower grant have already been accounted for.
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -120,3 +118,7 @@ Loan 2 settled on Hedera testnet. The in-house borrower drew 0.001000 test USDC 
 ## Conservation fixture funding
 
 The first three of twenty sponsorships confirmed. The first charged 0.30771260 test HBAR. The signed 0.20572380 test-HBAR funding transfer for the fourth sponsorship settled at Hedera consensus timestamp 1796453631.364624743. Further fixture funding counts toward the existing 50 test-HBAR ceiling. [First sponsorship](https://hashscan.io/testnet/transaction/1796452894.606481001) · [Funding receipt](https://hashscan.io/testnet/transaction/1796453631.364624743)
+
+## Fresh paid underwriting decision
+
+The in-house applicant received one authorized subsidy and paid the separate 0.001000 test-USDC application fee once. Its 0.005000 test-USDC request fit its remaining capacity. The model estimated a 50% probability of default. The underwriter declined and spent zero on risk checks. HCS sequences 55–60 record the payment and decision. Confirmed outside revenue remains zero. [Public decision and journal receipts](https://agent.heirloan.workers.dev/applications/0xb605927997b11261ed5e62bb424db418a07a27ee347a7872765f771b3a18decf)
