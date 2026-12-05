@@ -21,6 +21,7 @@ const kind: Record<BookKind, string> = {
   application: "Application fee",
   risk: "Risk check",
   capital: "Seed deposit",
+  capitalGrant: "Isolated seed capital grant from hbar1",
   prefund: "Interest subsidy",
   applicationSubsidy: "Application fee subsidy",
   draw: "Principal drawn",

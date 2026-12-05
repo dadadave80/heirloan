@@ -6,6 +6,7 @@ const kinds = {
   application: "USDC",
   risk: "USDC",
   capital: "USDC",
+  capitalGrant: "USDC",
   prefund: "USDC",
   applicationSubsidy: "USDC",
   draw: "USDC",
@@ -50,11 +51,72 @@ export type Book = {
 const account = /^0\.0\.[1-9]\d{0,17}$/;
 const stamp = /^\d{1,11}\.\d{9}$/;
 const tx = /^0\.0\.[1-9]\d{0,17}-\d{1,11}-\d{9}$/;
+// One in-house contribution made before the isolated vault deposit. The native
+// parent pays gas and its HTS child delivers the tokens.
+export const isolatedCapitalGrant = {
+  hash: "0xc5fc68266d97cca0797c8df92804f5c6cdecf0a93ed772e845e8cb30a3dac22f",
+  transactionId: "0.0.7314364-1796461461-154439497",
+  payer: "0.0.10499114",
+  lines: [
+    {
+      kind: "network",
+      timestamp: "1796461467.799432928",
+      nonce: 0,
+      seller: "network",
+      amount: 6968052,
+    },
+    {
+      kind: "capitalGrant",
+      timestamp: "1796461467.799432929",
+      nonce: 1,
+      seller: "0.0.11736783",
+      amount: 41000,
+    },
+  ],
+} as const;
+export function isolatedCapitalGrantBooks() {
+  return isolatedCapitalGrant.lines.map(({ kind, ...line }) =>
+    book(kind, {
+      ...line,
+      transactionId: isolatedCapitalGrant.transactionId,
+      payer: isolatedCapitalGrant.payer,
+      fixture: "isolated-breaker",
+      counterparty: "in-house",
+    }),
+  );
+}
 export function book(
   kind: BookKind,
   e: Evidence,
   link: { applicationId?: string; loanId?: string } = {},
 ): Book {
+  const grantLine = isolatedCapitalGrant.lines.find(
+    (line) => line.timestamp === e.timestamp,
+  );
+  if (
+    grantLine ||
+    kind === "capitalGrant" ||
+    e.transactionId === isolatedCapitalGrant.transactionId
+  ) {
+    if (
+      !grantLine ||
+      kind !== grantLine.kind ||
+      e.payer !== isolatedCapitalGrant.payer ||
+      e.transactionId !== isolatedCapitalGrant.transactionId ||
+      e.seller !== grantLine.seller ||
+      e.amount !== grantLine.amount ||
+      e.nonce !== grantLine.nonce ||
+      e.fixture !== "isolated-breaker" ||
+      e.counterparty !== "in-house" ||
+      e.leg !== undefined ||
+      e.beneficiary !== undefined ||
+      e.scheduled !== undefined ||
+      e.receiptLineCount !== undefined ||
+      link.loanId !== undefined ||
+      link.applicationId !== undefined
+    )
+      throw Error("Isolated seed capital grant differs from confirmed receipt");
+  }
   if (
     !Object.hasOwn(kinds, kind) ||
     (e.fixture !== undefined &&
@@ -65,6 +127,7 @@ export function book(
           "gasFunding",
           "reserve",
           "capital",
+          "capitalGrant",
           "draw",
           "loss",
         ].includes(kind))) ||

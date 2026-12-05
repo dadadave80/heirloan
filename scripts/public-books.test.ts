@@ -4,7 +4,12 @@ import {
   readRecord,
   type JournalRecord,
 } from "../agent/src/journal";
-import { applicationPaymentBook, book } from "../agent/src/books";
+import {
+  applicationPaymentBook,
+  book,
+  isolatedCapitalGrantBooks,
+  isolatedDiamond,
+} from "../agent/src/books";
 import { firstLoanBooks } from "./first-loan-books";
 import { readPublicBooks, topic, mirror } from "../web/lib/books";
 const path = "/api/v1/topics/" + topic + "/messages";
@@ -316,4 +321,53 @@ test("isolated fixture HBAR expenses have their own deployment identity and oper
       .networkCostTinybars,
   );
   await expect(read(payer)).rejects.toThrow("deployment identity");
+});
+
+test("both native grant receipts must arrive and reconcile before isolated totals change", async () => {
+  const pair = isolatedCapitalGrantBooks();
+  const receipts = pair.map(({ body: b }) => ({
+    transaction_id: b.transactionId,
+    consensus_timestamp: b.timestamp,
+    nonce: b.nonce,
+    result: "SUCCESS",
+    scheduled: false,
+    name: b.kind === "network" ? "ETHEREUMTRANSACTION" : "CRYPTOTRANSFER",
+    charged_tx_fee: b.kind === "network" ? b.amount : 0,
+    token_transfers:
+      b.kind === "capitalGrant"
+        ? [
+            { account: b.payer, amount: -b.amount, token_id: "0.0.429274" },
+            { account: b.seller, amount: b.amount, token_id: "0.0.429274" },
+          ]
+        : [],
+    transfers:
+      b.kind === "network" ? [{ account: b.payer, amount: -b.amount }] : [],
+  }));
+  async function read(parts: typeof pair) {
+    const f = fixture(
+      [
+        ...history,
+        ...parts.map((p, i) => row(history.length + i + 1, JSON.stringify(p))),
+      ],
+      { receipt: { transactions: receipts } },
+    );
+    return readPublicBooks((async (input, init) =>
+      new URL(String(input)).pathname === "/api/v1/contracts/" + isolatedDiamond
+        ? Response.json({
+            contract_id: "0.0.11742863",
+            evm_address: isolatedDiamond,
+          })
+        : f.request(input, init)) as typeof fetch);
+  }
+  for (const part of pair) {
+    const partial = await read([part]);
+    expect(partial.incomplete).toBe(1);
+    expect(partial.isolatedTotals?.totals.capitalGrant).toBe(0);
+  }
+  const complete = await read(pair);
+  expect(complete.incomplete).toBe(0);
+  expect(complete.isolatedTotals?.totals.capitalGrant).toBe(41000);
+  expect(complete.laterNetworkFees).toBe(0);
+  receipts[1]!.token_transfers[0]!.amount++;
+  await expect(read(pair)).rejects.toThrow("native receipt");
 });
