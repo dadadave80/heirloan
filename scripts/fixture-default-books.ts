@@ -184,7 +184,7 @@ export async function txGroup(hash: string) {
   const group = ordinaryRows(parent, related, links);
   return { result, parent, group };
 }
-function checkUSDC(
+export function checkUSDC(
   group: Native[],
   payer: string,
   seller: string,
