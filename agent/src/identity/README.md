@@ -19,6 +19,13 @@ The prepared names are seed.heirloan.eth and applicant.seed.heirloan.eth. Their 
 
 The official CLI supports address and text preparation. The product adds its binary data updates through the official ENSv2 setter. [Pinned ENS CLI](https://github.com/ensdomains/ens-cli/tree/9aa8a8cc3d5804b0c094babce135fed3089646c2) · [IDataSetter](https://github.com/ensdomains/contracts-v2/blob/5026725d2a927f84de3a3a34b5bfe6cb92ae7cbb/contracts/src/resolver/interfaces/setters/IDataSetter.sol)
 
-## Recorded read-only check
+## Live Sepolia verification
 
-At Sepolia block 12,272,866 and Hedera block 43,942,098 both project names resolved through the catalog's Sepolia Universal Resolver. The applicant returned its existing in-house context. Both names had empty web endpoints, account lists and payment preferences, and neither yielded a Hedera payment address. Publication and confirmed readback are still required for these identities.
+Both names still belong to `0xDAdaDA4E8038641212262Fd94E816d4A57CDC751` (dave1). The owner published six resolver records per name at `0x5c27B8349E0fE62e075D46a28637f1a5d4389B11`. At Sepolia block 12,272,905 and Hedera block 43,942,330 the normal identity reader verified both operating-account signatures, resolved the separate receiving addresses, found the test USDC payment preference and read the public credit-tree endpoints. Each receiving address matches that project account’s Hedera EVM alias. Both 30-day consents expire at 2027-01-04 01:04:36 UTC.
+
+| ENS name | Native account and operating alias | Sepolia publication |
+| --- | --- | --- |
+| seed.heirloan.eth | 0.0.11736783 · `0x27948195325941D2Cb528c075338335EdF02c79C` | [Block 12,272,898 · 2,437,921 gas](https://sepolia.etherscan.io/tx/0x8939b0ec0adb8aa7b5501727453c92ac80e5e247c883b0e6dff56b5a94d5e36c) |
+| applicant.seed.heirloan.eth | 0.0.11736454 · `0x81529584971717651fF63780c13287a8dC49873a` | [Block 12,272,903 · 2,027,273 gas](https://sepolia.etherscan.io/tx/0x7e43bf9f3797cee1fe02684eddcaa8966a55743c513aa41ec6297c257064ea8f) |
+
+Both web records point to the public credit tree with the account-specific fragment `#account-<lowercase EVM address>`. The applicant context identifies it as in-house. [Public tree](https://heirloan.vercel.app)
