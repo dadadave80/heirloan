@@ -1,0 +1,29 @@
+:root{color-scheme:light;--paper:#faf8f2;--ink:#162b26;--quiet:#475b53;--green:#135142;--line:#b7c3b9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.page{max-width:1180px;margin:auto;padding:0 clamp(16px,4vw,64px)}
+a{color:var(--green);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+header,.meta,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.wordmark,h1,h2,.summary dd{font-family:Georgia,serif;font-weight:400}
+.wordmark{font-size:1.65rem;text-decoration:none;color:var(--ink)}
+.intro{margin:48px 0 32px}
+h1{font-size:clamp(3.2rem,7vw,6rem);line-height:1.05;letter-spacing:-.055em;margin:0}
+h2{font-size:2rem;margin:32px 0 12px}
+.intro p,.meta,footer,dt,small,header span,.identity span{color:var(--quiet)}
+.summary,.amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.summary{margin:16px 0 40px;background:#e9eee5;padding:24px}
+dd{margin:0}
+.summary dd{font-size:clamp(1.5rem,4vw,2.6rem)}
+small{font:normal .8rem system-ui,sans-serif}
+.register{list-style:none;padding:0}
+.register li{padding:20px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(16rem,1.1fr) 2fr;gap:24px}
+.identity{display:grid;align-content:start;overflow-wrap:anywhere}
+.identity>a,.identity small{font-size:.875rem}
+.amounts{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+footer{margin-top:56px;padding:20px 0;border-top:1px solid var(--line)}
+.skip{z-index:1;position:absolute;left:8px;top:-100px;background:white;padding:8px}.skip:focus{top:8px}
+@media(max-width:720px){.register li{grid-template-columns:1fr}.amounts{grid-template-columns:repeat(2,1fr)}.summary{padding:16px;grid-template-columns:1fr}.intro{margin:32px 0}}
+.identity{padding-inline-start:calc(var(--depth,0) * 10px);border-inline-start:3px solid var(--line)}
+.identity span,.identity>a,.identity>small{padding-inline-start:8px}

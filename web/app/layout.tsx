@@ -1,3 +1,4 @@
+import "./global.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><a className="skip" href="#main">Skip to credit tree</a>{children}</body></html>;
 }
