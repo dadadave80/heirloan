@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **Depth fixture signer.** Five of eight delegations settled. Account `0.0.11742387` received its original allowance for the sixth delegation. The refreshed gas estimate requires 2,970 more tinybars. The local `hbar1` prompt is for 0.00002970 test HBAR with a maximum funding fee of 0.11440638 test HBAR. Check the existing signer and receipt journal before resuming. Gross stage-four funding through the original allowance reached 15.25517454 test HBAR of the authorized 50. [Fifth delegation](https://hashscan.io/testnet/transaction/0x713ceb41323e8abda4430c8bc84a13535813994cacc0e81370489ba56cbfbb21) · [Gas allowance](https://hashscan.io/testnet/transaction/0xa665055418c9ffffcf4783cad385240500198647542a7f7722f3730a26b121e9)
+- **Depth fixture signer.** The sixth delegation settled. Its child activated as `0.0.11742469` with one tinybar and a 1.14884784 test-HBAR fee. Gross stage-four funding reached 16.44374209 of the authorized 50 test HBAR through that activation. Further funding uses the pending local `hbar1` signer when authentication is requested. Reconcile the existing journal before resuming. [Sixth delegation](https://hashscan.io/testnet/transaction/0x04368d4ef2aeca49109db1411a2fdaf1645e8bd591f5cbdd5248cd24415d1631) · [Activation](https://hashscan.io/testnet/transaction/0x26677a47c155bd674c694934811653a079f92889c278ab99af0c2552a91632a9)
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
