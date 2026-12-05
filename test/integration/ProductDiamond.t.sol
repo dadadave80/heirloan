@@ -39,7 +39,20 @@ contract ProductDiamondTest is ProductDiamondFixture {
         assertEq(IDiamondLoupe(diamond).facetAddress(bytes4(keccak256("reset(bytes32)"))), address(0));
         assertEq(IDiamondLoupe(diamond).facetAddress(bytes4(keccak256("init()"))), address(0));
         vm.chainId(295);
-        vm.expectRevert();
+        vm.expectRevert("Hedera testnet only");
+        deployer.run(admin);
+    }
+
+    function testRejectsUnexpectedS1AdminAndLoupeRoute() public {
+        vm.expectRevert("S1 admin required");
+        deployer.run(seed);
+        vm.etch(diamond, "");
+        vm.mockCall(
+            deployer.S1(),
+            abi.encodeCall(IDiamondLoupe.facetAddress, (IDiamondLoupe.facetAddresses.selector)),
+            abi.encode(address(0xdead))
+        );
+        vm.expectRevert("unexpected S1 loupe route");
         deployer.run(admin);
     }
 
@@ -71,9 +84,14 @@ contract ProductDiamondTest is ProductDiamondFixture {
         vm.startPrank(seed);
         TOKEN.approve(diamond, 100000);
         SeedVault(diamond).deposit(100000, seed);
+        {
+            (address[] memory roots, uint256 next) = SeedVault(diamond).seeds(0, 10);
+            assertEq(next, 1);
+            assertEq(roots[0], seed);
+        }
         bytes32 app = keccak256("walking-skeleton");
         uint64 expiry = uint64(block.timestamp + 300);
-        bytes memory sig = consent(child, app, expiry);
+        bytes memory sig = consent(CHILD_KEY, child, app, expiry);
         tree.sponsor(child, 50000, app, expiry, sig);
         uint256 offerId = loans.offer(child, 10000, 60, 100, expiry, app);
         vm.stopPrank();
@@ -104,7 +122,83 @@ contract ProductDiamondTest is ProductDiamondFixture {
         assertEq(tree.account(seed).limit + tree.account(child).limit, base + earned);
     }
 
-    function consent(address _child, bytes32 _app, uint64 _expiry) private view returns (bytes memory sig_) {
+    function testProxyBreakerAllowsSettlementDuringPause() public {
+        ICreditTree tree = ICreditTree(diamond);
+        ILoans loans = ILoans(diamond);
+        vm.startPrank(admin);
+        SeedVault(diamond).setSeed(seed, true);
+        tree.configureLimits(100_000, 100_000, 1000, 1 hours);
+        loans.configureSchedule(8, 900_000, 3e8);
+        loans.setPremiumTreasury(seed);
+        vm.stopPrank();
+        TOKEN.issue(seed, 100_000);
+        vm.startPrank(seed);
+        TOKEN.approve(diamond, 100_000);
+        SeedVault(diamond).deposit(100_000, seed);
+        vm.stopPrank();
+        vm.mockCall(
+            address(0x16b),
+            abi.encodeWithSelector(IHederaScheduleService.hasScheduleCapacity.selector),
+            abi.encode(true)
+        );
+        vm.mockCall(
+            address(0x16b),
+            abi.encodeWithSelector(IHederaScheduleService.scheduleCall.selector),
+            abi.encode(int64(22), address(0xaabb))
+        );
+        uint256 first = open(CHILD_KEY, 60);
+        uint256 second = open(CHILD_KEY + 1, 60);
+        uint256 healthy = open(CHILD_KEY + 2, 600);
+        vm.warp(loans.loan(first).due);
+        loans.finalize(first);
+        assertTrue(tree.limits().paused);
+        loans.finalize(second);
+        assertEq(uint8(loans.loan(second).status), uint8(ILoans.Status.Defaulted));
+        address borrower = vm.addr(CHILD_KEY + 2);
+        TOKEN.issue(borrower, 100);
+        vm.startPrank(borrower);
+        TOKEN.approve(diamond, 1100);
+        loans.repay(healthy);
+        vm.stopPrank();
+        vm.startPrank(seed);
+        assertGt(loans.claim(seed), 0);
+        tree.revoke(borrower, 0);
+        vm.expectRevert(
+            abi.encodeWithSignature("CircuitBreakerTrippedError(bytes32)", keccak256("heirloan.credit.defaultLoss"))
+        );
+        tree.sponsor(borrower, 1, "paused", 0, "");
+        vm.stopPrank();
+        vm.prank(admin);
+        vm.expectRevert(ICreditTree.BreakerCooldown.selector);
+        tree.resetBreaker();
+        vm.warp(block.timestamp + 1 hours);
+        vm.prank(admin);
+        tree.resetBreaker();
+        vm.prank(seed);
+        tree.sponsor(borrower, 1, "resumed", 0, "");
+        assertFalse(tree.limits().paused);
+        assertEq(tree.account(borrower).incoming, 1);
+    }
+
+    function open(uint256 _key, uint64 _term) private returns (uint256 id_) {
+        bytes32 app = bytes32(_key);
+        address child = vm.addr(_key);
+        uint64 expiry = uint64(block.timestamp + 300);
+        bytes memory sig = consent(_key, child, app, expiry);
+        vm.startPrank(seed);
+        ICreditTree(diamond).sponsor(child, 2000, app, expiry, sig);
+        uint256 offerId = ILoans(diamond).offer(child, 1000, _term, 100, expiry, app);
+        vm.stopPrank();
+        ILoans(diamond).fundSchedule{value: 3e8}(offerId);
+        vm.prank(child);
+        id_ = ILoans(diamond).borrow(offerId, 100);
+    }
+
+    function consent(uint256 _key, address _child, bytes32 _app, uint64 _expiry)
+        private
+        view
+        returns (bytes memory sig_)
+    {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
@@ -123,7 +217,7 @@ contract ProductDiamondTest is ProductDiamondFixture {
                 _expiry
             )
         );
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(CHILD_KEY, keccak256(abi.encodePacked(hex"1901", domain, contents)));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(_key, keccak256(abi.encodePacked(hex"1901", domain, contents)));
         return abi.encodePacked(r, s, v);
     }
 }

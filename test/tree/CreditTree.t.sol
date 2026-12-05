@@ -132,7 +132,7 @@ contract CreditTreeTest is Test {
         uint64 expiry = uint64(block.timestamp + 30);
         bytes memory sig = signConsent(KEY, current, APP, expiry);
         address child = vm.addr(KEY);
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.DepthExceeded.selector, current));
         vm.prank(current);
         tree.sponsor(child, 1, APP, expiry, sig);
         (address[] memory page, uint256 next) = tree.children(seed, 0, 5);
@@ -203,6 +203,54 @@ contract CreditTreeTest is Test {
         bytes32 slot =
             keccak256(abi.encode(uint256(keccak256("heirloan.storage.TreePolicy")) - 1)) & ~bytes32(uint256(0xff));
         assertEq(TreeLib.SLOT, slot);
+    }
+
+    function testCrossChainConsentAndMalformedSignatureRejected() public {
+        uint64 expiry = uint64(block.timestamp + 100);
+        address child = vm.addr(KEY);
+        bytes memory sig = signConsent(KEY, seed, APP, expiry);
+        vm.chainId(block.chainid + 1);
+        vm.startPrank(seed);
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidConsent.selector, child));
+        tree.sponsor(child, 100, APP, expiry, sig);
+        vm.expectRevert(abi.encodeWithSignature("ECDSAInvalidSignatureLength(uint256)", 1));
+        tree.sponsor(child, 100, APP, expiry, hex"01");
+        vm.stopPrank();
+    }
+
+    function testIncorrectSignerAndNoncanonicalSignatureRejected() public {
+        uint64 expiry = uint64(block.timestamp + 100);
+        address child = vm.addr(KEY);
+        bytes memory wrong = signConsent(KEY + 1, seed, APP, expiry);
+        vm.startPrank(seed);
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidConsent.selector, child));
+        tree.sponsor(child, 1, APP, expiry, wrong);
+        bytes32 invalidS = bytes32(type(uint256).max);
+        bytes memory malformed = abi.encodePacked(bytes32(uint256(1)), invalidS, uint8(27));
+        vm.expectRevert(abi.encodeWithSignature("ECDSAInvalidSignatureS(bytes32)", invalidS));
+        tree.sponsor(child, 1, APP, expiry, malformed);
+        vm.stopPrank();
+    }
+
+    function testUnattachedCannotSponsorAndParentCannotBeChild() public {
+        address child = vm.addr(KEY);
+        vm.startPrank(child);
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidSponsorship.selector, child, seed));
+        tree.sponsor(seed, 1, APP, 0, "");
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidSponsorship.selector, child, address(111)));
+        tree.sponsor(address(111), 1, APP, 0, "");
+        vm.stopPrank();
+        vm.startPrank(seed);
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidSponsorship.selector, seed, seed));
+        tree.sponsor(seed, 1, APP, 0, "");
+        vm.stopPrank();
+        add(seed, KEY, 50);
+        vm.startPrank(child);
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidSponsorship.selector, child, seed));
+        tree.sponsor(seed, 1, APP, 0, "");
+        vm.expectRevert(abi.encodeWithSelector(ICreditTree.InvalidSponsorship.selector, child, child));
+        tree.revoke(child, 0);
+        vm.stopPrank();
     }
 
     function testLimitsAreAdminOnly() public {

@@ -52,6 +52,7 @@ contract DeployHeirloan is Script {
         IDiamondLoupe s1 = IDiamondLoupe(S1);
         cuts[0] = FacetCut(s1.facetAddress(IDiamondLoupe.facets.selector), FacetCutAction.Add, loupeSelectors());
         cuts[1] = FacetCut(s1.facetAddress(AccessControl.hasRole.selector), FacetCutAction.Add, roleSelectors());
+        verifyS1(s1, cuts[0], cuts[1]);
         cuts[2] = FacetCut(
             deployCode("AccessControlDiamondCut.sol:AccessControlDiamondCut"),
             FacetCutAction.Add,
@@ -73,14 +74,51 @@ contract DeployHeirloan is Script {
         vm.stopBroadcast();
         require(diamond_ == expected && AccessControl(diamond_).hasRole(0, _admin), "invalid deployment");
         require(SeedVault(diamond_).asset() == address(429274), "incorrect USDC");
-        for (uint256 i; i < cuts.length; ++i) {
-            for (uint256 j; j < cuts[i].functionSelectors.length; ++j) {
-                require(
-                    IDiamondLoupe(diamond_).facetAddress(cuts[i].functionSelectors[j]) == cuts[i].facetAddress,
-                    "unrouted selector"
-                );
-            }
+        require(IDiamondLoupe(diamond_).facetAddresses().length == cuts.length, "extra facet");
+        checkCoverage(diamond_, cuts[0], "DiamondLoupeFacet.sol/DiamondLoupeFacet");
+        checkCoverage(diamond_, cuts[1], "HeirloanAccess.sol/HeirloanAccess");
+        checkCoverage(diamond_, cuts[2], "AccessControlDiamondCut.sol/AccessControlDiamondCut");
+        checkCoverage(diamond_, cuts[3], "ERC165Facet.sol/ERC165Facet");
+        checkCoverage(diamond_, cuts[4], "SeedVault.sol/SeedVault");
+        checkCoverage(diamond_, cuts[5], "CreditTreeFacet.sol/CreditTreeFacet");
+        checkCoverage(diamond_, cuts[6], "Loans.sol/Loans");
+    }
+
+    function verifyS1(IDiamondLoupe _s1, FacetCut memory _loupe, FacetCut memory _roles) private view {
+        require(
+            _loupe.facetAddress.codehash == keccak256(vm.getDeployedCode("DiamondLoupeFacet.sol:DiamondLoupeFacet")),
+            "unexpected S1 loupe bytecode"
+        );
+        require(
+            _roles.facetAddress.codehash == keccak256(vm.getDeployedCode("HeirloanAccess.sol:HeirloanAccess")),
+            "unexpected S1 access bytecode"
+        );
+        for (uint256 i; i < _loupe.functionSelectors.length; ++i) {
+            require(_s1.facetAddress(_loupe.functionSelectors[i]) == _loupe.facetAddress, "unexpected S1 loupe route");
         }
+        // S1 routed hasRole alone. The checked facet bytecode implements the complete role interface.
+        for (uint256 i; i < _roles.functionSelectors.length; ++i) {
+            address route = _s1.facetAddress(_roles.functionSelectors[i]);
+            require(
+                route == _roles.facetAddress
+                    || (route == address(0) && _roles.functionSelectors[i] != AccessControl.hasRole.selector),
+                "unexpected S1 role route"
+            );
+        }
+    }
+
+    function checkCoverage(address _diamond, FacetCut memory _cut, string memory _artifact) private view {
+        string memory artifact = vm.readFile(string.concat(vm.projectRoot(), "/out/", _artifact, ".json"));
+        string[] memory signatures = vm.parseJsonKeys(artifact, ".methodIdentifiers");
+        uint256 expectedCount;
+        IDiamondLoupe loupe = IDiamondLoupe(_diamond);
+        for (uint256 i; i < signatures.length; ++i) {
+            bytes4 selector = bytes4(keccak256(bytes(signatures[i])));
+            if (selector == bytes4(keccak256("exportSelectors()"))) continue;
+            require(loupe.facetAddress(selector) == _cut.facetAddress, "missing artifact selector");
+            ++expectedCount;
+        }
+        require(loupe.facetFunctionSelectors(_cut.facetAddress).length == expectedCount, "extra selector");
     }
 
     function single(bytes4 _selector) private pure returns (bytes4[] memory selectors_) {

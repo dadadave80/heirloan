@@ -1,0 +1,33 @@
+# Product Diamond on Hedera testnet
+
+The product Diamond was created at block 43,941,108 on chain 296. Its EVM address is `0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19` and its native ID is `0.0.11737004`. The S1 factory created and initialized it in one transaction. The confirmed admin is `0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd`. That admin can upgrade the Diamond to different code. [HashScan](https://hashscan.io/testnet/contract/0.0.11737004)
+
+## Deployment receipts
+
+Mirror Node returned SUCCESS for all seven Ethereum transactions and agreed with each Foundry gas figure. Fees below are charged native test HBAR from the transaction records. Sourcify returned `exact_match` for every fresh deployment.
+
+| Operation | Gas | Test HBAR | Receipt | Source |
+| --- | ---: | ---: | --- | --- |
+| AccessControlDiamondCut | 1,494,805 | 2.98961000 | [HashScan](https://hashscan.io/testnet/transaction/1796430330.638833104) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x9248a669e054a05ff1760992ab05ddf6b72011669d08be2ca0abc6a9415d7f56) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/6f6de2c3-dc02-4be1-8588-8940caefcb6b) |
+| ERC165Facet | 142,631 | 0.28526200 | [HashScan](https://hashscan.io/testnet/transaction/1796430334.479073104) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x22c0b09237de771a7673ce71506fe0606f7636aaccd2512078bac610f196280e) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/02d69111-b93f-4fde-9d28-2ff5eed8021c) |
+| SeedVault | 2,126,189 | 4.25237800 | [HashScan](https://hashscan.io/testnet/transaction/1796430339.763270104) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xab44f61082b03c9253d18c23c0b4d8bb40f95d48664223de311002f9ad2097de) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/512e73b2-c3ba-456c-aabb-1e766b3ac537) |
+| CreditTreeFacet | 1,980,005 | 3.96001000 | [HashScan](https://hashscan.io/testnet/transaction/1796430345.361584134) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x841c0108193c812b3f3b823e257b99a9282e637c73510d96b49ada04b854d712) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/88907fd3-d0a2-4a58-a689-0c82345e0ff0) |
+| Loans | 3,831,121 | 7.66224200 | [HashScan](https://hashscan.io/testnet/transaction/1796430349.566001449) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xb3bc1d3fff9b5e77335c713d19efcf92d99f7f7caa8d9e76beb08b96f2f2b6e0) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/ab6bfa7d-0d6c-41e0-907b-ae7606c4249a) |
+| HeirloanInit | 597,055 | 1.19411000 | [HashScan](https://hashscan.io/testnet/transaction/1796430353.281591104) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x597056be18b9c0c3958a6f6b860f04ca257b00043a9fce1a13374c4d2c5374cf) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/f84377e9-787d-418a-b040-857889266105) |
+| Diamond | 4,621,259 | 9.24251800 | [HashScan](https://hashscan.io/testnet/transaction/1796430357.421610104) · [Mirror EVM receipt](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x95dde7fd21035ff3c383c5846dca89775511edbb1c1cdebe86caa20001cc05c6) | [Exact match](https://sourcify.dev/server/verify-ui/jobs/3e94943b-140f-4ff2-896c-17cd6462d28c) |
+| **Total** | **14,793,065** | **29.58613000** | | |
+
+## Routing and custody
+
+At block 43,941,178 the loupe returned exactly 60 selectors across seven facets. The sets were compared with the public ABI of each compiled facet. The deployed selector counts were 4 for the loupe, 5 for access control, 1 for the secured upgrade entry point, 1 for ERC-165, 28 for the vault, 7 for the tree and 14 for loans. The reused loupe and access facet addresses matched the S1 references, and both have exact Sourcify matches. [Loupe](https://sourcify.dev/server/verify-ui/jobs/b688c009-c9c7-43e1-96f2-9738ad98605d) · [Access control](https://sourcify.dev/server/verify-ui/jobs/d7944b50-02bd-493a-80aa-0c390901837e)
+
+Native USDC is token `0.0.429274`, with six decimals. Mirror recorded an explicit, unfrozen token association for the Diamond at consensus timestamp `1796430357.421610106`. The vault's live `asset()` returned the corresponding EVM address. [Token relationship](https://testnet.mirrornode.hedera.com/api/v1/accounts/0.0.11737004/tokens?token.id=0.0.429274)
+
+The initial Loans implementation was `0xa399e7d02677B771126128863658E54F6116f4A3`. Its runtime matched its mined creation transaction. During review, the local Loans implementation changed while its 14 selectors stayed the same. The initial receipt and source match above identify the deployed version at that block. A later change to implementation requires a separate authorized cut and fresh evidence.
+
+Regenerate the web manifest from the confirmed broadcast and verify the current selector routing with the following commands. The first command also checks the entire initial DiamondCut against the compiled selector set. The second checks current facet bytecode. To audit the original deployment against mined creation transactions when local code has changed, supply `--broadcast broadcast/DeployHeirloan.s.sol/296/run-latest.json` to the second command.
+
+```sh
+bun scripts/generate-bindings.ts --record broadcast/DeployHeirloan.s.sol/296/run-latest.json
+bun scripts/verify-deployment.ts
+```
