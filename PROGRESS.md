@@ -89,3 +89,9 @@ The independent Worker projects confirmed product delegation and loss events int
 ### Production accessibility and performance
 
 Production Apply and Books passed automated WCAG checks at 320, 390 and 1440 pixels with no horizontal overflow or browser errors. The skip link focused the main content, and the paid decision controls worked by keyboard. One throttled lab run per route used 4× CPU slowdown, 120 ms latency and 1.5 Mbps download. LCP was 2.016 s on Apply and 2.308 s on Books. Both runs recorded zero CLS and a 24 ms interaction sample.
+
+## Public borrower history and name indexing
+
+The borrower’s UTC-day history resolves its offer, draw and repayment to three native Hedera receipts. The 0.011000 test-USDC repayment included interest and earned the borrower 0.000400 of credit. Browser verification found all three receipts at 320, 390 and 1440 pixels, working keyboard navigation, and zero automated WCAG violations. A throttled sample measured LCP 2.032 seconds and CLS 0. [Borrower history](https://heirloan.vercel.app/history/0x81529584971717651fF63780c13287a8dC49873a?day=2026-12-05) · [History release CI](https://github.com/dadadave80/heirloan/actions/runs/47465691253)
+
+The public name register reconciled the seed-to-applicant edge at Hedera block 43944167 and Sepolia block 12273196. The README tour now links to the live records. Borrower instructions cover reading a funded offer, bounding the premium, approving the exact repayment and verifying the settlement. [Names](https://heirloan.vercel.app/names) · [Borrower instructions](docs/application-intake.md#drawing-and-repaying-a-funded-offer)
