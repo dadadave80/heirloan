@@ -1,5 +1,14 @@
 // Each recorded raw transaction is held in the operator's private, gitignored journal.
-import { link, mkdir, open, readFile, unlink } from "node:fs/promises";
+import os from "node:os";
+import {
+  link,
+  mkdir,
+  open,
+  readFile,
+  unlink,
+  realpath,
+  stat,
+} from "node:fs/promises";
 import { dirname, basename, join } from "node:path";
 import {
   Transaction,
@@ -152,16 +161,35 @@ export async function retireConfirmed(
   }
   return proof;
 }
+async function nonceRoot() {
+  const home = await realpath(os.userInfo().homedir);
+  const fixed = join(
+    home,
+    ".local",
+    "state",
+    "heirloan",
+    "testnet-fixture-nonces",
+  );
+  await mkdir(fixed, { recursive: true, mode: 0o700 });
+  const s = await stat(fixed);
+  check(
+    (await realpath(fixed)) === fixed &&
+      s.isDirectory() &&
+      s.uid === os.userInfo().uid &&
+      (s.mode & 0o077) === 0,
+    "Nonce ledger must be private and owned by the signing user",
+  );
+  return fixed;
+}
 export class FixtureTransactions {
   constructor(
     readonly rpc: JsonRpcProvider,
     readonly dir: string,
     readonly broadcast: boolean,
-    readonly fixtureHome = process.env.HEIRLOAN_FIXTURE_HOME,
   ) {
     if (broadcast)
       check(
-        fixtureHome,
+        process.env.HEIRLOAN_FIXTURE_HOME,
         "Set the canonical fixture home for every signing or relay operation",
       );
   }
@@ -236,7 +264,7 @@ export class FixtureTransactions {
         "pending",
       );
       const reservation = await record(
-        join(this.fixtureHome!, ".env-fixture-nonces", signer.address),
+        join(await nonceRoot(), signer.address),
         String(nonce),
         { scope: this.dir, key },
       );

@@ -130,8 +130,8 @@ export async function originalSchedule(
   check(
     getAddress(log.address) === getAddress(target) &&
       args.loanId === loanId &&
-      args.payer === payer &&
-      args.schedule === schedule &&
+      getAddress(args.payer) === getAddress(payer) &&
+      getAddress(args.schedule) === getAddress(schedule) &&
       args.gasLimit > 0n &&
       args.reserveTinybars > 0n,
     "Original schedule event mismatch",

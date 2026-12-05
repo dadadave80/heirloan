@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import os from "node:os";
+import { expect, test, spyOn } from "bun:test";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -67,26 +68,47 @@ test("ambiguous relay, restart, dry-run and stale transaction intents preserve o
     },
     waitForTransaction: async () => receipt,
   } as unknown as JsonRpcProvider;
-  await expect(
-    new FixtureTransactions(rpc, dir, true, dir).send("edge", w, to, "0x01"),
-  ).rejects.toThrow("Lost relay");
-  const saved = JSON.parse(await readFile(join(dir, "edge.json"), "utf8"));
-  expect(Transaction.from(saved.raw).from).toBe(w.address);
-  expect(
-    await new FixtureTransactions(rpc, dir, false).send("edge", w, to, "0x01"),
-  ).toBeNull();
-  await expect(
-    new FixtureTransactions(rpc, dir, true, dir).send("edge", w, to, "0x02"),
-  ).rejects.toThrow("differs");
-  expect(
-    await new FixtureTransactions(rpc, dir, true, dir).send(
-      "edge",
-      w,
-      to,
-      "0x01",
-    ),
-  ).toMatchObject(receipt);
-  expect(raws).toEqual([saved.raw, saved.raw]);
+  const mockUser = spyOn(os, "userInfo").mockReturnValue({
+    ...os.userInfo(),
+    homedir: dir,
+  });
+  const priorHome = process.env.HEIRLOAN_FIXTURE_HOME;
+  process.env.HEIRLOAN_FIXTURE_HOME = dir;
+  try {
+    await expect(
+      new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x01"),
+    ).rejects.toThrow("Lost relay");
+    process.env.HEIRLOAN_FIXTURE_HOME = join(dir, "other-checkout");
+    await expect(
+      new FixtureTransactions(rpc, join(dir, "other-checkout"), true).send(
+        "other-key",
+        w,
+        to,
+        "0x01",
+      ),
+    ).rejects.toThrow("reserved this signer nonce");
+    const saved = JSON.parse(await readFile(join(dir, "edge.json"), "utf8"));
+    expect(Transaction.from(saved.raw).from).toBe(w.address);
+    expect(
+      await new FixtureTransactions(rpc, dir, false).send(
+        "edge",
+        w,
+        to,
+        "0x01",
+      ),
+    ).toBeNull();
+    await expect(
+      new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x02"),
+    ).rejects.toThrow("differs");
+    expect(
+      await new FixtureTransactions(rpc, dir, true).send("edge", w, to, "0x01"),
+    ).toMatchObject(receipt);
+    expect(raws).toEqual([saved.raw, saved.raw]);
+  } finally {
+    mockUser.mockRestore();
+    if (priorHome === undefined) delete process.env.HEIRLOAN_FIXTURE_HOME;
+    else process.env.HEIRLOAN_FIXTURE_HOME = priorHome;
+  }
 });
 
 test("scheduled evidence binds timestamp, payer debit, alias or numeric target, calldata and all 48 hash bytes", async () => {
