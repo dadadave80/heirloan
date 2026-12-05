@@ -7,6 +7,12 @@ import {
 } from "../../../agent/src/underwriting";
 
 const units = (v: number) => (v / 1_000_000).toFixed(6);
+// DIVA weights six-decimal cash units by two basis-point probabilities.
+const expected = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 6,
+  maximumFractionDigits: 14,
+  useGrouping: false,
+});
 const labels = {
   "buy-check": "Buy the check",
   lend: "Lend",
@@ -24,7 +30,7 @@ function Scenario({ input }: { input: UnderwritingInput }) {
     principal,
     quote: { ...input.quote, price },
   });
-  const value = scenario.check.grossNumerator / scenario.check.denominator;
+  const { grossNumerator, netNumerator, denominator } = scenario.check;
   return (
     <details>
       <summary>Explore a counterfactual</summary>
@@ -63,9 +69,9 @@ function Scenario({ input }: { input: UnderwritingInput }) {
       <output htmlFor={id + "-principal " + id + "-price"} aria-live="polite">
         <strong>{labels[scenario.action]}</strong>
         {" · Gross check value " +
-          units(value) +
+          expected.format(grossNumerator / denominator / 1_000_000) +
           " · Value after price " +
-          units(value - price)}
+          expected.format(netNumerator / denominator / 1_000_000)}
       </output>
       <p>{scenario.reason}</p>
       <button
