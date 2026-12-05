@@ -40,6 +40,7 @@ test("published repayment maps principal, premium and newly earned credit to its
       title: "Loan 1 repaid",
       detail: "0.011 test USDC returned · 0.0004 test USDC credit earned",
       time: log.timestamp,
+      terms: "/borrow/loan/1",
       index: 3,
     },
   ]);

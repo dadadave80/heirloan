@@ -67,6 +67,7 @@ export async function loanHistory(
     detail: string;
     time: string;
     index: number;
+    terms?: string;
   }[] = [];
   const amount = (n: bigint) => formatUnits(n, 6) + " test USDC";
   while (next) {
@@ -99,8 +100,14 @@ export async function loanHistory(
         topics,
         data: log.data,
       });
-      const item = (title: string, detail: string) =>
-        entries.push({ title, detail, time: log.timestamp, index: log.index });
+      const item = (title: string, detail: string, terms?: string) =>
+        entries.push({
+          title,
+          detail,
+          time: log.timestamp,
+          index: log.index,
+          ...(terms ? { terms } : {}),
+        });
       switch (event.eventName) {
         case "Offered": {
           const a = event.args;
@@ -112,6 +119,7 @@ export async function loanHistory(
               " premium · " +
               String(a.term / 60n) +
               " minute term",
+            "/borrow/offer/" + a.offerId,
           );
           break;
         }
@@ -125,6 +133,7 @@ export async function loanHistory(
                 .toISOString()
                 .replace("T", " ")
                 .replace(".000Z", " UTC"),
+            "/borrow/loan/" + a.loanId,
           );
           break;
         }
@@ -136,6 +145,7 @@ export async function loanHistory(
               " returned · " +
               amount(a.earnedAdded) +
               " credit earned",
+            "/borrow/loan/" + a.loanId,
           );
           break;
         }
@@ -144,6 +154,7 @@ export async function loanHistory(
           item(
             "Loan " + a.loanId + " defaulted",
             amount(a.principal) + " principal written off",
+            "/borrow/loan/" + a.loanId,
           );
           break;
         }
