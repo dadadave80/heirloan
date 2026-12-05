@@ -57,6 +57,7 @@ export const heirloanAbi = [
   {"type":"error","name":"NoSelectorsGivenToAdd","inputs":[]},
   {"type":"error","name":"NoSelectorsProvidedForFacetCut","inputs":[{"name":"facetAddress","type":"address","internalType":"address"}]},
   {"type":"error","name":"OfferUnavailable","inputs":[{"name":"offerId","type":"uint256","internalType":"uint256"}]},
+  {"type":"error","name":"ReceiptConflict","inputs":[{"name":"loanId","type":"uint256","internalType":"uint256"},{"name":"confirmed","type":"bytes32","internalType":"bytes32"}]},
   {"type":"error","name":"ReentrancyGuardReentrantCall","inputs":[]},
   {"type":"error","name":"RemoveFacetAddressMustBeZeroAddress","inputs":[{"name":"facetAddress","type":"address","internalType":"address"}]},
   {"type":"error","name":"SafeERC20FailedOperation","inputs":[{"name":"token","type":"address","internalType":"address"}]},

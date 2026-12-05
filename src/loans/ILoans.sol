@@ -49,6 +49,7 @@ interface ILoans {
     error DuplicateApplication();
     error InsufficientCapacity();
     error InvalidLoan(uint256 loanId);
+    error ReceiptConflict(uint256 loanId, bytes32 confirmed);
     error InvalidLoanTime(uint256 loanId);
     error InvalidFunding();
     error NativeTransferFailed();

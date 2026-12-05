@@ -101,7 +101,15 @@ contract Loans is ILoans, ReentrancyGuard {
         if (_nativeReceiptHash == 0 || (l.status != Status.Repaid && l.status != Status.Defaulted)) {
             revert InvalidLoan(_loanId);
         }
-        LoanPayer(l.payer).release();
+        LoanLib.State storage state = LoanLib.state();
+        bytes32 prior = state.terminalReceipts[_loanId];
+        if (prior == _nativeReceiptHash) return;
+        if (prior != 0) revert ReceiptConflict(_loanId, prior);
+        LoanPayer payer = LoanPayer(l.payer);
+        // The confirmation event already records the authoritative digest for previously released v1 payers.
+        if (payer.released()) return;
+        payer.release();
+        state.terminalReceipts[_loanId] = _nativeReceiptHash;
         emit TerminalReceiptConfirmed(_loanId, l.payer, _nativeReceiptHash);
     }
 }

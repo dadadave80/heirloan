@@ -17,6 +17,7 @@ library LoanLib {
         mapping(uint256 => ILoans.Offer) offers;
         mapping(uint256 => ILoans.Loan) loans;
         mapping(address => mapping(bytes32 => bool)) applications;
+        mapping(uint256 => bytes32) terminalReceipts;
     }
 
     function state() internal pure returns (State storage s_) {

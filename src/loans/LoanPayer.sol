@@ -12,6 +12,7 @@ contract LoanPayer {
     uint256 public immutable expiry;
     bool public released;
     bool private booked;
+    event RefundWithdrawn(address indexed funder, address indexed receiver, uint256 amount);
     error Unauthorized();
     error NoCapacity();
     error BookingFailed(int64 code);
@@ -44,5 +45,6 @@ contract LoanPayer {
         if (amount == 0) return;
         (bool ok,) = _receiver.call{value: amount}("");
         if (!ok) revert ILoans.NativeTransferFailed();
+        emit RefundWithdrawn(funder, _receiver, amount);
     }
 }

@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {Loans} from "../../src/loans/Loans.sol";
+import {LoanLib} from "../../src/loans/LoanLib.sol";
 import {ILoans} from "../../src/loans/ILoans.sol";
 import {LoanPayer} from "../../src/loans/LoanPayer.sol";
 import {CreditLib} from "../../src/vault/CreditLib.sol";
@@ -40,6 +41,14 @@ contract LoanHarness is Loans {
         CreditLib.state().nodes[_p].outgoing += _amount;
     }
 
+    function receipt(uint256 _id) external view returns (bytes32 hash_) {
+        return LoanLib.state().terminalReceipts[_id];
+    }
+
+    function useLegacyPayer(uint256 _id, address _payer) external {
+        LoanLib.state().loans[_id].payer = _payer;
+    }
+
     function addEarned(address _a, uint256 _amount) external {
         CreditLib.state().nodes[_a].earned += _amount;
         CreditLib.state().earned += _amount;
@@ -57,6 +66,22 @@ contract LoanHarness is Loans {
             CreditLib.state().outstanding,
             VaultLib.state().totalPayable
         );
+    }
+}
+
+/// Matches the two methods implemented by every product-v1 native payer.
+contract LegacyReceiptPayer {
+    address private immutable diamond;
+    bool public released;
+
+    constructor(address _diamond, bool _released) {
+        diamond = _diamond;
+        released = _released;
+    }
+
+    function release() external {
+        require(msg.sender == diamond && !released);
+        released = true;
     }
 }
 
@@ -120,6 +145,8 @@ contract LoansTest is Test {
         assertEq(h.claimable(TREASURY), fee - sponsorFee - earned);
         (, uint256 credited,, uint256 outstanding, uint256 owed) = h.ledger(USER);
         assertEq(credited, earned);
+        assertEq(token.balanceOf(address(h)), 10000 + fee);
+        assertEq(token.balanceOf(USER), 0);
         assertEq(outstanding, 0);
         assertEq(owed, fee - earned);
         vm.prank(SPONSOR);
@@ -155,7 +182,7 @@ contract LoansTest is Test {
         assertEq(shares, 10000 - p + 10);
     }
 
-    function testScheduleReservationsAreIsolatedAndUnspentFundingReturnsOnlyToFunder() public {
+    function testScheduleReservesAreIsolatedAndOnlyFunderChoosesRefundReceiver() public {
         vm.prank(SPONSOR);
         uint256 id = h.offer(USER, 100, 5, 5, uint64(block.timestamp + 120), "budget");
         vm.expectRevert(ILoans.InvalidFunding.selector);
@@ -272,8 +299,10 @@ contract LoansTest is Test {
         payer.withdrawRefund(payable(ROOT));
         payer.withdrawRefund(payable(ROOT));
         assertEq(ROOT.balance, RESERVE);
-        vm.expectRevert();
         h.confirmTerminalReceipt(id, bytes32(uint256(1)));
+        assertEq(h.receipt(id), bytes32(uint256(1)));
+        vm.expectRevert(abi.encodeWithSelector(ILoans.ReceiptConflict.selector, id, bytes32(uint256(1))));
+        h.confirmTerminalReceipt(id, bytes32(uint256(2)));
     }
 
     function testOfferPermissionsReplayAndTransferFailure() public {
@@ -322,6 +351,7 @@ contract LoansTest is Test {
         h.addEarned(USER, 20);
         token.give(address(h), 20);
         h.edge(USER, address(0xEE), 2000);
+        uint256 junior = take(makeOffer(USER, address(0xEE), 110, 5, "descendant"), address(0xEE));
         uint256 id = take(makeOffer(SPONSOR, USER, 20, 5, "buffer"), USER);
         vm.warp(h.loan(id).due);
         h.finalize(id);
@@ -329,7 +359,8 @@ contract LoansTest is Test {
         assertEq(free, 3000);
         assertEq(earned, 0);
         (free,,,,) = h.ledger(address(0xEE));
-        assertEq(free, 2000);
+        assertEq(free, 1890);
+        assertEq(uint8(h.loan(junior).status), uint8(ILoans.Status.Active));
         (free,,,,) = h.ledger(SPONSOR);
         assertEq(free, 3000);
     }
@@ -364,5 +395,68 @@ contract LoansTest is Test {
         (uint256 rootFree,, uint256 shares,,) = h.ledger(ROOT);
         assertEq(shares, 7000);
         assertEq(rootFree, 2000);
+    }
+
+    function testRootRepaysBeforeBoundaryAndCanConfirmNativeReceipt() public {
+        uint256 live = take(makeOffer(ROOT, ROOT, 100, 7, "root"), ROOT);
+        ILoans.Loan memory l = h.loan(live);
+        vm.warp(l.due - 1);
+        token.give(ROOT, 7);
+        vm.startPrank(ROOT);
+        token.approve(address(h), 107);
+        h.repay(live);
+        vm.stopPrank();
+        assertEq(l.protocolPremium, 7);
+        assertEq(l.delegationPremium, 0);
+        (, uint256 earned,, uint256 outstanding, uint256 owed) = h.ledger(ROOT);
+        assertEq(earned, 3);
+        assertEq(owed, 4);
+        assertEq(outstanding, 0);
+        assertEq(h.claimable(ROOT), 0);
+        assertEq(h.claimable(TREASURY), 4);
+        vm.warp(LoanPayer(l.payer).expiry() + 1);
+        h.confirmTerminalReceipt(live, bytes32("nativeReceipt"));
+        assertEq(h.receipt(live), bytes32("nativeReceipt"));
+    }
+
+    function testInvalidOfferBoundsAndUnconfiguredQuotes() public {
+        uint64 expiry = uint64(block.timestamp + 10);
+        vm.startPrank(SPONSOR);
+        vm.expectRevert(ILoans.InvalidTerms.selector);
+        h.offer(USER, 1, 10, type(uint256).max, expiry, "overflow");
+        vm.expectRevert(ILoans.InvalidTerms.selector);
+        h.offer(USER, 1, 10, 3, uint64(block.timestamp), "expired");
+        vm.expectRevert(ILoans.InvalidTerms.selector);
+        h.offer(USER, 1, 10, 3, expiry, 0);
+        vm.stopPrank();
+        LoanHarness fresh = new LoanHarness();
+        fresh.bootstrap(address(token), ROOT);
+        vm.prank(ROOT);
+        vm.expectRevert(ILoans.InvalidTerms.selector);
+        fresh.offer(ROOT, 10, 10, 3, expiry, "unconfigured");
+        fresh.configureSchedule(8, 600000, RESERVE);
+        vm.prank(ROOT);
+        vm.expectRevert(ILoans.InvalidTerms.selector);
+        fresh.offer(ROOT, 10, 10, 3, expiry, "treasury");
+    }
+
+    function testTerminalConfirmationUnderstandsExistingPayersAcrossUpgrade() public {
+        uint256 first = take(makeOffer(SPONSOR, USER, 100, 8, "legacy"), USER);
+        uint256 second = take(makeOffer(ROOT, ROOT, 10, 1, "legacy-released"), ROOT);
+        vm.warp(h.loan(second).due + 10);
+        h.finalize(first);
+        h.finalize(second);
+        LegacyReceiptPayer unreleased = new LegacyReceiptPayer(address(h), false);
+        LegacyReceiptPayer previouslyReleased = new LegacyReceiptPayer(address(h), true);
+        h.useLegacyPayer(first, address(unreleased));
+        h.useLegacyPayer(second, address(previouslyReleased));
+        h.confirmTerminalReceipt(first, bytes32("first"));
+        h.confirmTerminalReceipt(first, bytes32("first"));
+        assertTrue(unreleased.released());
+        assertEq(h.receipt(first), bytes32("first"));
+        // The historical confirmation event remains authoritative for an already released v1 payer.
+        h.confirmTerminalReceipt(second, bytes32("old"));
+        assertTrue(previouslyReleased.released());
+        assertEq(h.receipt(second), bytes32(0));
     }
 }
