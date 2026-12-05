@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Conservation fixture signer.** Three of twenty Hedera sponsorships have confirmed. The fourth needs a 0.20572380 test-HBAR transfer signed locally by `hbar1`. The quoted funding fee ceiling is 0.11556200 test HBAR. Further fixture funding counts toward the existing cumulative 50 test-HBAR ceiling. The first sponsorship charged 0.30771260 test HBAR. [First sponsorship receipt](https://hashscan.io/testnet/transaction/1796452894.606481001)
-
 - **Live underwriting.** The previous paid request expired after its decision. A fresh application requires new borrower consent and the 0.001000 test-USDC fee. The in-house applicant has a zero test-USDC balance. Its first fee and the second-level borrower grant have already been accounted for.
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
@@ -118,3 +116,7 @@ The Sepolia operator `0x936b93292C48ABc06Ad3d70fa6189976adeDbB52` received the a
 ## Second-level borrower repayment
 
 Loan 2 settled on Hedera testnet. The in-house borrower drew 0.001000 test USDC and repaid 0.001100. The sponsor earned a claim of 0.000020, the treasury earned a claim of 0.000040, and the borrower gained 0.000040 in credit capacity. Five accounts reconciled. The public journal verified all 19 records at HCS sequences 36–54. Publishing them cost 0.14750182 test HBAR. Confirmed outside revenue remains zero. [Receipts and balances](docs/second-level-loan.md) · [Public books](https://heirloan.vercel.app/books)
+
+## Conservation fixture funding
+
+The first three of twenty sponsorships confirmed. The first charged 0.30771260 test HBAR. The signed 0.20572380 test-HBAR funding transfer for the fourth sponsorship settled at Hedera consensus timestamp 1796453631.364624743. Further fixture funding counts toward the existing 50 test-HBAR ceiling. [First sponsorship](https://hashscan.io/testnet/transaction/1796452894.606481001) · [Funding receipt](https://hashscan.io/testnet/transaction/1796453631.364624743)
