@@ -17,9 +17,9 @@
     "wagmi": "3.7.12"
   },
   "devDependencies": {
-    "@types/node": "^24",
+    "@types/node": "^26.6.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
