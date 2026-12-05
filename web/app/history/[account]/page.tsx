@@ -60,6 +60,12 @@ export default async function History({
               <li key={r.time + "-" + r.index}>
                 <div>
                   <strong>{r.title}</strong>
+                  {r.title.endsWith(" defaulted") && (
+                    <>
+                      {" "}
+                      · <a href={"/loss/" + r.time}>Inspect the loss path</a>
+                    </>
+                  )}
                   <br />
                   <a href={"https://hashscan.io/testnet/transaction/" + r.time}>
                     Settlement receipt

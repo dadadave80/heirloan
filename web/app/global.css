@@ -45,3 +45,9 @@ details summary{display:list-item;cursor:pointer;color:var(--green);padding:8px 
 @media(max-width:720px){.book-list li{grid-template-columns:1fr;gap:4px}.page header{gap:12px}}
 .decision-controls{grid-column:1/-1}
 #identity{overflow-wrap:anywhere}
+
+.loss-register .loss-step { border-inline-start: 3px solid var(--green); }
+@media (prefers-reduced-motion: no-preference) {
+  .loss-register .replaying { animation: trace-loss .7s ease-out calc(var(--step) * .22s) 1; }
+  @keyframes trace-loss { 0%, 60% { background-color: #e4d6be; } 100% { background-color: transparent; } }
+}
