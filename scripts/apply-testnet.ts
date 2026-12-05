@@ -144,13 +144,23 @@ if (quoteResponse.status === 402) {
       }),
     );
   } else {
-    let file=join(dir,"proof.json");
-    for(let attempt=1;await Bun.file(file).exists();attempt++){
-      const previous=unwrap(await Bun.file(file).json(),quoted,payer,info.memo);
-      const result=await reconcile(previous.id,previous.native,previous.expires);
-      if(result.status==="confirmed")throw Error("Payment already settled: "+result.transactionId);
-      if(result.status!=="failed")break;
-      file=join(dir,"proof-"+attempt+".json");
+    let file = join(dir, "proof.json");
+    for (let attempt = 1; await Bun.file(file).exists(); attempt++) {
+      const previous = unwrap(
+        await Bun.file(file).json(),
+        quoted,
+        payer,
+        info.memo,
+      );
+      const result = await reconcile(
+        previous.id,
+        previous.native,
+        previous.expires,
+      );
+      if (result.status === "confirmed")
+        throw Error("Payment already settled: " + result.transactionId);
+      if (result.status !== "failed") break;
+      file = join(dir, "proof-" + attempt + ".json");
     }
     if (!(await Bun.file(file).exists())) {
       const start = Date.now() - 2000;

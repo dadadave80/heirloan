@@ -38,18 +38,20 @@ async function Service() {
 export default function Apply() {
   return (
     <div className="page">
-      <a className="skip" href="#content">
-        Skip to content
-      </a>
       <header>
         <a className="wordmark" href="/">
           Heirloan
         </a>
-        <nav aria-label="Main navigation">
+        <nav aria-label="Main">
           <a href="/">Credit tree</a>
+          <a href="/books">Books</a>
+          <a href="/apply" aria-current="page">
+            Apply
+          </a>
         </nav>
+        <span>Hedera testnet</span>
       </header>
-      <main id="content">
+      <main id="main" tabIndex={-1}>
         <div className="intro">
           <h1>Apply for credit</h1>
           <p>
