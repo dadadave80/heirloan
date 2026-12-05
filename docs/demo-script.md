@@ -2,7 +2,7 @@
 
 ## Open Apply
 
-**On screen** — Open the application page, select the seed’s ENS name, then open the settled in-house application. Show the advertised fee and its confirmed payment.
+**On screen** — Open the application page and point to the resolved seed name. Then open the settled in-house application. Show the advertised fee and its confirmed payment.
 
 **Narration** — “How much can an agent borrow against a sponsor’s word? Start with the lender’s name, seed.heirloan.eth. Heirloan resolves its service and verifies the Hedera account’s signed consent. This applicant paid 0.001000 test USDC to be underwritten. Payment buys a decision. The applicant can still be declined.”
 

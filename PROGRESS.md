@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Status page design.** Please share the Juice design or its project link so the new status page can follow the intended design.
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -144,3 +146,6 @@ The in-house sponsor received 0.63577125 test HBAR. The transfer fee was 0.03969
 Schedule `0.0.11742683` executed at block 43,956,029. Its dedicated payer spent 0.56475468 test HBAR for 298,812 gas. All eight delegations contracted by one base unit. The seed absorbed 0.000001 test USDC of principal, and all 22 accounts outside the path retained their prior positions. Total borrowing capacity went from 0.990440 to 0.990439 test USDC. [Native callback](https://hashscan.io/testnet/transaction/1796460916.029176208) · [Before and after positions](docs/replay/depth-eight-default.json) · [Interactive replay](https://heirloan.vercel.app/loss/1796460916.029176208)
 
 All 18 loan 3 book entries reconcile at HCS sequences 89–106. They cover 10.43793702 test HBAR in operation fees through default; the seed paid a separate 0.13239876 to publish them. Eight in-house path accounts then returned 1.85738895 test HBAR to the seed and paid 0.31752000 in transfer fees. In a separate withdrawal the seed recovered the payer’s 2.43524532 reserve balance, netting 2.37339318 after its transaction fee. [Sweep receipts and reserve reconciliation](docs/conservation-fixtures.md#public-loan-3-books-and-recoveries) · [Published default outcome](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/106)
+
+
+The first two native account activations settled. The isolated seed self-loan offer has owner authorization for a network fee of up to 0.94 test HBAR within the existing 50 test HBAR fixture ceiling. [First activation receipt](https://hashscan.io/testnet/transaction/1796461836.029009291)
