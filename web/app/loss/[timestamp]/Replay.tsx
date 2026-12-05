@@ -9,7 +9,7 @@ type Row = {
 export function Replay({ rows }: { rows: Row[] }) {
   const [run, setRun] = useState(0);
   return (
-    <>
+    <section className="replay-controls" aria-label="Verified sponsor loss path">
       <button type="button" onClick={() => setRun(run + 1)}>
         Replay loss along the sponsor path
       </button>
@@ -47,6 +47,6 @@ export function Replay({ rows }: { rows: Row[] }) {
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
