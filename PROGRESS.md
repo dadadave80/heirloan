@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Isolated default books.** The read-only preview reconciled 17 new entries against the native receipts. Publishing them needs authority for up to 0.255 test HBAR total, at most 0.015 per message, while retaining 0.30 for the reset. Until approved, the entries remain in preview. [Native callback](https://hashscan.io/testnet/transaction/1796462827.079843208)
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -147,3 +149,9 @@ All 18 loan 3 book entries reconcile at HCS sequences 89–106. They cover 10.43
 
 
 The first two native account activations settled. The isolated seed self-loan offer has owner authorization for a network fee of up to 0.94 test HBAR within the existing 50 test HBAR fixture ceiling. [First activation receipt](https://hashscan.io/testnet/transaction/1796461836.029009291)
+
+## Isolated breaker and deployment status
+
+The isolated vault lent 0.050000 test USDC to the project seed. Hedera schedule `0.0.11743099` executed its default at block 43,956,966. The seed lost 0.050000 of base credit. The schedule payer spent 0.34665813 test HBAR on 183,417 gas and retained 2.65334187 test HBAR. Historical calls to both Diamonds at that block returned a paused isolated breaker and an open public breaker. The first eligible reset is 6 December 2026 at 09:27:07 UTC. Verification of the reset requires its own receipt. [Draw](https://hashscan.io/testnet/transaction/0x76659e0299f04dd9d590b63cda25cc25736449bcd78aa7361ea1ae5314d1edc4) · [Native default](https://hashscan.io/testnet/transaction/1796462827.079843208) · [Position and payer evidence](docs/replay/isolated-default.json)
+
+The deployment register checks the latest Mirror block, the public Diamond’s credit totals, the seed’s ENS identity and its advertised application terms. Each checked source has its own timestamp or verification failure. A verified observation older than five minutes is shown as stale. [Live deployment status](https://heirloan.vercel.app/status)

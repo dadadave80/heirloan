@@ -1,0 +1,52 @@
+{
+  "fixture": "isolated-breaker",
+  "target": "0x34Ef74aA32727E6F1579458fe59646f1eD9af698",
+  "loanId": "1",
+  "drawHash": "0x76659e0299f04dd9d590b63cda25cc25736449bcd78aa7361ea1ae5314d1edc4",
+  "scheduleId": "0.0.11743099",
+  "payer": "0x77b5261A8db91aC0ebfD046913589F1e1dF9d729",
+  "callbackBlock": 43956966,
+  "execution": "1796462827.079843208",
+  "nativeId": "0.0.7314364-1796462695-830412980",
+  "nativeHashHex": "0x4370dffd764b6306fa61605dbaa2ff45d1b59321151e25d4979df1ac95885e3e1898e84f728ad58ce9d175c1abacfff5",
+  "attestationDigest": "0x47dfec7cb699f606dbb724958b846aa29b4a86f372a35e8e8e7d15f766a6b2c8",
+  "executionLink": "https://testnet.mirrornode.hedera.com/api/v1/transactions?timestamp=1796462827.079843208",
+  "scheduleLink": "https://testnet.mirrornode.hedera.com/api/v1/schedules/0.0.11743099",
+  "executionHashScan": "https://hashscan.io/testnet/transaction/1796462827.079843208",
+  "fundedReserveTinybars": "300000000",
+  "gasUsed": 183417,
+  "chargedTinybars": 34665813,
+  "payerBeforeWei": "3000000000000000000",
+  "payerAfterWei": "2653341870000000000",
+  "positions": [
+    {
+      "who": "0x27948195325941D2Cb528c075338335EdF02c79C",
+      "before": [
+        "0x0000000000000000000000000000000000000000",
+        "0",
+        "0",
+        "0",
+        "50000",
+        "0",
+        "50000",
+        "50000",
+        "1"
+      ],
+      "after": [
+        "0x0000000000000000000000000000000000000000",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "sharedBlock": false,
+      "edgeReduction": "0",
+      "earnedBurn": "0",
+      "baseBurn": "50000"
+    }
+  ]
+}
