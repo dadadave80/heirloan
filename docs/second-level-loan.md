@@ -4,7 +4,7 @@ The operating account of applicant.seed.heirloan.eth (0.0.11736454) sponsors a d
 
 ## Read-only preflight
 
-Run `bun scripts/second-level-loan.ts --inspect` to query the public Diamond and Mirror without loading a key. The initial rehearsal at Hedera block 43,943,660 observed 10,400 base units of sponsor headroom, a zero stage-3 edge, and an unactivated child alias. The existing sponsor had 2.23638770 HBAR, native USDC association and zero available USDC after its paid application. The live loan and ENS name still require funding, execution and publication.
+Run `bun scripts/second-level-loan.ts --inspect` to query the public Diamond and Mirror without loading a key. The initial rehearsal at Hedera block 43,943,660 observed 10,400 base units of sponsor headroom, a zero stage-3 edge, and an unactivated child alias. The existing sponsor had 2.23638770 HBAR, native USDC association and zero available USDC after its paid application. The completed live loan is recorded below. ENS synchronization follows its own receipt sequence.
 
 | Role | Funding in test assets | Purpose |
 |---|---:|---|
@@ -30,3 +30,25 @@ The execution evidence distinguishes the borrower’s interest grant from operat
 Once the registrar indexes the confirmed sponsorship edge, submit the four public ENS consent fields (name, account, expiresAt, signature) from `.env-second-level/loan/ens-input.json` to the configured registrar’s `POST /name-sync/consent`. Registration and resolution on Sepolia are separately verified.
 
 Before signing a grant, the funding command verifies the local encrypted fixture root, derives the expected child alias and checks hbar1's native account binding with Mirror. Before recording loan terms, the child's observed native balance must exactly equal its grant less any precisely journaled association fee. The script repeats that reconciliation before signing each fresh stage action.
+
+
+## Verified Hedera testnet loan 2
+
+The project-controlled borrower 0.0.11740754 drew 0.001000 test USDC and repaid 0.001100. Its parent 0.0.11736454 earned a withdrawable claim of 0.000020. The seed treasury earned a separate 0.000040 claim, and the borrower earned 0.000040 in additional borrowing capacity. The borrower had zero outstanding debt and zero remaining token allowance at close. Confirmed outside revenue was zero. [Borrower’s live history](https://heirloan.vercel.app/history/0x1B31942D4b8f6807F5d135911F3b8D3AE6E27E46?date=2026-12-05)
+
+| Step | Native consensus receipt | Gas used | Fee (test HBAR) |
+|---|---|---:|---:|
+| sponsor | [1796451029.279585104](https://hashscan.io/testnet/transaction/1796451029.279585104) | 233,507 | 0.44366330 |
+| offer | [1796451045.119400667](https://hashscan.io/testnet/transaction/1796451045.119400667) | 307,180 | 0.58364200 |
+| reserve | [1796451059.879376104](https://hashscan.io/testnet/transaction/1796451059.879376104) | 57,324 | 0.10891560 |
+| approve | [1796451075.017392126](https://hashscan.io/testnet/transaction/1796451075.017392126) | 727,008 | 1.38131520 |
+| borrow | [1796451546.028996025](https://hashscan.io/testnet/transaction/1796451546.028996025) | 2,353,929 | 4.47246510 |
+| repay | [1796451556.709506863](https://hashscan.io/testnet/transaction/1796451556.709506863) | 150,251 | 0.28547690 |
+
+The five-account cash window spans blocks 43,951,197–43,951,456. The vault’s USDC balance rose from 991,000 to 991,100 base units. The sponsor and treasury had accrued claims at close, with no cash withdrawal in this period. The borrower finished with 1.87150000 test HBAR and zero test USDC. Schedule payer 0.0.11740908 held the three test HBAR reserved for loan 2’s scheduled callback. [Native schedule](https://hashscan.io/testnet/schedule/0.0.11740909)
+
+Before the cash window, hbar1 paid the borrower 12.50000000 test HBAR and 0.000100 test USDC. The funding account’s gas for both transfers was 1.22495280 test HBAR, making its native debit 13.72495280 test HBAR. The borrower paid 1.38032720 test HBAR for explicit USDC association. The whole stage consumed 9.88075810 test HBAR in native fees and held 3.00000000 in the schedule payer at loan close. HCS publishing fees belong to a separate period. [Activation](https://hashscan.io/testnet/transaction/1796450708.997400104) · [Association](https://hashscan.io/testnet/transaction/1796450925.479010104) · [Premium grant](https://hashscan.io/testnet/transaction/1796450996.039107104)
+
+The public evidence includes five opening and five closing balances, the verified schedule, 13 loan-window book entries, the separately funded interest grant and the terminal outcome. To verify the entire publication batch against native receipts and the actual public books reader without signing, run `bun scripts/publish-second-level-books.ts --verify`. [Evidence](../agent/data/second-level-loan.json)
+
+HCS topic 0.0.11737491 sequences 36–54 hold the complete 19-record set. Publication cost the seed 0.14750182 test HBAR across these receipts. The public reader replayed every record after submission. [First funding entry](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/36) · [Loan outcome](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/54) · [Public books](https://heirloan.vercel.app/books)

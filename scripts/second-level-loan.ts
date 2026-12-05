@@ -579,6 +579,7 @@ async function main() {
       value,
       nextFeeCap(step, feesSpent) * 10000000000n,
       step === "borrow" ? feeCaps.repay * 10000000000n : 0n,
+      step === "borrow",
     );
     check(r, "Expected a recorded native transaction");
     const charged = BigInt((await nativeRows(r)).parent.charged_tx_fee);
