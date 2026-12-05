@@ -8,6 +8,7 @@ import {
   isAddress,
   isHex,
   keccak256,
+  parseTransaction,
   TransactionReceiptNotFoundError,
   zeroAddress,
   type Address,
@@ -23,12 +24,19 @@ import {
   preferenceContainsUsdc,
   proofTypes,
   verifyProof,
+  type IdentityReader,
 } from "../identity/records";
 import { recordCalls, setters } from "../identity/publish-records";
 import { boundedBody } from "../intake/intake";
 import { numericAccount } from "../identity/service";
 import { projectOwner, registry, recordRoles } from "./registry";
-import { NameStore, seedAddress, type NameProof, type Edge } from "./store";
+import {
+  NameStore,
+  seedAddress,
+  type NameProof,
+  type Edge,
+  type Signed,
+} from "./store";
 
 type Env = {
   SEPOLIA_RPC_URL?: string;
@@ -55,6 +63,42 @@ const response = (data: unknown, status = 200) =>
       "access-control-allow-origin": "*",
     },
   });
+export async function acceptNestedProof(
+  store: NameStore,
+  p: NameProof,
+  read: (
+    name: string,
+  ) => Promise<
+    Pick<IdentityReader, "now" | "hasCode" | "validContractSignature">
+  >,
+) {
+  if (
+    !p ||
+    !isAddress(p.account) ||
+    !isHex(p.signature) ||
+    p.signature.length > 4100 ||
+    typeof p.expiresAt !== "string" ||
+    !/^\d{1,13}$/.test(p.expiresAt)
+  )
+    throw Error("Malformed public proof");
+  const account = getAddress(p.account),
+    edge = store.edge(account);
+  if (!edge || store.desired(edge) !== p.name) return false;
+  const reader = await read(p.name);
+  await verifyProof(
+    p.name,
+    account,
+    encodeAbiParameters(proofTypes, [BigInt(p.expiresAt), p.signature]),
+    reader,
+  );
+  store.saveProof({
+    account,
+    name: p.name,
+    expiresAt: p.expiresAt,
+    signature: p.signature,
+  });
+  return true;
+}
 export class NameSync {
   private store: NameStore;
   constructor(
@@ -90,33 +134,19 @@ export class NameSync {
     if (path === "/name-sync/consent" && req.method === "POST") {
       try {
         const p = (await boundedBody(req)) as NameProof;
-        if (
-          !isAddress(p.account) ||
-          !isHex(p.signature) ||
-          p.signature.length > 4100 ||
-          !/^\d{1,13}$/.test(p.expiresAt)
-        )
-          throw Error("Malformed public proof");
-        p.account = getAddress(p.account);
-        const edge = this.store.edge(p.account);
-        if (!edge || this.store.desired(edge) !== p.name)
-          return response({ error: "No matching nested-name delegation" }, 409);
-        const { reader } = await identitySnapshot(p.name, {
-          sepoliaRpc: this.env.SEPOLIA_RPC_URL,
-          hederaRpc: this.env.HEDERA_RPC_URL,
-        });
-        await verifyProof(
-          p.name,
-          p.account,
-          encodeAbiParameters(proofTypes, [BigInt(p.expiresAt), p.signature]),
-          reader,
+        const matched = await acceptNestedProof(
+          this.store,
+          p,
+          async (name) =>
+            (
+              await identitySnapshot(name, {
+                sepoliaRpc: this.env.SEPOLIA_RPC_URL,
+                hederaRpc: this.env.HEDERA_RPC_URL,
+              })
+            ).reader,
         );
-        this.store.saveProof({
-          name: p.name,
-          account: p.account,
-          signature: p.signature,
-          expiresAt: p.expiresAt,
-        });
+        if (!matched)
+          return response({ error: "No matching nested-name delegation" }, 409);
         await this.ctx.storage.setAlarm(Date.now() + 500);
         return response({ name: p.name, status: "pending" }, 202);
       } catch {
@@ -169,7 +199,18 @@ export class NameSync {
         if (this.env.NAME_SYNC_MODE !== "scoped-writes") return;
         if (keccak256(pending.raw) !== pending.hash)
           throw Error("Journal hash mismatch");
-        await client.sendRawTransaction({ serializedTransaction: pending.raw });
+        const current = await this.relayAllowed(pending, BigInt(b.number), ens);
+        if (!current) {
+          this.store.invalidated(pending);
+          return;
+        }
+        this.store.beforeRelay(pending);
+        if (
+          (await client.sendRawTransaction({
+            serializedTransaction: pending.raw,
+          })) !== pending.hash
+        )
+          throw Error("Unexpected Sepolia relay hash");
       }
       return;
     }
@@ -187,6 +228,62 @@ export class NameSync {
         { hedera: String(b.number) },
       );
     }
+  }
+  private async relayAllowed(
+    p: Signed,
+    block: bigint,
+    ens: Awaited<ReturnType<typeof registry>>,
+  ) {
+    const edge = this.store.edge(p.account),
+      proof = this.store.proof(p.account);
+    if (
+      !edge ||
+      this.store.desired(edge) !== p.name ||
+      !proof ||
+      proof.name !== p.name ||
+      BigInt(p.expiresAt) <= BigInt(Math.floor(Date.now() / 1000))
+    )
+      return false;
+    const hedera = createPublicClient({
+      chain: hederaTestnet,
+      transport: http(
+        this.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api",
+      ),
+    });
+    if ((await hedera.getChainId()) !== 296)
+      throw Error("Wrong Hedera network");
+    const account = await hedera.readContract({
+      address: deployment!.diamond,
+      abi: heirloanAbi,
+      functionName: "account",
+      args: [p.account],
+      blockNumber: block,
+    });
+    if (account.parent !== edge.parent || !account.incoming) return false;
+    if (!this.env.NAME_SYNC_ADDRESS || !this.env.NAME_SYNC_RESOLVER)
+      return false;
+    if (p.purpose === "publish-records") {
+      const entry = await ens.walk(p.name);
+      return (
+        entry.state.status === 2 &&
+        entry.state.latestOwner === projectOwner &&
+        (await ens.resolver(p.name)) === p.to &&
+        p.to === getAddress(this.env.NAME_SYNC_RESOLVER)
+      );
+    }
+    const entry = await ens.walk(p.name);
+    if (entry.state.status !== 0) return false;
+    const intent = await ens.create(
+      p.name,
+      p.name.slice(p.name.indexOf(".") + 1),
+      getAddress(this.env.NAME_SYNC_ADDRESS),
+      getAddress(this.env.NAME_SYNC_RESOLVER),
+    );
+    return (
+      intent.purpose === p.purpose &&
+      intent.to === p.to &&
+      intent.data === parseTransaction(p.raw).data
+    );
   }
   private async reconcile(
     e: Edge,
@@ -409,6 +506,9 @@ export class NameSync {
       ...fees,
     });
     this.store.stage({
+      name,
+      expiresAt: proof.expiresAt,
+      attempted: false,
       account: e.account,
       raw,
       hash: keccak256(raw),

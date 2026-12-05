@@ -44,6 +44,9 @@ export type Log = {
 type Page = { logs: Log[]; links: { next: string | null } };
 type Cursor = { end: string; page: string | null; done: number };
 export type Signed = {
+  name: string;
+  expiresAt: string;
+  attempted: boolean;
   account: Address;
   hash: Hex;
   raw: Hex;
@@ -173,6 +176,31 @@ export class NameStore {
   }
   stage(p: Signed) {
     this.sql.exec("INSERT INTO signed VALUES(1,?)", JSON.stringify(p));
+  }
+  beforeRelay(p: Signed) {
+    if (!p.attempted)
+      this.sql.exec(
+        "UPDATE signed SET body=? WHERE id=1 AND body=?",
+        JSON.stringify({ ...p, attempted: true }),
+        JSON.stringify(p),
+      );
+  }
+  invalidated(p: Signed) {
+    this.atomic(() => {
+      if (!p.attempted)
+        this.sql.exec(
+          "DELETE FROM signed WHERE id=1 AND body=?",
+          JSON.stringify(p),
+        );
+      this.sql.exec(
+        "UPDATE edges SET status='pending',detail=?,next=? WHERE account=?",
+        p.attempted
+          ? "Authorization changed after relay; checking the submitted receipt"
+          : "Authorization changed before relay; rechecking the active edge",
+        Date.now() + 30000,
+        p.account,
+      );
+    });
   }
   receipt(p: Signed, block: bigint, ok: boolean) {
     this.atomic(() => {

@@ -109,6 +109,9 @@ test("signed Sepolia operation stays durable across restart and public state omi
     links: { next: null },
   }));
   const p = {
+    name: "applicant.seed.heirloan.eth",
+    expiresAt: "1800000500",
+    attempted: false,
     account: child,
     to: other,
     raw: "0x1234",
@@ -139,5 +142,72 @@ test("public pagination retains the final sponsored account beyond the first fif
   expect(b.edges).toHaveLength(1);
   expect(b.next).toBeNull();
   expect(b.edges[0]!.account).toBe(getAddress(toHex(1, { size: 20 })));
+  db.close();
+});
+
+import { privateKeyToAccount } from "viem/accounts";
+import { consentData } from "../src/identity/records";
+import { acceptNestedProof } from "../src/name-sync/worker";
+test("only a valid signature for the assigned full name can authorize records", async () => {
+  const db = new Database(":memory:"),
+    s = store(db);
+  const signer = privateKeyToAccount(toHex(76543, { size: 32 })),
+    name = "agent-777.seed.heirloan.eth",
+    expiry = 1800000500n;
+  await s.scan(contract, end, async () => ({
+    logs: [delegation(seedAddress, signer.address)],
+    links: { next: null },
+  }));
+  s.bindLabel(signer.address, "0.0.777");
+  const read = async () => ({
+    now: 1800000000n,
+    hasCode: async () => false,
+    validContractSignature: async () => false,
+  });
+  const signed = async (n: string) => ({
+    name,
+    account: signer.address,
+    expiresAt: expiry.toString(),
+    signature: await signer.signTypedData(
+      consentData(n, signer.address, expiry),
+    ),
+  });
+  await expect(
+    acceptNestedProof(s, await signed("other.eth"), read),
+  ).rejects.toThrow("Invalid operating account consent");
+  const p = await signed(name);
+  await expect(
+    acceptNestedProof(s, { ...p, signature: "0x" }, read),
+  ).rejects.toThrow();
+  expect(
+    await acceptNestedProof(s, { ...p, name: "other.seed.heirloan.eth" }, read),
+  ).toBe(false);
+  expect(s.proof(signer.address)).toBeNull();
+  expect(await acceptNestedProof(s, p, read)).toBe(true);
+  expect(JSON.stringify(s.status())).not.toContain(p.signature);
+  db.close();
+});
+test("invalidated unsent bytes can be discarded but a relay attempt holds its nonce until a receipt", () => {
+  const db = new Database(":memory:"),
+    s = store(db);
+  const p = {
+    account: child,
+    name: "applicant.seed.heirloan.eth",
+    to: other,
+    raw: "0x1234",
+    hash: id,
+    purpose: "register-child",
+    expiresAt: "1800000500",
+    attempted: false,
+  } as const;
+  s.stage(p);
+  s.invalidated(p);
+  expect(s.pending()).toBeNull();
+  s.stage(p);
+  s.beforeRelay(p);
+  const attempted = s.pending()!;
+  expect(attempted.attempted).toBe(true);
+  s.invalidated(attempted);
+  expect(s.pending()).toEqual(attempted);
   db.close();
 });
