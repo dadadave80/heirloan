@@ -109,6 +109,7 @@ function Journal({
       : [];
   });
   const times = d.entries
+    .filter((e) => (e.record as Book).body.fixture === undefined)
     .map((e) => String(e.record.body.timestamp))
     .sort((a, b) => a.padStart(21, "0").localeCompare(b.padStart(21, "0")));
   return (
@@ -130,12 +131,41 @@ function Journal({
           pending.
         </p>
       )}
+      {d.isolatedTotals && (
+        <section aria-labelledby="isolated-books">
+          <h2 id="isolated-books">Isolated breaker fixture</h2>
+          <p>
+            The project attributes the listed funding and fees to this fixture.
+            The seed deposits capital and draws its own loan here. Default
+            writes down the vault receivable while the drawn USDC stays with the
+            seed.
+          </p>
+          <dl className="book-facts">
+            <Metric
+              label="Isolated fees on published successful steps"
+              value={d.isolatedTotals.networkCostTinybars}
+              asset="HBAR"
+            />
+            <Metric
+              label="Isolated vault receivable written down"
+              value={d.isolatedTotals.totals.loss}
+              asset="USDC"
+            />
+          </dl>
+          {d.isolatedOutcomes.map((e) => (
+            <p key={e.record.id}>
+              Isolated loan {e.record.loanId} · {String(e.record.body.state)} ·{" "}
+              <Proof entry={e} />
+            </p>
+          ))}
+        </section>
+      )}
       <section aria-labelledby="income">
         <h2 id="income">Income and costs</h2>
         {hasTotals ? (
           <>
             <p>
-              All published settlements from {utc(times[0]!)} through{" "}
+              Public product settlements from {utc(times[0]!)} through{" "}
               {utc(times.at(-1)!)}.
             </p>
             <dl className="summary book-summary">
@@ -150,7 +180,7 @@ function Journal({
                 asset="USDC"
               />
               <Metric
-                label="Network fees across recorded accounts"
+                label="Network fees on published settlements"
                 value={d.totals.networkCostTinybars}
                 asset="HBAR"
               />
@@ -466,7 +496,12 @@ function Journal({
                     const b = (e.record as Book).body;
                     return (
                       <tr key={e.record.id}>
-                        <th scope="row">{kind[b.kind]}</th>
+                        <th scope="row">
+                          {kind[b.kind]}
+                          {b.fixture === "isolated-breaker" && (
+                            <small> · Isolated breaker fixture</small>
+                          )}
+                        </th>
                         <td>
                           {units(b.amount, b.asset)} {b.asset}
                         </td>
