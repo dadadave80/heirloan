@@ -2,8 +2,18 @@ import evidence from "../agent/data/first-loan-books.json";
 import { book, replayBooks, type BookKind } from "../agent/src/books";
 
 export const firstLoanBooks = evidence.lines.map((line) => {
+  const owned: string[] = Object.values(evidence.accounts);
+  if (
+    !owned.includes(line.payer) ||
+    (line.seller !== "network" && !owned.includes(line.seller))
+  )
+    throw Error(
+      "Unexpected external party in the fixed first-loan receipt set",
+    );
   if (line.counterparty !== "in-house")
-    throw Error("Unexpected first-loan counterparty");
+    throw Error(
+      "Historical classification conflicts with known account ownership",
+    );
   return book(
     line.kind as BookKind,
     { ...line, counterparty: "in-house" },
@@ -36,6 +46,7 @@ if (import.meta.main)
 type MirrorRow = {
   transaction_id: string;
   consensus_timestamp: string;
+  nonce: number;
   charged_tx_fee: number;
   result: string;
   transfers: { account: string; amount: number }[];
@@ -59,12 +70,18 @@ export async function verifyFirstLoanMirror(request = fetch) {
           ts,
         { redirect: "error", signal: AbortSignal.timeout(20000) },
       );
+      const want = (expected as Record<string, { USDC: number; HBAR: number }>)[
+        account
+      ]!;
       if (
         r.status === 404 &&
         account === evidence.accounts.payer &&
         position === "start"
-      )
+      ) {
+        if (want.USDC !== 0 || want.HBAR !== 0)
+          throw Error("Nonzero opening for absent account");
         continue;
+      }
       if (!r.ok) throw Error("Mirror balance unavailable for " + account);
       const b = (
         (await r.json()) as {
@@ -75,9 +92,6 @@ export async function verifyFirstLoanMirror(request = fetch) {
           };
         }
       ).balance;
-      const want = (expected as Record<string, { USDC: number; HBAR: number }>)[
-        account
-      ]!;
       if (
         b.timestamp !== ts ||
         b.balance !== want.HBAR ||
@@ -117,14 +131,14 @@ export async function verifyFirstLoanMirror(request = fetch) {
     if (
       !row ||
       row.result !== "SUCCESS" ||
+      row.nonce !== (evidence.receiptNonces as Record<string, number>)[ts] ||
       group.some((x) => x.body.transactionId !== row.transaction_id)
     )
       throw Error("Missing settled transaction at " + ts);
-    const zero = Object.fromEntries(
-      accounts.map((id) => [id, { USDC: 0, HBAR: 0 }]),
-    );
-    const replay = replayBooks(group, zero);
-    if (replay.networkCostTinybars !== row.charged_tx_fee)
+    const fees = group
+      .filter((x) => x.body.kind === "network")
+      .reduce((n, x) => n + x.body.amount, 0);
+    if (fees !== row.charged_tx_fee)
       throw Error("Native fee mismatch at " + ts);
     for (const account of accounts) {
       const hbar = row.transfers
@@ -134,8 +148,8 @@ export async function verifyFirstLoanMirror(request = fetch) {
         .filter((t) => t.token_id === "0.0.429274" && t.account === account)
         .reduce((sum, t) => sum + t.amount, 0);
       if (
-        hbar !== replay.balances[account]!.HBAR ||
-        usdc !== replay.balances[account]!.USDC
+        hbar !== movement(group, account, "HBAR") ||
+        usdc !== movement(group, account, "USDC")
       )
         throw Error("Cash movement mismatch at " + ts);
     }
@@ -148,3 +162,19 @@ export async function verifyFirstLoanMirror(request = fetch) {
 }
 if (import.meta.main && process.argv.includes("--verify-mirror"))
   console.log(await verifyFirstLoanMirror());
+
+function movement(
+  group: typeof firstLoanBooks,
+  account: string,
+  asset: "HBAR" | "USDC",
+) {
+  return group
+    .filter((l) => l.body.asset === asset && l.body.kind !== "loss")
+    .reduce(
+      (n, { body: b }) =>
+        n +
+        (b.seller === account ? b.amount : 0) -
+        (b.payer === account ? b.amount : 0),
+      0,
+    );
+}
