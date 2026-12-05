@@ -3,7 +3,7 @@ import { applicationPaymentBook, riskPaymentBook } from "../books";
 import { broadcastHcs, hcsReceipt, prepareHcs, verifyMessage, verifyTopic, type PreparedHcs } from "../hcs";
 import { messagesFor, type JournalRecord } from "../journal";
 import type { UnderwritingDecision } from "../underwriting";
-import { observe, type Watch } from "./outcome";
+import { observe, OutcomeMismatch, type Watch } from "./outcome";
 import { advanceOffer } from "./offer";
 import type { Env } from "./live";
 import type { EventLease, Row } from "./store";
@@ -40,7 +40,13 @@ export async function publishEvent(lease: EventLease, row: Row, env: Env): Promi
   const signer = privateKeyToAccount(env.RISK_BUYER_KEY);
   if (signer.address !== "0x27948195325941D2Cb528c075338335EdF02c79C") throw Error("Unexpected journal signer");
   const watch = lease.kind === "loan-active" || lease.kind === "loan-terminal" ? lease.state as Watch : undefined;
-  if (watch && !watch.record) return observe(row,watch,env);
+  if (watch && !watch.record) {
+    try { return await observe(row,watch,env); }
+    catch (error) {
+      if (error instanceof OutcomeMismatch) return {state:{...watch,status:"review-required"},next:null};
+      throw error;
+    }
+  }
   const messages = await messagesFor(watch?.record ?? publicRecord(lease,row));
   const state: Cursor = {confirmed:[], ...(lease.state ?? {})};
   const message = messages[state.confirmed.length];

@@ -33,8 +33,9 @@ const eventNames = {
   defaulted: "Defaulted",
 } as const;
 const mirror = "https://testnet.mirrornode.hedera.com";
+export class OutcomeMismatch extends Error {}
 function check(value: unknown): asserts value {
-  if (!value) throw Error("Loan outcome evidence mismatch");
+  if (!value) throw new OutcomeMismatch("Loan outcome evidence mismatch");
 }
 
 export function outcomeRecord(
@@ -147,9 +148,10 @@ export async function observe(
     });
   check(
     offer.applicationId === a.id &&
-      offer.borrower === a.account &&
+      offer.borrower.toLowerCase() === a.account.toLowerCase() &&
       offer.sponsor.toLowerCase() === env.SPONSOR_ADDRESS.toLowerCase() &&
       offer.principal === BigInt(a.principal) &&
+      offer.interest === BigInt(row.decision.interest) &&
       offer.term === BigInt(a.termSeconds),
   );
   const tip = Number(block.timestamp.to.split(".")[0]);
@@ -170,7 +172,10 @@ export async function observe(
       loan.protocolPremium + loan.delegationPremium === offer.interest,
   );
   if (state.activePublished && loan.status === 1)
-    return { state, next: Date.now() + 60_000 };
+    return {
+      state,
+      next: Date.now() + (tip <= Number(loan.due) ? 60_000 : 900_000),
+    };
   const stage = !state.activePublished
     ? "active"
     : loan.status === 2
@@ -204,7 +209,7 @@ export async function observe(
   );
   check(page.logs.length <= 1 && !page.links.next);
   if (!page.logs.length) {
-    check(to < tip);
+    if (to === tip) throw Error("Mirror event is not indexed yet");
     return { state: { ...state, from: to + 1 }, next: Date.now() };
   }
   const log = page.logs[0]!;

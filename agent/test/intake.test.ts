@@ -540,6 +540,13 @@ test("a funded legacy offer resumes once and only a verified draw starts termina
   const terminal = open().takeEvent(2)!;
   expect(terminal.kind).toBe("loan-terminal");
   expect(terminal.state).toEqual({ offerId: "17", activePublished: true });
-  expect(store.saveEvent(terminal, { offerId: "17" }, null)).toBe(true);
+  expect(
+    store.saveEvent(
+      terminal,
+      { offerId: "17", status: "review-required" },
+      null,
+    ),
+  ).toBe(true);
+  expect(store.outcomeNeedsReview("application")).toBe(true);
   expect(open().takeEvent(200_000)).toBeUndefined();
 });

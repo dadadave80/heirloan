@@ -247,6 +247,16 @@ export class Store {
     }
     return records;
   }
+  outcomeNeedsReview(id: string) {
+    return (
+      Array.from(
+        this.sql.exec(
+          "SELECT 1 FROM events WHERE app=? AND kind IN ('loan-active','loan-terminal') AND json_extract(state,'$.status')='review-required' LIMIT 1",
+          id,
+        ),
+      ).length > 0
+    );
+  }
   publicOffer(id: string) {
     const saved = Array.from(
       this.sql.exec(
