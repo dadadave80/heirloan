@@ -86,6 +86,23 @@ contract CreditTreeTest is Test {
         assertEq(tree.account(grandchild).depth, 2);
     }
 
+    function testTwentyChildrenShareOneSponsorBudget() public {
+        address sponsor = add(seed, KEY, 400);
+        address sibling = add(seed, KEY + 1, 100);
+        uint256 seedLimit = tree.account(seed).limit;
+        uint256 siblingLimit = tree.account(sibling).limit;
+        uint256 childLimits;
+        for (uint256 i; i < 20; ++i) {
+            address child = add(sponsor, KEY + 2 + i, 20);
+            childLimits += tree.account(child).limit;
+            assertEq(tree.account(sponsor).limit + childLimits, 400);
+            assertEq(tree.account(seed).limit, seedLimit);
+            assertEq(tree.account(sibling).limit, siblingLimit);
+        }
+        assertEq(tree.account(sponsor).limit, 0);
+        assertEq(seedLimit + siblingLimit + childLimits, 1000);
+    }
+
     function testRevocationCannotFreeBorrowedOrDelegatedCapacity() public {
         address child = add(seed, KEY, 100);
         add(child, KEY + 1, 40);
