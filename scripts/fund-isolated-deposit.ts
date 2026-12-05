@@ -1,3 +1,4 @@
+import { fields, scheduledEvidence } from "./schedule-evidence";
 import {
   Contract,
   Interface,
@@ -5,19 +6,27 @@ import {
   Transaction,
   getAddress,
   keccak256,
+  id,
+  toBeHex,
 } from "ethers";
 import { join, resolve } from "node:path";
 import { isolatedDiamond } from "../agent/src/books";
-import { deployment } from "../web/generated/heirloan";
+import { deployment, heirloanAbi } from "../web/generated/heirloan";
 import {
   ADMIN,
   ADMIN_ID,
   chainFunding,
   requireAffordable,
 } from "./fixture-budget";
-import { checkUSDC, depthPath, txGroup } from "./fixture-default-books";
+import {
+  checkUSDC,
+  depthPath,
+  txGroup,
+  nativeAccount,
+} from "./fixture-default-books";
 import {
   HBAR,
+  TINY,
   check,
   existing,
   paddedGas,
@@ -47,24 +56,159 @@ type Intent = {
 };
 export function verifyDepositIntent(intent: Intent) {
   const tx = Transaction.from(intent.raw);
+  validateGrantTerms(tx, intent);
+  check(
+    tx.from === ADMIN && tx.hash === intent.hash,
+    "Wrong hbar1 signature or transaction hash",
+  );
+  return tx;
+}
+export function validateGrantTerms(tx: Transaction, intent: Intent) {
   const units = BigInt(intent.units);
   check(
     units > 0n &&
       units === unitsNeeded(BigInt(intent.startingBalance)) &&
       tx.chainId === 296n &&
       tx.type === 0 &&
-      tx.from === ADMIN &&
       tx.to === token &&
       tx.value === 0n &&
       tx.nonce === intent.nonce &&
       tx.data === erc20.encodeFunctionData("transfer", [seed, units]) &&
-      tx.hash === intent.hash &&
       tx.gasPrice !== null &&
       tx.gasLimit * tx.gasPrice === BigInt(intent.feeBound) &&
       BigInt(intent.feeBound) <= HBAR / 4n,
     "Signed isolated funding intent differs",
   );
-  return tx;
+}
+
+const target = getAddress(deployment!.diamond);
+const abi = new Interface(heirloanAbi);
+export function verifyNativeSender(sender: string, actualId: string) {
+  check(actualId === ADMIN_ID, "Wrong native hbar1 account");
+  const a = getAddress(sender);
+  check(
+    a === ADMIN || a === getAddress(toBeHex(BigInt(ADMIN_ID.slice(4)), 20)),
+    "Wrong native hbar1 sender",
+  );
+}
+type FeeRow = {
+  charged_tx_fee: number;
+  transfers: { account: string; amount: number }[];
+};
+export function actualNativeFee(group: FeeRow[], maxWei: bigint) {
+  let gross = 0n;
+  for (const row of group) {
+    check(
+      Number.isSafeInteger(row.charged_tx_fee) && row.charged_tx_fee >= 0,
+      "Invalid native charged fee",
+    );
+    const fee = BigInt(row.charged_tx_fee);
+    let debit = 0n;
+    for (const leg of row.transfers) {
+      check(Number.isSafeInteger(leg.amount), "Invalid native transfer");
+      if (leg.account === ADMIN_ID && leg.amount < 0)
+        debit -= BigInt(leg.amount);
+    }
+    check(debit === fee, "Actual hbar1 debit differs from native charged fee");
+    gross += debit;
+  }
+  check(
+    gross > 0n && gross * TINY <= maxWei,
+    "Native debit exceeds signed funding bound",
+  );
+  return gross;
+}
+export function prerequisiteIdentity(report: unknown) {
+  const r = fields(report);
+  check(
+    r.fixture === "public-depth-eight" &&
+      r.target === target &&
+      typeof r.loanId === "string" &&
+      /^[1-9]\d*$/.test(r.loanId) &&
+      typeof r.drawHash === "string" &&
+      /^0x[0-9a-f]{64}$/.test(r.drawHash),
+    "Invalid public default evidence identity",
+  );
+  return { r, loanId: BigInt(r.loanId), drawHash: r.drawHash };
+}
+async function checkStageGate(rpc: JsonRpcProvider, state: string) {
+  check(
+    (await rpc.getCode(isolatedDiamond)) === "0x",
+    "Isolated deployment already exists",
+  );
+  const report = await existing<unknown>(
+    join(state, "public-" + target.toLowerCase(), "default-evidence.json"),
+  );
+  const { r, loanId, drawHash } = prerequisiteIdentity(report);
+  const leaf = depthPath.at(-1)!;
+  const p = new Contract(target, abi, rpc);
+  const [loan, draw] = await Promise.all([
+    p.getFunction("loan").staticCall(loanId),
+    rpc.getTransactionReceipt(drawHash),
+  ]);
+  check(
+    loan.status === 3n &&
+      loan.principal === 1n &&
+      loan.borrower === leaf &&
+      loan.sponsor === depthPath.at(-2) &&
+      draw?.status === 1 &&
+      draw.from === leaf &&
+      draw.to === target,
+    "Wrong public default loan or draw",
+  );
+  const events = draw.logs
+    .filter((l) => getAddress(l.address) === target)
+    .map((l) => abi.parseLog(l));
+  const booked = events.filter(
+    (e) => e?.name === "Scheduled" && e.args.loanId === loanId,
+  );
+  const borrows = events.filter(
+    (e) => e?.name === "Borrowed" && e.args.loanId === loanId,
+  );
+  check(
+    booked.length === 1 &&
+      borrows.length === 1 &&
+      booked[0]!.args.payer === loan.payer &&
+      booked[0]!.args.schedule === loan.schedule,
+    "Unmatched public default scheduling receipt",
+  );
+  const terms = await p
+    .getFunction("offerTerms")
+    .staticCall(borrows[0]!.args.offerId);
+  check(
+    terms.applicationId ===
+      id("Heirloan public depth fixture v1:" + target + ":" + leaf) &&
+      terms.loanId === loanId,
+    "Wrong public fixture application",
+  );
+  const proof = await scheduledEvidence(
+    target,
+    loan.payer,
+    loan.schedule,
+    loanId,
+    booked[0]!.args.gasLimit,
+  );
+  check(
+    proof.status === "confirmed" &&
+      proof.block === r.callbackBlock &&
+      proof.block > draw.blockNumber &&
+      proof.txId === r.nativeId &&
+      proof.hash.hex === r.nativeHashHex &&
+      proof.timestamp === r.execution &&
+      proof.scheduleId === r.scheduleId &&
+      r.payer === loan.payer,
+    "Wrong terminal public default receipt",
+  );
+}
+
+export async function relayUnseenGrant(
+  checkPrerequisite: () => Promise<void>,
+  checkBalanceNonceAndBudget: () => Promise<void>,
+  broadcast: () => Promise<unknown>,
+) {
+  await checkPrerequisite();
+  await checkBalanceNonceAndBudget();
+  await broadcast();
 }
 
 async function main() {
@@ -115,20 +259,7 @@ async function main() {
         }),
       );
       if (mode === "--quote") return;
-      check(
-        await existing(
-          join(
-            state,
-            "public-" + deployment!.diamond.toLowerCase(),
-            "default-evidence.json",
-          ),
-        ),
-        "Public default evidence required",
-      );
-      check(
-        (await rpc.getCode(isolatedDiamond)) === "0x",
-        "Isolated deployment already exists",
-      );
+      await checkStageGate(rpc, state);
       const spent = await chainFunding(rpc, [sponsor, ...depthPath]);
       await requireAffordable("isolated", rpc, seed, sponsor, [], spent + fee);
       const nonce = await rpc.getTransactionCount(ADMIN, "pending");
@@ -186,24 +317,31 @@ async function main() {
         return;
       }
       if (!(await rpc.getTransaction(intent.hash))) {
-        check(
-          (await balance()) === BigInt(intent.startingBalance),
-          "Seed funding requirement changed before relay",
+        const retained = intent;
+        await relayUnseenGrant(
+          () => checkStageGate(rpc, state),
+          async () => {
+            check(
+              (await balance()) === BigInt(retained.startingBalance),
+              "Seed funding requirement changed before relay",
+            );
+            check(
+              signed.nonce ===
+                (await rpc.getTransactionCount(ADMIN, "pending")),
+              "Funding nonce changed",
+            );
+            const spent = await chainFunding(rpc, [sponsor, ...depthPath]);
+            await requireAffordable(
+              "isolated",
+              rpc,
+              seed,
+              sponsor,
+              [],
+              spent + BigInt(retained.feeBound),
+            );
+          },
+          () => rpc.broadcastTransaction(retained.raw),
         );
-        check(
-          signed.nonce === (await rpc.getTransactionCount(ADMIN, "pending")),
-          "Funding nonce changed",
-        );
-        const spent = await chainFunding(rpc, [sponsor, ...depthPath]);
-        await requireAffordable(
-          "isolated",
-          rpc,
-          seed,
-          sponsor,
-          [],
-          spent + BigInt(intent.feeBound),
-        );
-        await rpc.broadcastTransaction(intent.raw);
       }
       receipt = await rpc.waitForTransaction(intent.hash, 1, 90000);
     }
@@ -217,10 +355,11 @@ async function main() {
     const { result, parent, group } = await txGroup(intent.hash);
     check(
       result.block_number === receipt.blockNumber &&
-        getAddress(result.from) === ADMIN &&
         getAddress(result.to) === token,
       "Wrong native funding transaction",
     );
+    verifyNativeSender(result.from, await nativeAccount(ADMIN));
+    const feeTinybars = actualNativeFee(group, BigInt(intent.feeBound));
     const native = checkUSDC(group, ADMIN_ID, seedId, Number(intent.units));
     console.log(
       JSON.stringify({
@@ -229,7 +368,8 @@ async function main() {
         tokenUnits: intent.units,
         nativeId: parent.transaction_id,
         tokenTransferTime: native.consensus_timestamp,
-        feeWei: String(receipt.fee),
+        rpcFeeWei: String(receipt.fee),
+        actualFeeTinybars: String(feeTinybars),
       }),
     );
   } finally {

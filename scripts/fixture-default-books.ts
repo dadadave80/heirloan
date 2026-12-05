@@ -80,7 +80,7 @@ async function get<T>(path: string): Promise<T> {
   check(r.ok, "Native source unavailable " + path);
   return (await r.json()) as T;
 }
-async function nativeAccount(alias: string) {
+export async function nativeAccount(alias: string) {
   const a = await get<{
     account: string;
     evm_address: string;
