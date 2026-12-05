@@ -152,14 +152,14 @@ export async function txGroup(hash: string) {
   const parent = matches[0]!;
   const { transactions: group, links } = await get<{
     transactions: Native[];
-    links: { next: string | null };
+    links?: { next: string | null };
   }>("/transactions/" + parent.transaction_id);
   check(
     group.filter(
       (t) =>
         t.consensus_timestamp === parent.consensus_timestamp && t.nonce === 0,
     ).length === 1 &&
-      links.next === null &&
+      (links === undefined || links.next === null) &&
       group.every(
         (t) =>
           t.transaction_id === parent.transaction_id &&
