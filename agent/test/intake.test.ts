@@ -550,3 +550,29 @@ test("a funded legacy offer resumes once and only a verified draw starts termina
   expect(store.outcomeNeedsReview("application")).toBe(true);
   expect(open().takeEvent(200_000)).toBeUndefined();
 });
+
+test("the seed cannot be quoted a paid application for its own credit", async () => {
+  const self = { ...config, sponsor: signer.address };
+  const f = { ...fields, expiry: at + 3600 };
+  const id = applicationId(f, self);
+  const consent = await signer.signTypedData(
+    sponsorship(f.account, id, f.expiry, self),
+  );
+  const { store } = fixture();
+  const response = await intake(
+    new Request("https://example.test/apply", {
+      method: "POST",
+      body: JSON.stringify({ ...f, id, consent }),
+    }),
+    self,
+    store,
+    () => {
+      throw Error("No checkout expected");
+    },
+    async () => {},
+    at * 1000,
+  );
+  expect(response.status).toBe(400);
+  expect(await response.text()).toContain("cannot sponsor itself");
+  expect(store.get(id)).toBeUndefined();
+});
