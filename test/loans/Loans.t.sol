@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {Test} from "forge-std/Test.sol";
+import {Loans} from "../../src/loans/Loans.sol";
+import {ILoans} from "../../src/loans/ILoans.sol";
+import {LoanPayer} from "../../src/loans/LoanPayer.sol";
+import {CreditLib} from "../../src/vault/CreditLib.sol";
+import {VaultLib} from "../../src/vault/VaultLib.sol";
+import {TreeLib} from "../../src/tree/TreeLib.sol";
+import {ERC20} from "@lattice/tokens/ERC20/ERC20.sol";
+import {ERC20Lib} from "@lattice/tokens/ERC20/libraries/ERC20Lib.sol";
+import {AccessControlLib} from "@lattice/access/libraries/AccessControlLib.sol";
+import {InitializableLib} from "@lattice/utils/libraries/InitializableLib.sol";
+import {IHederaScheduleService} from "@lattice/interfaces/external/hedera/IHederaScheduleService.sol";
+import {IERC20} from "@lattice/interfaces/tokens/IERC20.sol";
+
+contract LoanToken is ERC20 {
+    function give(address _receiver, uint256 _amount) external {
+        ERC20Lib._mint(_receiver, _amount);
+    }
+}
+
+contract LoanHarness is Loans {
+    function bootstrap(address _asset, address _root) external {
+        bytes32 slot = InitializableLib.preInitializer();
+        AccessControlLib.__AccessControl_init(msg.sender);
+        InitializableLib.postInitializer(slot);
+        TreeLib.configure(10000, 10000, 10000, 3600);
+        VaultLib.state().token = IERC20(_asset);
+        CreditLib.state().nodes[_root].isRoot = true;
+        ERC20Lib._mint(_root, 10000);
+    }
+
+    function edge(address _p, address _c, uint256 _amount) external {
+        CreditLib.Node storage n = CreditLib.state().nodes[_c];
+        n.parent = _p;
+        n.depth = CreditLib.state().nodes[_p].depth + 1;
+        n.incoming = _amount;
+        CreditLib.state().nodes[_p].outgoing += _amount;
+    }
+
+    function addEarned(address _a, uint256 _amount) external {
+        CreditLib.state().nodes[_a].earned += _amount;
+        CreditLib.state().earned += _amount;
+    }
+
+    function ledger(address _a)
+        external
+        view
+        returns (uint256 free_, uint256 earned_, uint256 shares_, uint256 outstanding_, uint256 payable_)
+    {
+        return (
+            CreditLib.freeCapacity(_a),
+            CreditLib.state().nodes[_a].earned,
+            ERC20Lib.balanceOf(_a),
+            CreditLib.state().outstanding,
+            VaultLib.state().totalPayable
+        );
+    }
+}
+
+contract LoansTest is Test {
+    LoanHarness internal h;
+    LoanToken internal token;
+    address internal constant ROOT = address(0xAA);
+    address internal constant SPONSOR = address(0xBB);
+    address internal constant USER = address(0xCC);
+    address internal constant TREASURY = address(0xDD);
+    address internal constant HSS = address(0x16b);
+    uint256 internal constant RESERVE = 3e8;
+
+    function setUp() public {
+        vm.chainId(296);
+        token = new LoanToken();
+        h = new LoanHarness();
+        h.bootstrap(address(token), ROOT);
+        token.give(address(h), 10000);
+        h.edge(ROOT, SPONSOR, 8000);
+        h.edge(SPONSOR, USER, 5000);
+        h.configureSchedule(8, 600000, RESERVE);
+        h.setPremiumTreasury(TREASURY);
+        vm.mockCall(HSS, abi.encodeWithSelector(IHederaScheduleService.hasScheduleCapacity.selector), abi.encode(true));
+        vm.mockCall(
+            HSS,
+            abi.encodeWithSelector(IHederaScheduleService.scheduleCall.selector),
+            abi.encode(int64(22), address(0xABC))
+        );
+    }
+
+    function makeOffer(address _from, address _to, uint256 _p, uint256 _fee, bytes32 _app)
+        private
+        returns (uint256 id_)
+    {
+        vm.prank(_from);
+        id_ = h.offer(_to, _p, 60, _fee, uint64(block.timestamp + 100), _app);
+        h.fundSchedule{value: RESERVE}(id_);
+    }
+
+    function take(uint256 _id, address _who) private returns (uint256 id_) {
+        vm.prank(_who);
+        id_ = h.borrow(_id, type(uint256).max);
+    }
+
+    function testFuzzRepaymentConservesCashAndNeverTouchesNextLoan(uint96 _raw) public {
+        uint256 fee = bound(_raw, 1, 500);
+        uint256 id = take(makeOffer(SPONSOR, USER, 1000, fee, "a"), USER);
+        ILoans.Loan memory l = h.loan(id);
+        assertEq(l.payer.balance, RESERVE);
+        assertEq(l.schedule, address(0xABC));
+        token.give(USER, fee);
+        vm.startPrank(USER);
+        token.approve(address(h), type(uint256).max);
+        h.repay(id);
+        h.repay(id);
+        vm.stopPrank();
+        uint256 sponsorFee = fee / 5;
+        uint256 earned = (fee - sponsorFee) / 2;
+        assertEq(h.claimable(SPONSOR), sponsorFee);
+        assertEq(h.claimable(TREASURY), fee - sponsorFee - earned);
+        (, uint256 credited,, uint256 outstanding, uint256 owed) = h.ledger(USER);
+        assertEq(credited, earned);
+        assertEq(outstanding, 0);
+        assertEq(owed, fee - earned);
+        vm.prank(SPONSOR);
+        assertEq(h.claim(SPONSOR), sponsorFee);
+        uint256 next = take(makeOffer(SPONSOR, USER, 100, 5, "b"), USER);
+        vm.warp(l.due);
+        h.finalize(id);
+        assertEq(uint8(h.loan(next).status), uint8(ILoans.Status.Active));
+    }
+
+    function testFuzzDefaultBurnsOnlyThisPath(uint96 _amount) public {
+        uint256 p = bound(_amount, 10, 5000);
+        h.addEarned(USER, 3);
+        h.addEarned(SPONSOR, 6);
+        h.addEarned(ROOT, 1);
+        token.give(address(h), 10);
+        uint256 id = take(makeOffer(SPONSOR, USER, p, 20, "a"), USER);
+        vm.expectRevert();
+        h.finalize(id);
+        vm.warp(h.loan(id).due);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.repay(id);
+        h.finalize(id);
+        h.finalize(id);
+        (uint256 free,,, uint256 outstanding,) = h.ledger(USER);
+        assertEq(free, 5003 - p);
+        assertEq(outstanding, 0);
+        (uint256 sponsorFree,,,,) = h.ledger(SPONSOR);
+        assertEq(sponsorFree, 3006);
+        (uint256 rootFree,, uint256 shares,,) = h.ledger(ROOT);
+        assertEq(rootFree, 2001);
+        assertEq(shares, 10000 - p + 10);
+    }
+
+    function testScheduleReservationsAreIsolatedAndUnspentFundingReturnsOnlyToFunder() public {
+        vm.prank(SPONSOR);
+        uint256 id = h.offer(USER, 100, 5, 5, uint64(block.timestamp + 120), "budget");
+        vm.expectRevert(ILoans.InvalidFunding.selector);
+        h.fundSchedule{value: RESERVE - 1}(id);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.borrow(id, 5);
+        uint256 other = makeOffer(SPONSOR, USER, 100, 20, "other");
+        h.fundSchedule{value: RESERVE}(id);
+        h.configureSchedule(9, 999999, RESERVE + 1);
+        ILoans.Offer memory o = h.offerTerms(id);
+        assertEq(o.config.reserve, RESERVE);
+        assertEq(o.config.margin, 8);
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.refundUnusedFunding(id, payable(SPONSOR));
+        vm.expectRevert();
+        h.refundUnusedFunding(id, payable(ROOT));
+        vm.expectRevert();
+        h.fundSchedule{value: RESERVE}(id);
+        uint256 loanId = take(other, USER);
+        assertEq(h.loan(loanId).payer.balance, RESERVE);
+        assertEq(address(h).balance, RESERVE);
+        vm.warp(o.expiresAt);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.borrow(id, 5);
+        uint256 beforeBalance = ROOT.balance;
+        h.refundUnusedFunding(id, payable(ROOT));
+        assertEq(ROOT.balance, beforeBalance + RESERVE);
+        assertEq(address(h).balance, 0);
+        vm.expectRevert();
+        h.refundUnusedFunding(id, payable(ROOT));
+    }
+
+    function testBookingFailureRollsBackDebtOfferAndEscrow() public {
+        uint256 id = makeOffer(SPONSOR, USER, 100, 5, "retry");
+        vm.mockCall(HSS, abi.encodeWithSelector(IHederaScheduleService.hasScheduleCapacity.selector), abi.encode(false));
+        vm.prank(USER);
+        vm.expectRevert(LoanPayer.NoCapacity.selector);
+        h.borrow(id, 5);
+        assertEq(h.offerTerms(id).loanId, 0);
+        assertEq(address(h).balance, RESERVE);
+        assertEq(token.balanceOf(USER), 0);
+        vm.mockCall(HSS, abi.encodeWithSelector(IHederaScheduleService.hasScheduleCapacity.selector), abi.encode(true));
+        vm.mockCall(
+            HSS, abi.encodeWithSelector(IHederaScheduleService.scheduleCall.selector), abi.encode(int64(1), address(0))
+        );
+        vm.prank(USER);
+        vm.expectRevert(abi.encodeWithSelector(LoanPayer.BookingFailed.selector, int64(1)));
+        h.borrow(id, 5);
+        vm.mockCall(
+            HSS,
+            abi.encodeWithSelector(IHederaScheduleService.scheduleCall.selector),
+            abi.encode(int64(22), address(0xABC))
+        );
+        assertEq(take(id, USER), 1);
+        assertEq(token.balanceOf(USER), 100);
+    }
+
+    function testAdminTermsAndTerminalRefund() public {
+        vm.startPrank(USER);
+        vm.expectRevert();
+        h.configureSchedule(8, 200000, 1);
+        vm.expectRevert();
+        h.setPremiumTreasury(USER);
+        vm.expectRevert();
+        h.confirmTerminalReceipt(1, bytes32(uint256(1)));
+        vm.stopPrank();
+        vm.expectRevert();
+        h.configureSchedule(7, 200000, 1);
+        vm.expectRevert();
+        h.configureSchedule(8, 0, 1);
+        vm.expectRevert();
+        h.configureSchedule(8, 15000001, 1);
+        vm.expectRevert();
+        h.configureSchedule(8, 200000, 0);
+        vm.expectRevert();
+        h.setPremiumTreasury(address(0));
+        vm.expectRevert();
+        h.setPremiumTreasury(address(h));
+        (ILoans.ScheduleConfig memory c, address treasury) = h.scheduleConfig();
+        assertEq(c.margin, 8);
+        assertEq(c.gasLimit, 600000);
+        assertEq(c.reserve, RESERVE);
+        assertEq(treasury, TREASURY);
+        uint256 id = take(makeOffer(ROOT, ROOT, 100, 10, "self"), ROOT);
+        ILoans.Loan memory l = h.loan(id);
+        LoanPayer payer = LoanPayer(l.payer);
+        vm.expectRevert();
+        payer.book(id, 100000);
+        vm.expectRevert();
+        payer.release();
+        vm.expectRevert();
+        payer.withdrawRefund(payable(ROOT));
+        vm.expectRevert();
+        h.confirmTerminalReceipt(id, bytes32(uint256(1)));
+        vm.warp(l.due);
+        h.finalize(id);
+        (,, uint256 shares,,) = h.ledger(ROOT);
+        assertEq(shares, 9900);
+        assertEq(l.delegationPremium, 0);
+        vm.expectRevert();
+        h.confirmTerminalReceipt(id, bytes32(uint256(1)));
+        vm.warp(payer.expiry() + 1);
+        vm.expectRevert();
+        h.confirmTerminalReceipt(id, bytes32(0));
+        h.confirmTerminalReceipt(id, bytes32(uint256(1)));
+        vm.prank(ROOT);
+        vm.expectRevert();
+        payer.withdrawRefund(payable(ROOT));
+        vm.expectRevert();
+        payer.withdrawRefund(payable(address(0)));
+        payer.withdrawRefund(payable(ROOT));
+        payer.withdrawRefund(payable(ROOT));
+        assertEq(ROOT.balance, RESERVE);
+        vm.expectRevert();
+        h.confirmTerminalReceipt(id, bytes32(uint256(1)));
+    }
+
+    function testOfferPermissionsReplayAndTransferFailure() public {
+        vm.prank(USER);
+        vm.expectRevert();
+        h.offer(USER, 1, 60, 1, uint64(block.timestamp + 10), "a");
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.offer(USER, 5001, 60, 1, uint64(block.timestamp + 10), "a");
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.offer(USER, 1, 0, 1, uint64(block.timestamp + 10), "a");
+        uint256 id = makeOffer(SPONSOR, USER, 100, 7, "a");
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.offer(USER, 100, 60, 1, uint64(block.timestamp + 10), "a");
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.borrow(id, 7);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.borrow(id, 6);
+        h.setPremiumTreasury(address(0x1234));
+        uint256 live = take(id, USER);
+        assertEq(h.loan(live).treasury, TREASURY);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.borrow(id, 7);
+        vm.prank(USER);
+        vm.expectRevert();
+        h.repay(live);
+        assertEq(uint8(h.loan(live).status), uint8(ILoans.Status.Active));
+        vm.prank(SPONSOR);
+        vm.expectRevert();
+        h.repay(live);
+        vm.expectRevert();
+        h.repay(0);
+        vm.expectRevert();
+        h.finalize(0);
+        vm.expectRevert();
+        h.claim(address(0));
+        assertEq(h.claim(ROOT), 0);
+    }
+
+    function testOwnEarnedAbsorbsEntireLossWithActiveDescendants() public {
+        h.addEarned(USER, 20);
+        token.give(address(h), 20);
+        h.edge(USER, address(0xEE), 2000);
+        uint256 id = take(makeOffer(SPONSOR, USER, 20, 5, "buffer"), USER);
+        vm.warp(h.loan(id).due);
+        h.finalize(id);
+        (uint256 free, uint256 earned,,,) = h.ledger(USER);
+        assertEq(free, 3000);
+        assertEq(earned, 0);
+        (free,,,,) = h.ledger(address(0xEE));
+        assertEq(free, 2000);
+        (free,,,,) = h.ledger(SPONSOR);
+        assertEq(free, 3000);
+    }
+
+    function testDepthEightScheduleBooksExactCallbackAndFinalizesEveryAffectedEdge() public {
+        address parent = USER;
+        address leaf;
+        for (uint160 i = 3; i <= 8; ++i) {
+            leaf = address(0x1000 + i);
+            h.edge(parent, leaf, 4000);
+            if (i != 8) parent = leaf;
+        }
+        uint256 id = makeOffer(parent, leaf, 3000, 100, "deep");
+        uint256 expectedExpiry = block.timestamp + 68;
+        vm.expectCall(HSS, abi.encodeCall(IHederaScheduleService.hasScheduleCapacity, (expectedExpiry, 600000)));
+        vm.expectCall(
+            HSS,
+            abi.encodeCall(
+                IHederaScheduleService.scheduleCall,
+                (address(h), expectedExpiry, 600000, 0, abi.encodeCall(ILoans.finalize, (uint256(1))))
+            )
+        );
+        uint256 live = take(id, leaf);
+        vm.warp(h.loan(live).due);
+        h.finalize(live);
+        for (uint160 i = 3; i < 8; ++i) {
+            (uint256 intermediateFree,,,,) = h.ledger(address(0x1000 + i));
+            assertEq(intermediateFree, 0);
+        }
+        (uint256 leafFree,,,,) = h.ledger(leaf);
+        assertEq(leafFree, 1000);
+        (uint256 rootFree,, uint256 shares,,) = h.ledger(ROOT);
+        assertEq(shares, 7000);
+        assertEq(rootFree, 2000);
+    }
+}
