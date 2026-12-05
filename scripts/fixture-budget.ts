@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   HDNodeWallet,
+  Interface,
   Wallet,
   getAddress,
   id,
@@ -354,6 +355,7 @@ export function bindRequest(
   diamond: string,
   token: string,
   factory: string,
+  path: readonly string[],
 ) {
   const { action, fee } = stepPolicy(scope, req.step);
   const to =
@@ -374,6 +376,15 @@ export function bindRequest(
       "Unexpected funded method",
     );
   else check(req.data === "0x", "Unexpected activation calldata");
+  if (scope === "public" && action === "offer") {
+    check(path.length === 8 && req.from === path[6], "Wrong depth offer sponsor");
+    const abi = new Interface(["function " + selectors.offer]);
+    const [, , , , expiry] = abi.decodeFunctionData("offer", req.data);
+    const leaf = path[7]!;
+    const app = id("Heirloan public depth fixture v1:" + diamond + ":" + leaf);
+    const expected = abi.encodeFunctionData("offer", [leaf, 1, 120, 1, expiry, app]);
+    check(req.data === expected, "Wrong depth offer terms");
+  }
   return fee;
 }
 export type Allowance = {
