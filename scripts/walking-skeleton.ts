@@ -447,8 +447,13 @@ async function main() {
           gasLimit <= 6000000n && gasPrice > 0n && gasPrice <= 4000000000000n,
           "Gas quote exceeds demo limits for " + name,
         );
+        // Leave the borrower enough HBAR to settle even if it pays the quoted origination gas.
+        const budgetGas =
+          name === "borrow" && estimate + 275000n > gasLimit
+            ? estimate + 275000n
+            : gasLimit;
         requireThat(
-          (await balance(from)) >= gasLimit * gasPrice + value,
+          (await balance(from)) >= budgetGas * gasPrice + value,
           "Insufficient test HBAR for " + name,
         );
         const nonce = Number(
@@ -589,7 +594,7 @@ async function main() {
     diamond,
     protocol.encodeFunctionData("repay", [loanId]),
     0n,
-    900000n,
+    275000n,
   );
   const [loan] = await product("loan", [loanId]);
   const [root] = await product("account", [SEED]);
