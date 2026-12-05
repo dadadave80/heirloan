@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Product deployment.** The owner confirmed hbar1 as product upgrade administrator. Foundry’s seven-transaction testnet deployment requires local signer authentication. When resuming, inspect the existing deployment receipts and the predicted Diamond before attempting another broadcast. Keep deposits closed until live routing, native token association and independent review pass.
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -25,6 +23,8 @@ Finish and verify all of sections 2.2 and 2.4. Build the core in demo-path order
 Keep tests and invariants ahead of features. Investigate difficult cases and refactor incorrect designs. Keep main green and deployed after every slice. SPEC.md and the stretch list bound product scope. The prize criteria, integrity rules, owner stop list and blocker reporting remain in force.
 
 ## Verified
+
+- The product Diamond deployed on Hedera testnet at `0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19`, block 43941108. All seven broadcast receipts succeeded. An independent RPC read confirmed the hbar1 admin role and the public register read an empty vault and tree at block 43941118. [Factory receipt](https://hashscan.io/testnet/transaction/0x95dde7fd21035ff3c383c5846dca89775511edbb1c1cdebe86caa20001cc05c6)
 
 - The owner selected the local hbar1 signer as upgrade administrator for the product Diamond on Hedera testnet. The separate funded underwriter operates the seed with no administrator role.
 
@@ -51,4 +51,4 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Complete the product deployment, verify native USDC association, confirm the configured roles and run the deposit, sponsor, borrow and repay sequence. Publish the reconciled register and receipts before closing the walking skeleton.
+Verify native USDC association, independent review findings and configured roles, then run the deposit, sponsor, borrow and repay sequence. Publish the reconciled register and receipts before closing the walking skeleton.
