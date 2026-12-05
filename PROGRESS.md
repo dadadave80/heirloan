@@ -63,3 +63,5 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 Connect verified ENS discovery to the paid application and underwriting flow.
 
 At product block 43941266 the per-edge delegation cap was 0.100000 USDC, the daily cap was 0.500000 USDC, and the loss threshold was 0.050000 USDC over 86,400 seconds. The configured native schedule uses an eight-second margin, 600,000 callback gas and a 3 HBAR reserve. Premiums accrue to the dedicated underwriter. All five accounting totals were zero at this checkpoint. [Schedule configuration](https://hashscan.io/testnet/transaction/0xb8586d9dfdc289730aecdf8cf435cf2ffa4f1e9b99315925ada72dcd734f146c) · [Treasury](https://hashscan.io/testnet/transaction/0x1e46136674d059dcfdc37a1f1caaaef36b72e8ca277e974af0b9c733903532a6) · [Caps](https://hashscan.io/testnet/transaction/0x295295db243130d40317372583e9935da96093f7d38d5ef3399214c44f0ea209)
+
+The first repaid loan is recorded at sequence 1 of the underwriter's HCS topic `0.0.11737491`. Mirror confirmed both the submit authority and the exact published message. Outside revenue remains zero. [Journal evidence](docs/product-deployment.md#public-outcome-journal)
