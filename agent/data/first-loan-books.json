@@ -1,0 +1,263 @@
+{
+  "start": "1796430509.104108104",
+  "end": "1796432312.068665594",
+  "accounts": {
+    "seed": "0.0.11736783",
+    "borrower": "0.0.11736454",
+    "vault": "0.0.11737004",
+    "payer": "0.0.11737219"
+  },
+  "opening": {
+    "0.0.11736783": {
+      "USDC": 1000000,
+      "HBAR": 1854596000
+    },
+    "0.0.11736454": {
+      "USDC": 0,
+      "HBAR": 267052696
+    },
+    "0.0.11737004": {
+      "USDC": 0,
+      "HBAR": 0
+    },
+    "0.0.11737219": {
+      "USDC": 0,
+      "HBAR": 0
+    }
+  },
+  "closing": {
+    "0.0.11736783": {
+      "USDC": 9000,
+      "HBAR": 632007726
+    },
+    "0.0.11736454": {
+      "USDC": 0,
+      "HBAR": 223638770
+    },
+    "0.0.11737004": {
+      "USDC": 991000,
+      "HBAR": 0
+    },
+    "0.0.11737219": {
+      "USDC": 0,
+      "HBAR": 300000000
+    }
+  },
+  "lines": [
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431332-876471407",
+      "timestamp": "1796431340.129800104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 145404000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431345-978079756",
+      "timestamp": "1796431349.945980104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 26271200,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "capital",
+      "transactionId": "0.0.7314364-1796431345-978079756",
+      "timestamp": "1796431349.945980107",
+      "payer": "0.0.11736783",
+      "seller": "0.0.11737004",
+      "amount": 990000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431350-134762027",
+      "timestamp": "1796431356.066138104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 4200000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "gasFunding",
+      "transactionId": "0.0.7314364-1796431350-134762027",
+      "timestamp": "1796431356.066138104",
+      "payer": "0.0.11736783",
+      "seller": "0.0.11736454",
+      "amount": 400000000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431358-767795069",
+      "timestamp": "1796431362.533426621",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 7373600,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "prefund",
+      "transactionId": "0.0.7314364-1796431358-767795069",
+      "timestamp": "1796431362.533426622",
+      "payer": "0.0.11736783",
+      "seller": "0.0.11736454",
+      "amount": 1000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431361-468155174",
+      "timestamp": "1796431368.630759104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 46690200,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431370-438149769",
+      "timestamp": "1796431374.389730104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 64858400,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431375-902479943",
+      "timestamp": "1796431382.994677104",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 11464800,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "reserve",
+      "transactionId": "0.0.7314364-1796431375-902479943",
+      "timestamp": "1796431382.994677104",
+      "payer": "0.0.11736783",
+      "seller": "0.0.11737004",
+      "amount": 300000000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431381-904849480",
+      "timestamp": "1796431388.753241745",
+      "payer": "0.0.11736454",
+      "seller": "network",
+      "amount": 145401600,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431508-345405512",
+      "timestamp": "1796431512.920761879",
+      "payer": "0.0.11736783",
+      "seller": "network",
+      "amount": 4200000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "gasFunding",
+      "transactionId": "0.0.7314364-1796431508-345405512",
+      "timestamp": "1796431512.920761879",
+      "payer": "0.0.11736783",
+      "seller": "0.0.11736454",
+      "amount": 212126074,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431514-002569833",
+      "timestamp": "1796431518.800788579",
+      "payer": "0.0.11736454",
+      "seller": "network",
+      "amount": 474208200,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "reserve",
+      "transactionId": "0.0.7314364-1796431514-002569833",
+      "timestamp": "1796431518.800788579",
+      "payer": "0.0.11737004",
+      "seller": "0.0.11737219",
+      "amount": 300000000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "draw",
+      "transactionId": "0.0.7314364-1796431514-002569833",
+      "timestamp": "1796431518.800788585",
+      "payer": "0.0.11737004",
+      "seller": "0.0.11736454",
+      "amount": 10000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "network",
+      "transactionId": "0.0.7314364-1796431519-413623937",
+      "timestamp": "1796431524.412570747",
+      "payer": "0.0.11736454",
+      "seller": "network",
+      "amount": 35930200,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "principal",
+      "transactionId": "0.0.7314364-1796431519-413623937",
+      "timestamp": "1796431524.412570750",
+      "payer": "0.0.11736454",
+      "seller": "0.0.11737004",
+      "amount": 10000,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "sponsor",
+      "transactionId": "0.0.7314364-1796431519-413623937",
+      "timestamp": "1796431524.412570750",
+      "payer": "0.0.11736454",
+      "seller": "0.0.11737004",
+      "amount": 200,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "retained",
+      "transactionId": "0.0.7314364-1796431519-413623937",
+      "timestamp": "1796431524.412570750",
+      "payer": "0.0.11736454",
+      "seller": "0.0.11737004",
+      "amount": 400,
+      "counterparty": "in-house"
+    },
+    {
+      "kind": "earned",
+      "transactionId": "0.0.7314364-1796431519-413623937",
+      "timestamp": "1796431524.412570750",
+      "payer": "0.0.11736454",
+      "seller": "0.0.11737004",
+      "amount": 400,
+      "counterparty": "in-house"
+    }
+  ],
+  "receiptNonces": {
+    "1796431340.129800104": 0,
+    "1796431349.945980104": 0,
+    "1796431349.945980107": 3,
+    "1796431356.066138104": 0,
+    "1796431362.533426621": 0,
+    "1796431362.533426622": 1,
+    "1796431368.630759104": 0,
+    "1796431374.389730104": 0,
+    "1796431382.994677104": 0,
+    "1796431388.753241745": 0,
+    "1796431512.920761879": 0,
+    "1796431518.800788579": 0,
+    "1796431518.800788585": 6,
+    "1796431524.412570747": 0,
+    "1796431524.412570750": 3
+  }
+}
