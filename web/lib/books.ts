@@ -382,7 +382,9 @@ async function checkPublishedSettlements(lines: Book[], request: typeof fetch) {
                   ts +
                   "&topic0=" +
                   event +
-                  "&limit=100",
+                  "&topic1=0x" +
+                  BigInt(l.loanId!).toString(16).padStart(64, "0") +
+                  "&limit=2",
               ),
             ]);
             if (result.links.next) throw Error("Ambiguous default event page");
