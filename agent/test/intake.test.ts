@@ -509,3 +509,44 @@ test("Mirror confirmation requires the native receipt, consensus time, memo and 
   ).toBe("pending");
   expect((await receipt([], "1700000241.000000000")).status).toBe("failed");
 });
+
+test("a funded legacy offer resumes once and only a verified draw starts terminal observation", () => {
+  const db = new Database(":memory:");
+  const open = () =>
+    new Store(
+      {
+        exec: (q, ...args) =>
+          db.query(q).all(...args) as Record<string, unknown>[],
+      },
+      (fn) => db.transaction(fn)(),
+    );
+  open();
+  db.query("INSERT INTO events(app,kind,state,next) VALUES(?,?,?,NULL)").run(
+    "application",
+    "offer",
+    JSON.stringify({ status: "funded", offerId: "17" }),
+  );
+  const store = open();
+  const draw = store.takeEvent(1)!;
+  expect(draw.kind).toBe("loan-active");
+  expect(draw.state).toEqual({ offerId: "17" });
+  expect(
+    store.saveEvent(
+      draw,
+      { offerId: "17", record: { body: { state: "active" } } },
+      null,
+    ),
+  ).toBe(true);
+  const terminal = open().takeEvent(2)!;
+  expect(terminal.kind).toBe("loan-terminal");
+  expect(terminal.state).toEqual({ offerId: "17", activePublished: true });
+  expect(
+    store.saveEvent(
+      terminal,
+      { offerId: "17", status: "review-required" },
+      null,
+    ),
+  ).toBe(true);
+  expect(store.outcomeNeedsReview("application")).toBe(true);
+  expect(open().takeEvent(200_000)).toBeUndefined();
+});

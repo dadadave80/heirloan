@@ -511,6 +511,7 @@ export default async function Books() {
           <a href="/books" aria-current="page">
             Books
           </a>
+          <a href="/apply">Apply</a>
         </nav>
         <span>Hedera testnet</span>
       </header>

@@ -6,7 +6,7 @@ import {
   Interface,
   JsonRpcProvider,
   Wallet,
-  HDNodeWallet,
+  id,
   getAddress,
   type TransactionReceipt,
 } from "ethers";
@@ -27,7 +27,6 @@ import {
   HBAR,
   TINY,
   existing,
-  verifyFixtureRoot,
 } from "./fixture-transactions";
 const productAddress = "0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19",
   seed = "0x27948195325941D2Cb528c075338335EdF02c79C",
@@ -127,12 +126,24 @@ async function verifyWithdrawal(
     );
     return BigInt(group[0].amount);
   }
+  const recipient = fields(await mirrorJson("/accounts/" + seed));
+  check(
+    getAddress(
+      text(recipient.evm_address, /^0x[0-9a-f]{40}$/i, "refund receiver alias"),
+    ) === seed && recipient.deleted === false,
+    "Wrong native refund receiver",
+  );
+  const receiverId = text(
+    recipient.account,
+    /^0\.0\.[1-9]\d*$/,
+    "refund receiver ID",
+  );
   const amounts = refundAmounts(
     events[0].args.amount,
     await rpc.getBalance(payerAddress, result.blockNumber - 1),
     await rpc.getBalance(payerAddress, result.blockNumber),
     amount(payerId),
-    amount("0.0.11736783"),
+    amount(receiverId),
     BigInt(fee),
   );
   console.log(
@@ -172,6 +183,7 @@ async function main() {
         target: string;
         loanId: string;
         attestationDigest: string;
+        positions: unknown;
       }>(join(dir, "default-evidence.json"));
       check(
         report?.fixture === "public-depth-eight" &&
@@ -181,24 +193,23 @@ async function main() {
       );
       loanId = BigInt(report.loanId);
       fixtureDigest = report.attestationDigest;
-      const root = await Wallet.fromEncryptedJson(
-        await readFile(
-          join(home, ".env-conservation", "children.json"),
-          "utf8",
-        ),
-        await readFile(join(home, ".env-s4-buyer", "password"), "utf8"),
+      const path = rows(report.positions).map((p) =>
+        getAddress(text(fields(p).who, /^0x[0-9a-f]{40}$/i, "fixture account")),
       );
-      check(root instanceof HDNodeWallet, "Unexpected fixture wallet");
-      verifyFixtureRoot(root);
-      borrower = root.deriveChild(27).address;
-      recipients = [
-        seed,
-        "0x81529584971717651fF63780c13287a8dC49873a",
-        ...Array.from(
-          { length: 8 },
-          (_, i) => root.deriveChild(20 + i).address,
-        ),
-      ];
+      check(
+        path.length === 9 &&
+          path[0] === seed &&
+          id(
+            path
+              .slice(1)
+              .map((a) => a.toLowerCase())
+              .join(","),
+          ) ===
+            "0x1724c8dc46e81a2ff98833a3cbef985bfc31b0fdc8e559aa5ee0009d4186ea0b",
+        "Incorrect public fixture path",
+      );
+      borrower = path[8]!;
+      recipients = [...path, "0x81529584971717651fF63780c13287a8dC49873a"];
     }
     const product = new Contract(productAddress, iface, rpc),
       l = await product.getFunction("loan").staticCall(loanId),

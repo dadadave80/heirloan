@@ -186,13 +186,7 @@ export class FixtureTransactions {
     readonly rpc: JsonRpcProvider,
     readonly dir: string,
     readonly broadcast: boolean,
-  ) {
-    if (broadcast)
-      check(
-        process.env.HEIRLOAN_FIXTURE_HOME,
-        "Set the canonical fixture home for every signing or relay operation",
-      );
-  }
+  ) {}
   async send(
     key: string,
     signer: Signer,
@@ -253,6 +247,10 @@ export class FixtureTransactions {
         console.log(JSON.stringify({ fundingRequest: handle }));
       }
       if (!this.broadcast) return null;
+      check(
+        process.env.HEIRLOAN_FIXTURE_HOME,
+        "Set the canonical fixture home for every signing or relay operation",
+      );
       check(
         balance >= needed,
         "Top up only the printed measured shortfall for " +
@@ -321,6 +319,10 @@ export class FixtureTransactions {
     }
     if (!receipt) {
       if (!(await this.rpc.getTransaction(pending.hash))) {
+        check(
+          process.env.HEIRLOAN_FIXTURE_HOME,
+          "Set the canonical fixture home for every signing or relay operation",
+        );
         if (reserveWei > 0n)
           check(
             (await this.rpc.getBalance(signer.address)) >=
