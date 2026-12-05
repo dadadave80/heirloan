@@ -24,6 +24,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- Both in-house ENSv2 identities published their operating-account proofs, Hedera payment addresses, USDC preferences and public register links. Normal discovery verified them at Sepolia block 12,272,905 and Hedera block 43,942,330. Both proofs expire at 2027-01-04 01:04:36 UTC. [Read commands and receipts](agent/src/identity/README.md)
+
 - The funded register is [live without a wallet](https://heirloan.vercel.app). It showed the seed limit of 0.980000 USDC, the borrower limit of 0.010400 USDC, and zero outstanding. The hosted page passed automated accessibility checks and width checks at 320, 390 and 1440 pixels. Four fresh throttled laptop runs measured LCP of 2.836, 2.236, 2.068 and 2.152 seconds (sample p75 2.236 s), CLS 0 and sampled interactions of 16–24 ms. These are lab measurements. Field INP remains unmeasured.
 - The owner confirmed a Free-plan Groq organization, and the local project credential authenticated to the model-list endpoint. Live inference is restricted to that free allowance. Cloudflare device sign-in for the worker succeeded.
 
@@ -58,6 +60,6 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Ship the common verification command and continue the application, ENS discovery and underwriting path.
+Connect verified ENS discovery to the paid application and underwriting flow.
 
 At product block 43941266 the per-edge delegation cap was 0.100000 USDC, the daily cap was 0.500000 USDC, and the loss threshold was 0.050000 USDC over 86,400 seconds. The configured native schedule uses an eight-second margin, 600,000 callback gas and a 3 HBAR reserve. Premiums accrue to the dedicated underwriter. All five accounting totals were zero at this checkpoint. [Schedule configuration](https://hashscan.io/testnet/transaction/0xb8586d9dfdc289730aecdf8cf435cf2ffa4f1e9b99315925ada72dcd734f146c) · [Treasury](https://hashscan.io/testnet/transaction/0x1e46136674d059dcfdc37a1f1caaaef36b72e8ca277e974af0b9c733903532a6) · [Caps](https://hashscan.io/testnet/transaction/0x295295db243130d40317372583e9935da96093f7d38d5ef3399214c44f0ea209)
