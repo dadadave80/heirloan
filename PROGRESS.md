@@ -2,6 +2,9 @@
 
 ## Needs you
 
+- **Scoped ENS operator.** The seed endpoint update requires local dave1 Touch ID. Automated child registration also needs the owner's decision on a separate Sepolia signer, its seed-subtree grants and its bounded test ETH funding.
+- **Fixture funds.** The owner authorized up to 50 additional test HBAR for the 20-child conservation and depth-eight default checks. The public product will demonstrate a below-threshold default. An isolated testnet instance using the same facet code and limits will exercise the 24-hour pause. The proposed additional 0.050000 test USDC for that isolated deposit and the separate second-level borrower funding are awaiting owner decisions.
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -65,6 +68,15 @@ Connect verified ENS discovery to the paid application and underwriting flow.
 At product block 43941266 the per-edge delegation cap was 0.100000 USDC, the daily cap was 0.500000 USDC, and the loss threshold was 0.050000 USDC over 86,400 seconds. The configured native schedule uses an eight-second margin, 600,000 callback gas and a 3 HBAR reserve. Premiums accrue to the dedicated underwriter. All five accounting totals were zero at this checkpoint. [Schedule configuration](https://hashscan.io/testnet/transaction/0xb8586d9dfdc289730aecdf8cf435cf2ffa4f1e9b99315925ada72dcd734f146c) · [Treasury](https://hashscan.io/testnet/transaction/0x1e46136674d059dcfdc37a1f1caaaef36b72e8ca277e974af0b9c733903532a6) · [Caps](https://hashscan.io/testnet/transaction/0x295295db243130d40317372583e9935da96093f7d38d5ef3399214c44f0ea209)
 
 The first repaid loan is recorded at sequence 1 of the underwriter's HCS topic `0.0.11737491`. Mirror confirmed both the submit authority and the exact published message. Outside revenue remains zero. [Journal evidence](docs/product-deployment.md#public-outcome-journal)
+
+
+## First paid application
+
+Protected main deployed the public underwriting service and books. The in-house borrower paid 0.001000 test USDC after receiving HTTP 402. Mirror confirmed exactly one payer debit and one seed credit. A replay of the same application returned the original settlement. The facilitator paid the 0.02495895 test HBAR network fee. The seed had supplied the applicant's 0.001000 test USDC, so the subsidy and fee cancel in the seed's USDC income and outside revenue stays zero.
+
+Groq used the verified Free organization. The applicant had one repayment and a thin history. The model estimated a 50% probability of default over the two-hour term. For a principal of 0.010000 test USDC, the policy declined and spent zero on a risk check. HCS sequence 26 records the fee, and 27–31 reconstruct the decision. The public books can replay it and change the hypothetical check price or principal independently of the recorded result.
+
+[Public status and receipt](https://agent.heirloan.workers.dev/applications/0xc57912a1b54b3731d5b0ada5a5f5a405e535f2537bc2cf78d0c9191468a6340e) · [Native settlement](https://hashscan.io/testnet/transaction/1796435357.807179238) · [Public books](https://heirloan.vercel.app/books) · [Application fee record](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/26)
 
 ## ENS application discovery
 
