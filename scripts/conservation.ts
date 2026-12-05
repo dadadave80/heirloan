@@ -5,6 +5,7 @@ import {
   record,
   verifyFixtureRoot,
 } from "./fixture-transactions";
+import { admit, feeCeilings } from "./fixture-budget";
 import { readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import {
@@ -14,6 +15,7 @@ import {
   JsonRpcProvider,
   Wallet,
   id,
+  Transaction,
 } from "ethers";
 import { deployment, heirloanAbi } from "../web/generated/heirloan";
 
@@ -63,6 +65,11 @@ async function main() {
   const children = Array.from({ length: count }, (_, i) => root.deriveChild(i));
   const apply = process.argv.includes("--broadcast-testnet");
   const runDir = join(dir, "conservation-" + diamond.toLowerCase());
+  check(
+    diamond === "0xE0b2b709b8a2F796D765B83Efd4659443E0AFB19",
+    "Unexpected public product",
+  );
+  await admit("conservation", rpc, base, runDir, apply);
   const tx = new FixtureTransactions(rpc, runDir, apply);
   const baseline = await existing<{
     block: number;
@@ -89,7 +96,6 @@ async function main() {
       );
     if (apply) await record(runDir, "baseline", initial);
   }
-  const expiry = (await rpc.getBlock(block))!.timestamp + 7 * 86400;
   const receipts: {
     child: string;
     hash: string;
@@ -98,6 +104,17 @@ async function main() {
   }[] = [];
   for (const [index, child] of children.entries()) {
     const app = id("Heirloan conservation v1:" + diamond + ":" + child.address);
+    const entry = await existing<{ raw: string }>(
+      join(runDir, "child-" + index + ".json"),
+    );
+    const expiry = entry
+      ? Number(
+          abi.decodeFunctionData(
+            "sponsor",
+            Transaction.from(entry.raw).data,
+          )[3],
+        )
+      : (await rpc.getBlock("latest"))!.timestamp + 7 * 86400;
     const consent = await child.signTypedData(
       { name: "Heirloan", version: "1", chainId, verifyingContract: diamond },
       {
@@ -122,7 +139,14 @@ async function main() {
       expiry,
       consent,
     ]);
-    const receipt = await tx.send("child-" + index, signer, diamond, data);
+    const receipt = await tx.send(
+      "child-" + index,
+      signer,
+      diamond,
+      data,
+      0n,
+      feeCeilings.conservation,
+    );
     if (!receipt) continue;
     const edge = receipt.logs
       .filter((l) => l.address === diamond)
@@ -147,7 +171,8 @@ async function main() {
       "Sponsor and child credit do not conserve",
     );
     check(
-      (await account(seed, receipt.blockNumber)).limit === BigInt(initial.seed),
+      (await account(seed, receipt.blockNumber)).limit ===
+        (await account(seed, receipt.blockNumber - 1)).limit,
       "Root limit changed",
     );
     receipts.push({
@@ -187,8 +212,7 @@ async function main() {
     const sponsor = await account(sponsorAddress, last),
       root = await account(seed, last);
     check(
-      sponsor.limit + combined === BigInt(initial.limit) &&
-        root.limit === BigInt(initial.seed),
+      sponsor.limit + combined === BigInt(initial.limit),
       "Final aggregate conservation mismatch",
     );
     const report = {

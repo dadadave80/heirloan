@@ -84,6 +84,8 @@ export class FixtureTransactions {
     to: string,
     data: string,
     value = 0n,
+    maxFeeWei?: bigint,
+    reserveWei = 0n,
   ): Promise<TransactionReceipt | null> {
     let pending = await existing<Pending>(join(this.dir, key + ".json"));
     if (!pending) {
@@ -97,7 +99,11 @@ export class FixtureTransactions {
           key === "deploy" ? 6_000_000n : 4_000_000n,
         ),
         balance = await this.rpc.getBalance(signer.address),
-        needed = gasLimit * price + value;
+        needed = gasLimit * price + value + reserveWei;
+      check(
+        maxFeeWei === undefined || gasLimit * price <= maxFeeWei,
+        "Quoted gas exceeds the stage limit for " + key,
+      );
       console.log(
         JSON.stringify({
           step: key,
@@ -137,6 +143,19 @@ export class FixtureTransactions {
           signer.address +
           "; retry the same step",
       );
+      const nonce = await this.rpc.getTransactionCount(
+        signer.address,
+        "pending",
+      );
+      const reservation = await record(
+        join(dirname(this.dir), "signer-nonces", signer.address),
+        String(nonce),
+        { scope: basename(this.dir), key },
+      );
+      check(
+        reservation.scope === basename(this.dir) && reservation.key === key,
+        "Another fixture step already reserved this signer nonce. Reconcile it first.",
+      );
       const raw = await signer.signTransaction({
         chainId: 296,
         type: 0,
@@ -145,7 +164,7 @@ export class FixtureTransactions {
         value,
         gasPrice: price,
         gasLimit,
-        nonce: await this.rpc.getTransactionCount(signer.address, "pending"),
+        nonce,
       });
       pending = await record(this.dir, key, { raw, hash: keccak256(raw) });
     }
@@ -159,10 +178,27 @@ export class FixtureTransactions {
         signed.hash === pending.hash,
       "Saved fixture transaction differs from intent",
     );
+    check(
+      maxFeeWei === undefined ||
+        signed.gasLimit * (signed.gasPrice ?? 0n) <= maxFeeWei,
+      "Recorded gas exceeds the stage limit",
+    );
     let receipt = await this.rpc.getTransactionReceipt(pending.hash);
     if (!receipt && !this.broadcast) {
       console.log(JSON.stringify({ step: key, pending: pending.hash }));
       return null;
+    }
+    if (
+      !receipt &&
+      (await this.rpc.getTransactionCount(signer.address, "latest")) >
+        signed.nonce
+    ) {
+      receipt = await this.rpc.getTransactionReceipt(pending.hash);
+      check(
+        receipt,
+        "Fixture transaction superseded or not yet indexed; preserve its journal and reconcile signer nonce " +
+          signed.nonce,
+      );
     }
     if (!receipt) {
       if (!(await this.rpc.getTransaction(pending.hash)))

@@ -1,0 +1,344 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  HDNodeWallet,
+  Wallet,
+  getAddress,
+  id,
+  type JsonRpcProvider,
+} from "ethers";
+import {
+  check,
+  TINY,
+  HBAR,
+  verifyFixtureRoot,
+  existing,
+  record,
+} from "./fixture-transactions";
+import {
+  fields,
+  rows,
+  text,
+  mirrorJson,
+  type Retrieve,
+} from "./schedule-evidence";
+
+// Public Mirror watermark captured before the first authorized fixture transfer.
+export const FUNDING_ANCHOR = "1796436124.626372104";
+export const ADMIN = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd",
+  ADMIN_ID = "0.0.10499114";
+const origin = "https://testnet.mirrornode.hedera.com";
+export function fundingDebit(x: unknown, recipients: ReadonlySet<string>) {
+  const tx = fields(x);
+  text(tx.consensus_timestamp, /^\d{10}\.\d{9}$/, "funding time");
+  const legs = rows(tx.transfers).map(fields);
+  const debit = legs
+    .filter((t) => t.account === ADMIN_ID)
+    .reduce((n, t) => {
+      check(
+        typeof t.amount === "number" && Number.isSafeInteger(t.amount),
+        "Invalid admin amount",
+      );
+      return n - BigInt(t.amount);
+    }, 0n);
+  if (debit <= 0n) return 0n;
+  const funded = legs.some(
+    (t) =>
+      typeof t.account === "string" &&
+      recipients.has(t.account) &&
+      typeof t.amount === "number" &&
+      t.amount > 0,
+  );
+  // Include failed account charges conservatively even when the intended recipient received nothing.
+  return funded || tx.result !== "SUCCESS" ? debit * TINY : 0n;
+}
+export async function chainFunding(
+  rpc: JsonRpcProvider,
+  recipients: readonly string[],
+  load: Retrieve = mirrorJson,
+) {
+  const tip = fields(
+    rows(fields(await load("/blocks?order=desc&limit=1")).blocks)[0],
+  );
+  const height = Number(tip.number),
+    until = text(
+      fields(tip.timestamp).to,
+      /^\d{10}\.\d{9}$/,
+      "funding watermark",
+    );
+  check(
+    Number.isSafeInteger(height) && until >= FUNDING_ANCHOR,
+    "Stale Mirror funding watermark",
+  );
+  const [indexed, latest, pending] = await Promise.all([
+    rpc.getTransactionCount(ADMIN, height),
+    rpc.getTransactionCount(ADMIN, "latest"),
+    rpc.getTransactionCount(ADMIN, "pending"),
+  ]);
+  check(
+    indexed === latest && pending === latest,
+    "Wait for hbar1 nonce and Mirror funding records to reconcile",
+  );
+  const ids = new Set<string>();
+  for (const a of recipients) {
+    const res = await fetch(origin + "/api/v1/accounts/" + a, {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (res.status === 404) continue;
+    check(res.ok, "Funding account lookup unavailable");
+    const row = fields(await res.json());
+    check(
+      getAddress(
+        text(row.evm_address, /^0x[0-9a-f]{40}$/i, "funding alias"),
+      ) === a,
+      "Funding account alias mismatch",
+    );
+    ids.add(text(row.account, /^0\.0\.[1-9]\d*$/, "funding account"));
+  }
+  let path: string | null =
+      "/transactions?account.id=" +
+      ADMIN_ID +
+      "&order=asc&limit=100&timestamp=gt:" +
+      FUNDING_ANCHOR +
+      "&timestamp=lte:" +
+      until,
+    total = 0n;
+  while (path) {
+    const page = fields(await load(path));
+    for (const t of rows(page.transactions)) total += fundingDebit(t, ids);
+    const link = fields(page.links).next;
+    check(
+      link === null ||
+        (typeof link === "string" && link.startsWith("/api/v1/transactions?")),
+      "Unexpected funding pagination",
+    );
+    path = link === null ? null : link.slice(7);
+  }
+  return total;
+}
+export function valueNeeded(required: bigint, balance: bigint) {
+  return required > balance ? required - balance : 0n;
+}
+export const ceiling = (millihbar: number) =>
+  (BigInt(millihbar) * HBAR) / 1000n;
+export const feeCeilings = {
+  conservation: ceiling(720),
+  edge: ceiling(750),
+  deploy: ceiling(12800),
+  configure: ceiling(550),
+  approve: ceiling(2000),
+  deposit: ceiling(500),
+  offer: ceiling(600),
+  fund: ceiling(400),
+  borrow: ceiling(6400),
+  associate: ceiling(2100),
+  reset: ceiling(300),
+  topup: ceiling(220),
+};
+
+type Scope = "public" | "isolated" | "conservation";
+type Req = {
+  scope: string;
+  step: string;
+  from: string;
+  to: string;
+  data: string;
+  value: string;
+};
+export const firstFundingFee = ceiling(1800);
+const selectors: Record<string, string> = {
+  sponsor: "sponsor(address,uint256,bytes32,uint64,bytes)",
+  offer: "offer(address,uint256,uint64,uint256,uint64,bytes32)",
+  fund: "fundSchedule(uint256)",
+  borrow: "borrow(uint256,uint256)",
+  deploy:
+    "deployStrict((bytes32,uint64,bytes4[])[],(address,uint8,bytes4[])[],address,bytes,bytes32)",
+  limits: "configureLimits(uint256,uint256,uint256,uint64)",
+  schedule: "configureSchedule(uint64,uint256,uint256)",
+  treasury: "setPremiumTreasury(address)",
+  "allow-seed": "setSeed(address,bool)",
+  approve: "approve(address,uint256)",
+  deposit: "deposit(uint256,address)",
+  reset: "resetBreaker()",
+  associate: "associate()",
+};
+export function stepPolicy(scope: Scope, step: string) {
+  if (scope === "conservation") {
+    check(/^child-(?:[0-9]|1[0-9])$/.test(step), "Unknown conservation step");
+    return { action: "sponsor", fee: feeCeilings.conservation };
+  }
+  if (scope === "public" && /^edge-[1-8]$/.test(step))
+    return { action: "sponsor", fee: feeCeilings.edge };
+  if (scope === "public" && (step === "associate" || step === "activate"))
+    return { action: step, fee: feeCeilings.associate };
+  if (["offer", "fund", "borrow"].includes(step))
+    return {
+      action: step,
+      fee:
+        step === "offer"
+          ? feeCeilings.offer
+          : step === "fund"
+            ? feeCeilings.fund
+            : feeCeilings.borrow,
+    };
+  check(scope === "isolated", "Unknown public fixture step");
+  if (["limits", "schedule", "treasury", "allow-seed"].includes(step))
+    return { action: step, fee: feeCeilings.configure };
+  check(
+    step === "deploy" ||
+      step === "approve" ||
+      step === "deposit" ||
+      step === "reset",
+    "Unknown isolated fixture step",
+  );
+  return { action: step, fee: feeCeilings[step] };
+}
+export function bindRequest(
+  req: Req,
+  scope: Scope,
+  diamond: string,
+  token: string,
+  factory: string,
+) {
+  const { action, fee } = stepPolicy(scope, req.step);
+  const to =
+    action === "deploy"
+      ? factory
+      : action === "associate" || action === "approve"
+        ? token
+        : action === "activate"
+          ? req.from
+          : diamond;
+  check(
+    req.to === to && req.value === String(action === "fund" ? 3n * HBAR : 0n),
+    "Funding target or value outside scope",
+  );
+  if (action !== "activate")
+    check(
+      req.data.slice(0, 10) === id(selectors[action]!).slice(0, 10),
+      "Unexpected funded method",
+    );
+  else check(req.data === "0x", "Unexpected activation calldata");
+  return fee;
+}
+export type Allowance = {
+  address: string;
+  cost: bigint;
+  topups: number;
+  fresh: boolean;
+};
+export function openingAllowances(
+  scope: Scope,
+  seed: string,
+  buyer: string,
+  path: readonly string[],
+): Allowance[] {
+  const f = feeCeilings;
+  if (scope === "conservation")
+    return [
+      { address: buyer, cost: 20n * f.conservation, topups: 20, fresh: false },
+    ];
+  if (scope === "isolated")
+    return [
+      {
+        address: seed,
+        cost:
+          f.deploy +
+          4n * f.configure +
+          f.approve +
+          f.deposit +
+          f.offer +
+          f.fund +
+          3n * HBAR +
+          f.borrow +
+          f.reset,
+        topups: 11,
+        fresh: false,
+      },
+    ];
+  check(path.length === 8, "Expected eight dedicated depth signers");
+  return [
+    {
+      address: seed,
+      cost: f.edge + f.fund + 3n * HBAR,
+      topups: 2,
+      fresh: false,
+    },
+    ...path.map((address, i) => ({
+      address,
+      cost:
+        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.offer : 0n),
+      topups: i === 6 || i === 7 ? 3 : 2,
+      fresh: true,
+    })),
+  ];
+}
+export async function requireAffordable(
+  scope: Scope,
+  rpc: JsonRpcProvider,
+  seed: string,
+  buyer: string,
+  path: readonly string[],
+  spent: bigint,
+) {
+  let gross = 0n,
+    need = 0n;
+  for (const a of openingAllowances(scope, seed, buyer, path)) {
+    const balance = await rpc.getBalance(a.address);
+    gross += a.cost;
+    const deficit = valueNeeded(a.cost, balance);
+    if (deficit > 0n) {
+      const creation =
+        a.fresh && balance === 0n ? firstFundingFee - feeCeilings.topup : 0n;
+      need += deficit + BigInt(a.topups) * feeCeilings.topup + creation;
+    }
+  }
+  console.log(
+    JSON.stringify({
+      fixture: scope,
+      totalSignedOperationCeilingsWei: String(gross),
+      maxAdditionalFundingIncludingFeesWei: String(need),
+      knownPriorFundingWei: String(spent),
+    }),
+  );
+  check(
+    spent + need <= 50n * HBAR,
+    "Whole fixture exceeds remaining 50 HBAR allowance. No live start authorized at these bounds.",
+  );
+}
+
+export async function admit(
+  scope: Scope,
+  rpc: JsonRpcProvider,
+  base: string,
+  dir: string,
+  write: boolean,
+) {
+  if (await existing(join(dir, "admission.json"))) return;
+  if (write)
+    check(
+      Boolean(process.env.HEIRLOAN_FIXTURE_HOME),
+      "Set HEIRLOAN_FIXTURE_HOME to the canonical journal directory",
+    );
+  const root = await Wallet.fromEncryptedJson(
+    await readFile(join(base, ".env-conservation", "children.json"), "utf8"),
+    await readFile(join(base, ".env-s4-buyer", "password"), "utf8"),
+  );
+  check(root instanceof HDNodeWallet, "Wrong fixture derivation");
+  verifyFixtureRoot(root);
+  const path = Array.from(
+    { length: 8 },
+    (_, i) => root.deriveChild(20 + i).address,
+  );
+  const projectSeed = "0x27948195325941D2Cb528c075338335EdF02c79C",
+    buyer = "0x81529584971717651fF63780c13287a8dC49873a";
+  const spent = await chainFunding(rpc, [projectSeed, buyer, ...path]);
+  await requireAffordable(scope, rpc, projectSeed, buyer, path, spent);
+  if (write)
+    await record(dir, "admission", {
+      scope,
+      priorFundingWei: String(spent),
+      fundingAnchor: FUNDING_ANCHOR,
+    });
+}

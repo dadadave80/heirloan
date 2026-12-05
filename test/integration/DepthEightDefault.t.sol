@@ -16,7 +16,7 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
     address internal sibling;
     uint256 internal constant PRINCIPAL = 50_000;
     uint256 internal constant INITIAL = 990_000;
-    uint256 internal constant EDGE = 60_000;
+    uint256 internal edge;
 
     function setUp() public {
         admin = makeAddr("depth admin");
@@ -36,7 +36,11 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
         SeedVault(diamond).deposit(INITIAL, path[0]);
         vm.stopPrank();
         sibling = delegate(path[0], 100, 10_000);
-        for (uint256 i = 1; i < path.length; ++i) path[i] = delegate(path[i - 1], 100 + i, EDGE);
+    }
+
+    function buildPath(uint256 _edge) internal {
+        edge = _edge;
+        for (uint256 i = 1; i < path.length; ++i) path[i] = delegate(path[i - 1], 100 + i, edge);
     }
 
     function delegate(address _parent, uint256 _key, uint256 _amount) internal returns (address child_) {
@@ -67,14 +71,17 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
     }
 
     function testIsolatedScheduledDefaultPreservesSiblingAndEnforcesFullCooldown() public {
+        buildPath(60_000);
         runScheduledDefault(PRINCIPAL, true);
     }
 
     function testBelowThresholdDepthEightLeavesNewRiskOpen() public {
+        buildPath(2);
         runScheduledDefault(1, false);
     }
 
     function testIndependentSeedSelfLoanCanTripAndResetAnIsolatedDeployment() public {
+        buildPath(60_000);
         uint64 expiry = uint64(block.timestamp + 3600);
         vm.prank(path[0]);
         uint256 offer = loans.offer(path[0], PRINCIPAL, 120, 1, expiry, keccak256("dedicated isolated fixture"));
@@ -97,7 +104,7 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
         loans.finalize(loanId);
         assertEq(tree.account(path[0]).base, INITIAL - PRINCIPAL);
         assertEq(tree.account(path[0]).debt, 0);
-        assertEq(tree.account(path[1]).incoming, EDGE);
+        assertEq(tree.account(path[1]).incoming, edge);
         assertTrue(tree.limits().paused);
         vm.warp(block.timestamp + 1 days);
         vm.prank(admin);
@@ -129,14 +136,14 @@ contract DepthEightDefaultTest is ProductDiamondFixture {
         assertEq(tree.limits().paused, _trip);
         assertEq(uint8(loans.loan(loanId).status), uint8(ILoans.Status.Defaulted));
         assertEq(tree.account(path[0]).base, INITIAL - _loss);
-        assertEq(tree.account(path[0]).outgoing, EDGE - _loss + 10_000);
+        assertEq(tree.account(path[0]).outgoing, edge - _loss + 10_000);
         assertEq(tree.account(sibling).incoming, 10_000);
         assertEq(tree.account(sibling).limit, 10_000);
         for (uint256 i = 1; i < path.length; ++i) {
             ICreditTree.Account memory node = tree.account(path[i]);
             assertEq(node.depth, i);
-            assertEq(node.incoming, EDGE - _loss);
-            assertEq(node.outgoing, i == 8 ? 0 : EDGE - _loss);
+            assertEq(node.incoming, edge - _loss);
+            assertEq(node.outgoing, i == 8 ? 0 : edge - _loss);
             assertEq(node.debt, 0);
             assertEq(node.activeLoan, 0);
         }

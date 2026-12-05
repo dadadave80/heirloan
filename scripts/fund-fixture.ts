@@ -1,4 +1,10 @@
 // Re-estimate a fixture shortfall. The operator unlocks hbar1 through Foundry only when broadcasting.
+import {
+  bindRequest,
+  chainFunding,
+  feeCeilings,
+  firstFundingFee,
+} from "./fixture-budget";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
@@ -60,6 +66,11 @@ async function main() {
     "Provide a measured funding-request digest",
   );
   const broadcast = process.argv.includes("--broadcast-testnet");
+  if (broadcast)
+    check(
+      process.env.HEIRLOAN_FIXTURE_HOME,
+      "Set the canonical HEIRLOAN_FIXTURE_HOME",
+    );
   const base = resolve(process.env.HEIRLOAN_FIXTURE_HOME ?? "."),
     state = join(base, ".env-conservation");
   const req = await existing<Request>(
@@ -117,6 +128,13 @@ async function main() {
           ].includes(req.to),
       "Unrelated fixture target",
     );
+    const opFeeBound = bindRequest(
+      req,
+      conservation ? "conservation" : publicRun ? "public" : "isolated",
+      privateRun ? isolated : publicDiamond,
+      token,
+      factory,
+    );
     const directory = join(state, "funding");
     let spent = 0n;
     for (let i = 0; ; i++) {
@@ -141,19 +159,36 @@ async function main() {
           return;
         }
         if (!receipt) {
+          check(
+            (await rpc.getTransactionCount(admin, "latest")) <= parsed.nonce,
+            "Funding nonce superseded or awaiting index; reconcile the original hash",
+          );
           if (!(await rpc.getTransaction(prior.hash)))
             await rpc.broadcastTransaction(prior.raw);
           receipt = await rpc.waitForTransaction(prior.hash, 1, 90000);
         }
-        check(receipt?.status === 1, "Funding transaction requires review");
-        spent += parsed.value + receipt.fee;
+        check(
+          receipt && (receipt.status === 0 || receipt.status === 1),
+          "Unconfirmed funding transaction",
+        );
+        if (receipt.status === 0) {
+          spent += BigInt(prior.feeBound);
+          console.log(
+            JSON.stringify({
+              failedFundingHash: prior.hash,
+              feeBoundWei: prior.feeBound,
+            }),
+          );
+          continue;
+        }
+        spent += parsed.value + BigInt(prior.feeBound);
         if (prior.request === ref) {
           console.log(
             JSON.stringify({
               fundingHash: prior.hash,
               amountWei: prior.value,
               feeWei: String(receipt.fee),
-              cumulativeWei: String(spent),
+              cumulativeBoundThroughThisReceiptWei: String(spent),
             }),
           );
           return;
@@ -193,6 +228,10 @@ async function main() {
           ) *
             price +
           BigInt(req.value);
+        check(
+          required - BigInt(req.value) <= opFeeBound,
+          "Re-estimate or revise the approved fixture fee ceiling",
+        );
         value = shortfall(required, await rpc.getBalance(req.from));
       }
       if (value === 0n) {
@@ -202,6 +241,21 @@ async function main() {
       const feeLimit = paddedGas(
         await rpc.estimateGas({ from: admin, to: req.from, value }),
         price,
+      );
+      const chainSpent = await chainFunding(rpc, [seed, buyer, ...path]);
+      spent = spent > chainSpent ? spent : chainSpent;
+      const accountState = await fetch(
+        "https://testnet.mirrornode.hedera.com/api/v1/accounts/" + req.from,
+        { redirect: "error", signal: AbortSignal.timeout(10000) },
+      );
+      check(
+        accountState.ok || accountState.status === 404,
+        "Unknown recipient activation status",
+      );
+      check(
+        feeLimit * price <=
+          (accountState.status === 404 ? firstFundingFee : feeCeilings.topup),
+        "Funding transaction exceeds its fee bound",
       );
       boundedFunding(spent, value, feeLimit * price);
       console.log(

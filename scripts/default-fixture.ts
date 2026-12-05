@@ -1,5 +1,15 @@
 // Run one bounded fixture on chain 296. The primary product uses a one-base-unit loss.
 // The rolling-threshold measurement uses a separately addressed, seed-administered Diamond.
+import {
+  MIRROR as mirror,
+  fields,
+  rows,
+  text,
+  mirrorJson as query,
+  logPage,
+  scheduledEvidence,
+} from "./schedule-evidence";
+import { admit, stepPolicy, feeCeilings } from "./fixture-budget";
 import { readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import {
@@ -8,6 +18,7 @@ import {
   Interface,
   JsonRpcProvider,
   Wallet,
+  Transaction,
   ZeroAddress,
   getAddress,
   id,
@@ -45,22 +56,12 @@ const loupe = [
 const rpc = new JsonRpcProvider("https://testnet.hashio.io/api", undefined, {
   batchMaxCount: 1,
 });
-const mirror = "https://testnet.mirrornode.hedera.com/api/v1";
 const base = resolve(process.env.HEIRLOAN_FIXTURE_HOME ?? ".");
 const mode = process.argv[2],
   write = process.argv.includes("--broadcast-testnet");
 const stringify = (v: unknown) =>
   JSON.stringify(v, (_, x) => (typeof x === "bigint" ? String(x) : x));
-const nativeId = (n: bigint) => "0.0." + n;
 const product = (a: string) => new Contract(a, iface, rpc);
-async function query(path: string) {
-  const r = await fetch(mirror + path, {
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-  });
-  check(r.ok, "Mirror evidence unavailable: " + r.status);
-  return r.json();
-}
 function event(r: TransactionReceipt, addr: string, name: string) {
   for (const l of r.logs) {
     if (l.address !== addr) continue;
@@ -79,10 +80,19 @@ async function facets(addr: string) {
   const v = await new Contract(addr, loupe, rpc)
     .getFunction("facets")
     .staticCall();
-  return Array.from(v, (f: any) => ({
-    address: getAddress(f.facetAddress),
-    selectors: Array.from(f.functionSelectors, String).sort(),
-  })).sort((a, b) => a.address.localeCompare(b.address));
+  return rows(v)
+    .map((f) => {
+      const tuple = rows(f);
+      return {
+        address: getAddress(
+          text(tuple[0], /^0x[0-9a-f]{40}$/i, "facet address"),
+        ),
+        selectors: rows(tuple[1])
+          .map((x) => text(x, /^0x[0-9a-f]{8}$/i, "selector"))
+          .sort(),
+      };
+    })
+    .sort((a, b) => a.address.localeCompare(b.address));
 }
 export function expected(
   scope: "public" | "isolated",
@@ -100,6 +110,16 @@ export function expected(
 async function publicHeadroom(p: Contract) {
   const tip = await rpc.getBlock("latest");
   check(tip, "Missing chain tip");
+  const mirrorTip = fields(
+    rows(fields(await query("/blocks?limit=1&order=desc")).blocks)[0],
+  );
+  const indexed = Number(mirrorTip.number);
+  check(
+    Number.isSafeInteger(indexed) &&
+      indexed > 0 &&
+      Math.abs(tip.number - indexed) < 50,
+    "Mirror too far behind to verify public loss headroom",
+  );
   const stats = await p
     .getFunction("totals")
     .staticCall({ blockTag: tip.number });
@@ -116,12 +136,25 @@ async function publicHeadroom(p: Contract) {
   while (path) {
     const url = new URL(path, mirror + "/");
     check(url.origin === new URL(mirror).origin, "Unexpected Mirror page");
-    const q = await query(url.pathname.replace(/^\/api\/v1/, "") + url.search);
+    const q = logPage(
+      await query(url.pathname.replace(/^\/api\/v1/, "") + url.search),
+    );
     for (const log of q.logs) {
       check(getAddress(log.address) === publicDiamond, "Unrelated log");
       loss += iface.decodeEventLog("Defaulted", log.data, log.topics).principal;
     }
-    path = q.links.next;
+    path = q.next;
+  }
+  if (indexed < tip.number) {
+    const gap = await rpc.getLogs({
+      address: publicDiamond,
+      topics: [iface.getEvent("Defaulted")!.topicHash],
+      fromBlock: indexed + 1,
+      toBlock: tip.number,
+    });
+    // Mirror can advance during the query. Double counting a tip loss is conservative.
+    for (const l of gap)
+      loss += iface.decodeEventLog("Defaulted", l.data, l.topics).principal;
   }
   check(
     (await p.getFunction("account").staticCall(seed, { blockTag: tip.number }))
@@ -160,12 +193,14 @@ async function activatedAccount(target: string, actor: string) {
     return null;
   }
   check(res.ok, "Fixture Mirror account unavailable");
-  const account = await res.json();
+  const account = fields(await res.json());
   check(
-    getAddress(account.evm_address) === actor && !account.deleted,
+    getAddress(
+      text(account.evm_address, /^0x[0-9a-f]{40}$/i, "account alias"),
+    ) === actor && account.deleted === false,
     "Unexpected fixture native identity",
   );
-  return account;
+  return { account: text(account.account, /^0\.0\.[1-9]\d*$/, "account ID") };
 }
 async function main() {
   check(mode === "public" || mode === "isolated", "Specify public or isolated");
@@ -204,6 +239,8 @@ async function main() {
     ".env-conservation",
     mode + "-" + target.toLowerCase(),
   );
+  const scope = mode;
+  await admit(scope, rpc, base, dir, write);
   const tx = new FixtureTransactions(rpc, dir, write);
   const seedSigner = await wallet(".env-underwriter", "wallet.json");
   check(seedSigner.address === seed, "Wrong fixture seed");
@@ -256,7 +293,14 @@ async function main() {
         liquid >= 50000n,
         "Independent isolated USDC deposit is underfunded",
       );
-      await tx.send("deploy", seedSigner, factoryAddress, deployData);
+      await tx.send(
+        "deploy",
+        seedSigner,
+        factoryAddress,
+        deployData,
+        0n,
+        feeCeilings.deploy,
+      );
     }
     check(
       stringify(cuts) === stringify(await facets(isolated)) &&
@@ -273,16 +317,28 @@ async function main() {
     args: unknown[],
     value = 0n,
   ) {
-    return tx.send(key, w, target, iface.encodeFunctionData(func, args), value);
+    return tx.send(
+      key,
+      w,
+      target,
+      iface.encodeFunctionData(func, args),
+      value,
+      stepPolicy(scope, key).fee,
+    );
   }
   async function expiry(key: string) {
-    const file = key + "-expiry";
-    const old = await existing<{ value: number }>(join(dir, file + ".json"));
-    if (old) return old.value;
+    const old = await existing<{ raw: string }>(join(dir, key + ".json"));
+    if (old) {
+      const data = Transaction.from(old.raw).data;
+      return Number(
+        key === "offer"
+          ? iface.decodeFunctionData("offer", data)[4]
+          : iface.decodeFunctionData("sponsor", data)[3],
+      );
+    }
     const block = await rpc.getBlock("latest");
     check(block, "Missing chain time");
-    const v = { value: block.timestamp + 7 * 86400 };
-    return write ? (await record(dir, file, v)).value : v.value;
+    return block.timestamp + 7 * 86400;
   }
   if (mode === "isolated") {
     const settings = await p.getFunction("limits").staticCall();
@@ -331,6 +387,8 @@ async function main() {
         seedSigner,
         tokenAddress,
         erc20.encodeFunctionData("approve", [isolated, 50000]),
+        0n,
+        feeCeilings.approve,
       ))
     )
       return;
@@ -353,7 +411,7 @@ async function main() {
     leaf: Signer = seedSigner;
   const path = [seed];
   let lastApp = id("Heirloan isolated default v1:" + isolated);
-  const loanFile = await existing<{ loanId: string }>(join(dir, "drawn.json"));
+  const loanFile = await existing(join(dir, "borrow.json"));
   if (mode === "public") {
     if (!loanFile) {
       check(!limits.paused, "Public product is paused");
@@ -461,12 +519,16 @@ async function main() {
       "/accounts/" + account.account + "/tokens?token.id=0.0.429274",
     );
     if (
-      !t.tokens.length &&
+      !rows(fields(t).tokens).some(
+        (value) => fields(value).token_id === "0.0.429274",
+      ) &&
       !(await tx.send(
         "associate",
         leaf,
         tokenAddress,
         erc20.encodeFunctionData("associate"),
+        0n,
+        feeCeilings.associate,
       ))
     )
       return;
@@ -516,76 +578,39 @@ async function verifyDefault(
 ) {
   const address = getAddress(await p.getAddress()),
     loan = await p.getFunction("loan").staticCall(loanId);
-  const scheduleId = nativeId(BigInt(loan.schedule));
-  const schedule = await query("/schedules/" + scheduleId);
-  if (!schedule.executed_timestamp) {
-    console.log(
-      stringify({
-        scheduleId,
-        status: "awaiting-native-execution",
-        expiry: schedule.expiration_time,
-      }),
-    );
+  const evidence = await scheduledEvidence(
+    address,
+    loan.payer,
+    loan.schedule,
+    loanId,
+    600000n,
+  );
+  if (evidence.status === "pending") {
+    console.log(stringify(evidence));
     return;
   }
-  const timestamp = schedule.executed_timestamp;
-  check(
-    /^\d{10}\.\d{9}$/.test(timestamp),
-    "Invalid schedule execution timestamp",
-  );
-  const facts = await query("/transactions?timestamp=" + timestamp);
-  const native = facts.transactions.find(
-    (r: any) =>
-      r.consensus_timestamp === timestamp &&
-      r.scheduled &&
-      r.result === "SUCCESS",
-  );
-  check(
-    native &&
-      native.name === "CONTRACTCALL" &&
-      Number.isSafeInteger(native.charged_tx_fee),
-    "Native scheduled receipt is incomplete",
-  );
-  const targetRecord = await query("/contracts/" + address),
-    payerRecord = await query("/contracts/" + loan.payer);
-  const result = await query(
-    "/contracts/" + targetRecord.contract_id + "/results/" + timestamp,
-  );
-  check(
-    (getAddress(result.to) === address ||
-      BigInt(result.to) === BigInt(targetRecord.contract_id.split(".")[2])) &&
-      native.entity_id === targetRecord.contract_id &&
-      result.timestamp === timestamp &&
-      result.result === "SUCCESS" &&
-      Number(result.gas_used) > 0 &&
-      Number(result.gas_used) <= 600000 &&
-      schedule.payer_account_id === payerRecord.contract_id,
-    "Native payer, target or scheduled gas mismatch",
-  );
-  check(
-    result.function_parameters.toLowerCase() ===
-      iface.encodeFunctionData("finalize", [loanId]).toLowerCase(),
-    "Wrong scheduled finalize calldata",
-  );
-  const blockNumber = Number(result.block_number),
+  const { scheduleId, timestamp, block: blockNumber } = evidence,
     oldBlock = blockNumber - 1;
-  check(
-    blockNumber > draw.blockNumber && Number.isSafeInteger(blockNumber),
-    "Invalid callback block",
+  check(blockNumber > draw.blockNumber, "Invalid callback block");
+  const raw = logPage(
+    await query(
+      "/contracts/" +
+        address +
+        "/results/logs?limit=100&timestamp=" +
+        timestamp,
+    ),
   );
-  const raw = await query(
-    "/contracts/" + address + "/results/logs?limit=100&timestamp=" + timestamp,
-  );
+  check(raw.next === null, "Unexpected event pagination at callback timestamp");
   const events = raw.logs
-    .filter((l: any) => getAddress(l.address) === address)
-    .map((l: any) => iface.parseLog(l))
-    .filter(Boolean);
-  const losses = events.filter((e: any) => e.name === "LossApplied");
+    .filter((l) => l.address === address && l.timestamp === timestamp)
+    .map((l) => iface.parseLog(l))
+    .filter((e) => e !== null);
+  const losses = events.filter((e) => e.name === "LossApplied");
   const principal = isolated ? 50000n : 1n;
   check(
     losses.length === path.length &&
       events.some(
-        (e: any) =>
+        (e) =>
           e.name === "Defaulted" &&
           e.args.loanId === loanId &&
           e.args.principal === principal,
@@ -601,7 +626,7 @@ async function verifyDefault(
       after = await p
         .getFunction("account")
         .staticCall(who, { blockTag: blockNumber });
-    const l = losses.find((e: any) => e.args.node === who)?.args;
+    const l = losses.find((e) => e.args.node === who)?.args;
     const child = path[i + 1] ?? ZeroAddress;
     check(
       l &&
@@ -632,19 +657,11 @@ async function verifyDefault(
   );
   check(
     events.some(
-      (e: any) => e.name === "RiskPaused" && e.args.triggerLoan === loanId,
+      (e) => e.name === "RiskPaused" && e.args.triggerLoan === loanId,
     ) === isolated,
     "Unexpected breaker event",
   );
-  const debit = native.transfers?.find(
-    (t: { account: string; amount: number }) =>
-      t.account === payerRecord.contract_id,
-  );
-  check(
-    debit?.amount === -native.charged_tx_fee && native.charged_tx_fee > 0,
-    "Native transfer list does not match the schedule payer fee",
-  );
-  const fees = BigInt(native.charged_tx_fee) * TINY,
+  const fees = BigInt(evidence.fee) * TINY,
     payerBefore = await rpc.getBalance(loan.payer, oldBlock),
     payerAfter = await rpc.getBalance(loan.payer, blockNumber);
   check(
@@ -660,21 +677,29 @@ async function verifyDefault(
     drawHash: draw.hash,
     callbackBlock: blockNumber,
     execution: timestamp,
-    nativeId: native.transaction_id,
-    nativeHash: native.transaction_hash,
-    scheduleLink: mirror + "/schedules/" + scheduleId,
-    executionLink: mirror + "/transactions?timestamp=" + timestamp,
-    executionHashScan: "https://hashscan.io/testnet/transaction/" + timestamp,
-    fundedReserveTinybars: 300000000,
+    nativeId: evidence.txId,
+    nativeHash: evidence.hash.base64,
+    nativeHashHex: evidence.hash.hex,
+    attestationDigest: evidence.hash.digest,
+    scheduleLink: evidence.scheduleLink,
+    executionLink: evidence.executionLink,
+    executionHashScan: evidence.executionHashScan,
+    fundedReserveTinybars: String(
+      event(draw, address, "Scheduled").reserveTinybars,
+    ),
     payerBalanceAtDrawWei: await rpc.getBalance(loan.payer, draw.blockNumber),
-    gasUsed: result.gas_used,
-    chargedTinybars: native.charged_tx_fee,
+    gasUsed: evidence.gas,
+    chargedTinybars: evidence.fee,
     payerBeforeWei: payerBefore,
     payerAfterWei: payerAfter,
     positions,
   };
-  console.log(stringify(report));
-  await record(tx.dir, "default-evidence", report);
+  const stored = await record(tx.dir, "default-evidence", report);
+  check(
+    stringify(stored) === stringify(report),
+    "Historical result differs from saved fixture evidence",
+  );
+  console.log(stringify(stored));
   if (isolated) {
     const earliest = Number(timestamp.split(".")[0]) + 86400;
     const latest = await rpc.getBlock("latest");
@@ -699,6 +724,8 @@ async function verifyDefault(
       admin,
       address,
       iface.encodeFunctionData("resetBreaker"),
+      0n,
+      feeCeilings.reset,
     );
     if (reset) {
       check(
