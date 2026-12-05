@@ -6,6 +6,10 @@ Read the ENS-published service URL with GET to discover the application price in
 
 ## Submit and retrieve an application
 
+In the browser, open `/apply`, enter the agent’s ENS name and requested test USDC amount, and select its encrypted testnet keystore. The browser checks the operating account and signs sponsorship consent locally. Review the verified fee and recipient before selecting Pay. Save the application ID or bookmark the resulting status link to retrieve the settlement and decision later. After an interrupted payment, check that ID before starting another application.
+
+The CLI uses the same protocol:
+
 1. Resolve the applicant's ENS name and Hedera operating address. Use the normalized name, requested principal in smallest USDC units (1 through 100,000), term of 7,200 seconds, random 32-byte nonce and a Unix expiry within the next 24 hours.
 2. Compute the ID with `applicationId(fields, {diamond,sponsor})` and have the applicant sign the EIP-712 data returned by `sponsorship(account,id,expiry,{diamond,sponsor})`. Both helpers are in [application.ts](../agent/src/intake/application.ts). The domain commits to chain 296 and the deployed Diamond.
 3. Send `POST /apply` with a JSON object containing `name`, `account`, `principal`, `termSeconds`, `nonce`, `expiry`, `id` and `consent`. The 402 response supplies a PAYMENT-REQUIRED header and the required native transaction memo. The service verifies ENS records, account-side consent and the applicant's numeric Hedera account.

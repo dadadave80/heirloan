@@ -1,0 +1,111 @@
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-latin-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.surface {
+  --ground: #f2f1e7;
+  --panel: #ebebd9;
+  --forest: #182b25;
+  --rule: #d8d9cd;
+  --lime: #c9ec6a;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--forest);
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+.header, .main { max-width: 1180px; margin: auto; padding-inline: 16px; }
+.header { min-height: 60px; padding-block: 0; border-bottom-color: var(--rule); }
+.header nav { gap: clamp(12px, 3vw, 24px); margin-inline-end: 0; }
+.header nav a, .network { font: 500 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.header nav a[aria-current] { border-bottom: 1px solid var(--forest); }
+.brand { color: var(--forest); text-decoration: none; font-weight: 650; font-size: 21px; }
+.network { padding: 5px 9px; background: var(--panel); border: 1px solid var(--rule); }
+
+.main { padding-block: 28px 48px; }
+.heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); margin-bottom: 28px; }
+.heading h1 { font: 500 40px/1.08 Inter, system-ui, sans-serif; letter-spacing: -.04em; }
+.heading p { margin: 0; text-align: right; font: 400 12px/1.55 var(--mono); }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, .88fr); gap: 32px; align-items: start; }
+.panel, .lookup { padding: 22px 24px; margin-bottom: 20px; border: 1px solid var(--rule); border-radius: 8px; background: white; }
+.lookup { background: var(--panel); }
+.workspace h2 { font: 700 17px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.018em; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.workspace p { overflow-wrap: anywhere; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.workspace fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.workspace label { display: grid; gap: 6px; margin-bottom: 16px; font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.workspace input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; font: 400 16px/1.4 Inter, system-ui, sans-serif; background: var(--ground); color: var(--forest); border: 1px solid var(--rule); border-radius: 4px; }
+.workspace input::file-selector-button { font: inherit; margin-inline-end: 8px; }
+.workspace .idInput { font-family: var(--mono); }
+.workspace button { min-height: 46px; padding: 8px 20px; border: 1px solid transparent; border-radius: 40px; font: 500 13px/1.4 var(--mono); text-transform: uppercase; background: var(--forest); color: white; cursor: pointer; }
+.workspace button:disabled { opacity: .62; cursor: not-allowed; }
+.workspace :is(button,input):focus-visible, .workspace h2:focus-visible { outline: 2px solid var(--accent-green, #206345); outline-offset: 2px; }
+.workspace button:hover:not(:disabled) { filter: brightness(1.12); }
+.workspace .sign { width: 100%; background: var(--lime); color: var(--forest); }
+.workspace .pay { width: 100%; }
+.workspace .textButton { border-color: transparent; background: transparent; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.lookup a { display: block; width: fit-content; margin-top: 12px; }
+.ledger { margin-block: 12px; }
+.ledger div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.ledger dt { font: 500 12px/1.55 var(--mono); text-transform: uppercase; }
+.ledger dd { text-align: right; overflow-wrap: anywhere; }
+.hint { color: #4c594e; font-size: .875rem; }
+label + .hint { margin-top: -9px; }
+.error { color: #9c382c; overflow-wrap: anywhere; }
+.state { color: #206345; font-weight: 650; }
+.footer { margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: 1fr; gap: 0; }
+  .heading { align-items: start; flex-direction: column; }
+  .heading p { text-align: left; }
+}
+@media (max-width: 460px) {
+  .header { padding-block: 8px; min-height: 0; }
+  .header nav { order: 2; width: 100%; }
+  .heading h1 { font-size: 34px; }
+  .panel, .lookup { padding: 17px 16px; }
+  .fields { grid-template-columns: 1fr; gap: 0; }
+}

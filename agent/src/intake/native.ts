@@ -1,4 +1,4 @@
-import { Writer } from "protobufjs/minimal.js";
+import { Writer, util } from "protobufjs/minimal.js";
 import Long from "long";
 import { proto } from "@hiero-ledger/proto";
 import { bytesToHex, hexToBytes, keccak256, type Hex } from "viem";
@@ -209,7 +209,6 @@ export async function signTransfer(
     }).finish();
     transactionList.push({ signedTransactionBytes });
   }
-  return Buffer.from(
-    proto.TransactionList.encode({ transactionList }).finish(),
-  ).toString("base64");
+  const wire = proto.TransactionList.encode({ transactionList }).finish();
+  return util.base64.encode(wire, 0, wire.length);
 }

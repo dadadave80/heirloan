@@ -26,7 +26,7 @@ An applicant resolves the underwriter’s service through ENS, supplies consent 
 
 - All balances and transactions use testnet assets. The contracts are unaudited.
 - A funded Hedera schedule accompanies a loan. The application assessment fee and the loan premium are separate costs.
-- The browser currently shows application terms and links to the paid CLI. Wallet actions are available for draw, repayment approval, and repayment. The flow manifest records capabilities that still need browser controls or verification.
+- The browser signs applicant consent and the exact x402 payment locally using the applicant’s encrypted testnet keystore. Application status can be reopened by ID. Wallet actions are available for draw, repayment approval, and repayment. The flow manifest records capabilities that still need browser controls or verification.
 - ENS identity and public receipts are evidence of account association and transactions. The recorded in-house activity is identified as project-controlled.
 
 ## Evidence on Hand

@@ -461,12 +461,12 @@
       "role": "Applicant",
       "action": "Sign credit sponsorship consent",
       "backend": "CreditTree typed-data consent verified by POST /apply and sponsor()",
-      "route": "",
-      "control": "",
+      "route": "/apply",
+      "control": "Sign consent and review fee",
       "result": "Recovered signer matches the applicant’s Hedera EVM account",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
+      "test": "e2e/application.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed. The local intake verified the EIP-712 signer and created an unpaid row for the requested principal and term.",
       "note": ""
     },
     {
@@ -475,12 +475,25 @@
       "action": "Submit a signed, x402-paid application",
       "backend": "POST /apply",
       "route": "/apply",
-      "control": "Service terms and CLI link",
+      "control": "Pay 0.001 test USDC after the quote is verified",
       "result": "Application ID resolves to status and payment evidence in GET /applications/{id}",
-      "test": "",
-      "status": "todo",
-      "evidence": "",
-      "note": "Existing browser page displays terms and links to the CLI. Browser submission is missing."
+      "test": "e2e/application.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed. One native proof produced a 1,000-unit debit in the local settlement ledger. Replaying the same proof, dropping the submission response, and changing the quoted fee did not produce a second debit.",
+      "note": "The browser signs with the operator’s existing encrypted testnet keystore. The local browser fixture substitutes for live facilitator settlement."
+    },
+    {
+      "id": "application-status",
+      "role": "Applicant",
+      "action": "Retrieve payment and underwriting status by application ID",
+      "backend": "GET /applications/{id}",
+      "route": "/apply?id=<application-id>",
+      "control": "Application ID and Check status",
+      "result": "A fresh browser session reads the same confirmed settlement and decision from the service",
+      "test": "e2e/application.spec.ts",
+      "status": "passing",
+      "evidence": "bun run test:e2e passed. The browser recovered the decided row and matching payment receipt by public application ID after navigation and after an interrupted payment response.",
+      "note": ""
     },
     {
       "id": "risk-check",
