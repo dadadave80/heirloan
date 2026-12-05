@@ -83,6 +83,7 @@ export async function conservation() {
   const steps: {
     hash: Hex;
     block: number;
+    transactionIndex: number;
     child: Address;
     allocation: bigint;
   }[] = [];
@@ -118,11 +119,12 @@ export async function conservation() {
             event.oldAmount !== 0n
           )
             throw Error("Unverified delegation");
-          return { ...entry, allocation: event.newAmount };
+          return { ...entry, transactionIndex: receipt.transactionIndex, allocation: event.newAmount };
         }),
       )),
     );
   }
+  steps.sort((a, b) => a.block - b.block || a.transactionIndex - b.transactionIndex);
   const [before, after] = await Promise.all([
     readTree(m.beforeBlock),
     readTree(m.afterBlock),
