@@ -80,7 +80,7 @@ async function get<T>(path: string): Promise<T> {
   check(r.ok, "Native source unavailable " + path);
   return (await r.json()) as T;
 }
-async function nativeAccount(alias: string) {
+export async function nativeAccount(alias: string) {
   const a = await get<{
     account: string;
     evm_address: string;
@@ -184,7 +184,7 @@ export async function txGroup(hash: string) {
   const group = ordinaryRows(parent, related, links);
   return { result, parent, group };
 }
-function checkUSDC(
+export function checkUSDC(
   group: Native[],
   payer: string,
   seller: string,
