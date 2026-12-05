@@ -76,11 +76,12 @@ export function drawGasLimit(
   price: bigint,
   maximumFee: bigint,
   availableAfterReserve: bigint,
+  reserveWei: bigint,
 ) {
   // The first native repayment used 179,651 gas. The junior sponsor adds a second claimant.
   // Preserve the 0.7 HBAR reserve against 50,000 extra gas plus ordinary padding.
   check(
-    paddedGas(179_651n + 50_000n, price) * price <= 700_000_000_000_000_000n,
+    paddedGas(179_651n + 50_000n, price) * price <= reserveWei,
     "Price no longer supports the verified repayment reserve",
   );
   const normal = paddedGas(estimate, price);
@@ -124,7 +125,13 @@ export class FixtureTransactions {
           "Bounded draw requires repayment reserve and fee cap",
         );
       const gasLimit = boundDrawGas
-          ? drawGasLimit(est, price, maxFeeWei!, balance - value - reserveWei)
+          ? drawGasLimit(
+              est,
+              price,
+              maxFeeWei!,
+              balance - value - reserveWei,
+              reserveWei,
+            )
           : paddedGas(est, price, key === "deploy" ? 6_000_000n : 4_000_000n),
         needed = gasLimit * price + value + reserveWei;
       check(
