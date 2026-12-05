@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Public depth offer signer.** All eight delegations settled. The offer requires 0.87636384 test HBAR of gas allowance at the measured quote. The final sponsor, `0.0.11742507`, held 0.24059259 test HBAR after its delegation. The local `hbar1` transfer covers the 0.63577125 difference with a maximum transfer fee of 0.11440638 test HBAR. Check the existing signer and reconcile its journal before resuming. Gross stage-four funding through the eighth delegation was 19.03573650 of the authorized 50 test HBAR. [Eighth delegation](https://hashscan.io/testnet/transaction/0x4daf20b4d92deeb35c6ef353c3ff03adbab526400ad39b2e524f69b2eec2ff50)
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
