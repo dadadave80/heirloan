@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Depth fixture signer.** Five of eight delegations settled. Account `0.0.11742387` received its original allowance for the sixth delegation. The refreshed gas estimate requires 2,970 more tinybars. The local `hbar1` prompt is for 0.00002970 test HBAR with a maximum funding fee of 0.11440638 test HBAR. Check the existing signer and receipt journal before resuming. Gross stage-four funding through the original allowance reached 15.25517454 test HBAR of the authorized 50. [Fifth delegation](https://hashscan.io/testnet/transaction/0x713ceb41323e8abda4430c8bc84a13535813994cacc0e81370489ba56cbfbb21) · [Gas allowance](https://hashscan.io/testnet/transaction/0xa665055418c9ffffcf4783cad385240500198647542a7f7722f3730a26b121e9)
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
