@@ -28,6 +28,7 @@ import {
   HBAR,
   TINY,
 } from "./fixture-transactions";
+import { remainingConservation } from "./conservation";
 import { publicDiamond, seed } from "./default-fixture";
 const admin = "0xc46A896cBf32Ba3212ebE12108345F30AC0a0Efd";
 const buyer = "0x81529584971717651fF63780c13287a8dC49873a";
@@ -209,7 +210,24 @@ async function main() {
       const price = (await rpc.getFeeData()).gasPrice;
       check(price && price <= 4_000_000_000_000n, "Unexpected gas price");
       let value: bigint;
-      if (req.step === "activate") {
+      let batch: Awaited<ReturnType<typeof remainingConservation>> | undefined;
+      if (process.argv.includes("--remaining-conservation")) {
+        check(
+          conservation && req.from === buyer,
+          "Combined funding is limited to the conservation sponsor",
+        );
+        batch = await remainingConservation(
+          rpc,
+          root,
+          publicDiamond,
+          join(state, req.scope),
+          req.step,
+          price,
+          broadcast,
+        );
+        value = shortfall(BigInt(batch.requiredWei), BigInt(batch.balanceWei));
+        console.log(JSON.stringify({ remainingConservation: batch }));
+      } else if (req.step === "activate") {
         const q = await fetch(
           "https://testnet.mirrornode.hedera.com/api/v1/accounts/" + req.from,
           { redirect: "error" },
@@ -275,6 +293,12 @@ async function main() {
         }),
       );
       if (!broadcast) return;
+      if (batch)
+        check(
+          (await rpc.getTransactionCount(buyer, "pending")) ===
+            batch.sponsorNonce,
+          "Sponsor changed before funding signature",
+        );
       const proc = Bun.spawn(
         [
           "cast",
@@ -320,6 +344,7 @@ async function main() {
         value: String(value),
         feeBound: String(feeLimit * price),
         request: ref,
+        ...(batch ? { batch } : {}),
       });
       i--; // Reconcile the durable winner before consuming the next budget slot.
     }
