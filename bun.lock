@@ -18,6 +18,7 @@
         "@hiero-ledger/proto": "2.32.0",
         "@x402/core": "2.33.0",
         "long": "5.3.2",
+        "protobufjs": "8.6.6",
         "viem": "2.58.10",
       },
       "devDependencies": {

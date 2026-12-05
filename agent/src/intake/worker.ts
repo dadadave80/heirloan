@@ -7,6 +7,8 @@ import { advance, intake } from "./intake";
 import { deploymentConfig, liveServices, type Env as IntakeEnv } from "./live";
 import { riskVendor } from "../risk/vendor";
 import { publishEvent } from "./publish";
+import { nativeAccount } from "./application";
+import { network, usdc } from "./native";
 import { Store } from "./store";
 
 export { NameSync } from "../name-sync/worker";
@@ -114,6 +116,45 @@ export default {
     if (path === "/name-sync" || path.startsWith("/name-sync/")) {
       const ns = env.NAME_SYNC;
       return ns.get(ns.idFromName("product-296")).fetch(request);
+    }
+    if (request.method === "GET" && (path === "/" || path === "/apply")) {
+      if (
+        !/^https:\/\/[a-z0-9.-]+$/.test(env.PUBLIC_ORIGIN) ||
+        !nativeAccount.test(env.APPLICATION_SELLER) ||
+        !/^[1-9]\d{0,5}$/.test(env.APPLICATION_FEE_UNITS)
+      )
+        return new Response("Service terms unavailable", { status: 503 });
+      return Response.json(
+        {
+          v: 1,
+          name: "Heirloan",
+          network,
+          chainId: 296,
+          asset: usdc,
+          decimals: 6,
+          amount: env.APPLICATION_FEE_UNITS,
+          payTo: env.APPLICATION_SELLER,
+          method: "POST",
+          apply: env.PUBLIC_ORIGIN + "/apply",
+          fields: [
+            "name",
+            "account",
+            "principal",
+            "termSeconds",
+            "nonce",
+            "expiry",
+            "id",
+            "consent",
+          ],
+          status: env.PUBLIC_ORIGIN + "/applications/{id}",
+        },
+        {
+          headers: {
+            "cache-control": "no-store",
+            "access-control-allow-origin": "*",
+          },
+        },
+      );
     }
     if (
       path !== "/risk-check" &&

@@ -2,6 +2,8 @@
 
 The configured application endpoint is `https://agent.heirloan.workers.dev/apply`. The service runs on Cloudflare Workers with SQLite-backed Durable Objects. It quotes and reconciles native Hedera testnet USDC (six decimals, token 0.0.429274). The seed pays an in-house account-age vendor when the underwriting policy values its observation above the quoted price. See [the evaluation and limitations](risk-evaluation.md).
 
+Read the ENS-published service URL with GET to discover the application price in base units, numeric recipient, native token, accepted fields and status URL template. GET /apply returns the same document. Verify those published terms against the signed payment challenge before authorizing a transfer.
+
 ## Submit and retrieve an application
 
 1. Resolve the applicant's ENS name and Hedera operating address. Use the normalized name, requested principal in smallest USDC units (1 through 100,000), term of 7,200 seconds, random 32-byte nonce and a Unix expiry within the next 24 hours.
@@ -15,6 +17,8 @@ If a payment times out, query the same application before signing again. Unknown
 ## Runtime configuration
 
 Use a fixed HTTPS PUBLIC_ORIGIN, the deployed seed's SPONSOR_ADDRESS and numeric APPLICATION_SELLER, an APPLICATION_FEE_UNITS price, and the vendor's RISK_ORIGIN, RISK_SELLER and RISK_PRICE_UNITS. The seller accounts must be distinct and able to receive native test USDC. The risk buyer is the seed. Configure RISK_BUYER_KEY and GROQ_API_KEY as Worker secrets. GROQ_FREE_TIER must be set to verified for the authorized free-only Groq project. The published simulation calibration is compiled into the service. HEDERA_RPC_URL and SEPOLIA_RPC_URL optionally override the public endpoints. HCS_TOPIC_ID identifies the underwriter journal.
+
+For local Bun commands run from the agent directory, keep the provider key in gitignored agent/.env.local. Local workerd reads gitignored agent/.dev.vars. Set the live Worker secrets with Wrangler from the agent directory using `wrangler secret put GROQ_API_KEY` and `wrangler secret put RISK_BUYER_KEY`. Enter each value through the secret prompt. The RISK_BUYER_KEY binding holds the dedicated testnet seed signer for risk purchases, journal publication and consented offer execution.
 
 The checked-in Wrangler configuration declares the SQLite migration. From the repository root install with `bun install --frozen-lockfile`. Run `bun run check` for project verification, `bun run --cwd agent worker:check` for the offline deployment bundle and `bun run --cwd agent worker:dev` for local workerd. Supply local bindings using a gitignored agent/.dev.vars. Incomplete intake configuration returns HTTP 503 before payment acceptance. Tests use signed, nonpaying fixtures.
 

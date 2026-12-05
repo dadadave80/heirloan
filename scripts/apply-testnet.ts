@@ -19,7 +19,7 @@ import {
   type Application,
 } from "../agent/src/intake/application";
 import { network, signTransfer, usdc } from "../agent/src/intake/native";
-import { paymentHeader, unwrap } from "../agent/src/intake/payments";
+import { paymentHeader, reconcile, unwrap } from "../agent/src/intake/payments";
 import { deployment } from "../web/generated/heirloan";
 
 const { values, positionals } = parseArgs({
@@ -144,7 +144,14 @@ if (quoteResponse.status === 402) {
       }),
     );
   } else {
-    const file = join(dir, "proof.json");
+    let file=join(dir,"proof.json");
+    for(let attempt=1;await Bun.file(file).exists();attempt++){
+      const previous=unwrap(await Bun.file(file).json(),quoted,payer,info.memo);
+      const result=await reconcile(previous.id,previous.native,previous.expires);
+      if(result.status==="confirmed")throw Error("Payment already settled: "+result.transactionId);
+      if(result.status!=="failed")break;
+      file=join(dir,"proof-"+attempt+".json");
+    }
     if (!(await Bun.file(file).exists())) {
       const start = Date.now() - 2000;
       const nanos =
