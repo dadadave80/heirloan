@@ -121,6 +121,8 @@ test("signed Sepolia operation stays durable across restart and public state omi
   s.stage(p);
   s = store(db);
   expect(s.pending()).toEqual(p);
+  expect(s.edge(child)?.detail).toBe("Publishing ENS records. Awaiting Sepolia confirmation.");
+  expect(s.status().edges[0]?.detail).toBe(s.edge(child)?.detail);
   expect(JSON.stringify(s.status())).not.toContain("0x1234");
   expect(() => s.stage(p)).toThrow();
   s.receipt(p, 100n, true);
