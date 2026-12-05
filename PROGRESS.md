@@ -2,6 +2,8 @@
 
 ## Needs you
 
+- **Depth fixture signer.** Three depth edges and the third path-account activation have settled. The active runner measured a 0.68189813 test HBAR top-up to `0xD6c9498441F80C7Ea6021BA3f59C6B32d4B1ac82` for edge four, with a 0.11440638 test HBAR top-up fee ceiling. The runner remains open. If it displays an `hbar1` unlock prompt and the grant is still unconfirmed, the owner can unlock it locally. Cumulative settled funding through the activation was 10.79274415 test HBAR. [Activation receipt](https://hashscan.io/testnet/transaction/0xd1bf2aa1f7276b64511eb0a1ea7b2728b1cceaeccd5bd7f79be456849057dd03)
+
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -130,3 +132,5 @@ The in-house applicant received one authorized subsidy and paid the separate 0.0
 The first two delegations settled. To fund the second, `hbar1` sent 0.69567385 test HBAR to `0.0.11741611` and paid a 0.03969000 network fee. Mirror records the 0.73536385 debit and the exact recipient credit. The second delegation used 233,483 gas at block 43,954,649. Cumulative stage-four funding from `hbar1`, including fees through this grant, was 7.77346032 of the authorized 50 test HBAR. [Funding receipt](https://hashscan.io/testnet/transaction/1796457920.249413498) · [Second delegation](https://hashscan.io/testnet/transaction/0xd53df5428d96123565fe6de5cb8e2ed1d32c9ccb7a40ce7366df08a5dbcfd6a7)
 
 HCS entries 83–86 record the two conservation funding grants and their fees. Publishing them cost 0.02988790 test HBAR. Entries 87–88 record the sponsor’s recovery transfer and fee. Their publication cost 0.01493639. Together they cost 0.04482429 of the approved 0.090 test HBAR. All six reconcile in the [public books](https://heirloan.vercel.app/books).
+
+Loan 2’s scheduled callback succeeded after repayment. It used 31,620 gas and charged its dedicated payer 0.05976180 test HBAR. The loan remained repaid, and 2.94023820 test HBAR remained in the unreleased payer at the verification block. [Callback and recovery evidence](docs/second-level-loan.md#scheduled-callback-after-repayment)
