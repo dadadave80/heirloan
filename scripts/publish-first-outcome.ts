@@ -5,6 +5,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import { broadcastHcs, hcsReceipt, prepareHcs, verifyMessage, verifyTopic, type PreparedHcs } from "../agent/src/hcs";
 import { firstLoanBooks, verifyFirstLoanMirror } from "./first-loan-books";
+import { book } from "../agent/src/books";
 import { messagesFor, type JournalRecord } from "../agent/src/journal";
 
 const topic = "0.0.11737491";
@@ -44,6 +45,68 @@ async function publish(record: JournalRecord) {
   const sequence = await verifyMessage(topic, receipt.consensus_timestamp, messages[0]!);
   return {topic, sequence, id:prepared.id, timestamp:receipt.consensus_timestamp, feeTinybars:receipt.charged_tx_fee};
 }
-for (const record of books ? firstLoanBooks : [outcome]) {
+async function callbackFee() {
+  const timestamp = "1796438725.027004208";
+  const id = "0.0.7314364-1796431514-002569833";
+  const response = await fetch(
+    "https://testnet.mirrornode.hedera.com/api/v1/transactions/" +
+      id +
+      "?scheduled=true",
+    { redirect: "error", signal: AbortSignal.timeout(12000) },
+  );
+  if (!response.ok) throw Error("Scheduled receipt unavailable");
+  const data: {
+    transactions: {
+      transaction_id: string;
+      consensus_timestamp: string;
+      entity_id: string;
+      scheduled: boolean;
+      result: string;
+      nonce: number;
+      charged_tx_fee: number;
+      transaction_hash: string;
+      transfers: { account: string; amount: number }[];
+    }[];
+  } = await response.json();
+  const row = data.transactions.find(
+    (t) => t.consensus_timestamp === timestamp,
+  );
+  const payer = "0.0.11737219";
+  if (
+    !row ||
+    row.transaction_id !== id ||
+    row.entity_id !== "0.0.11737004" ||
+    row.result !== "SUCCESS" ||
+    row.scheduled !== true ||
+    row.nonce !== 54 ||
+    row.charged_tx_fee !== 6229140 ||
+    row.transaction_hash !==
+      "llAHAssILcFlkQs8zoFz9EqPBPFar3EZ1KqZJANrWv0Mg3KGHIQyHZnjjm/eQZgx" ||
+    row.transfers
+      .filter((t) => t.account === payer)
+      .reduce((n, t) => n + t.amount, 0) !== -row.charged_tx_fee
+  )
+    throw Error("Loan 1 scheduled fee proof mismatch");
+  return book(
+    "network",
+    {
+      transactionId: id,
+      timestamp,
+      nonce: row.nonce,
+      scheduled: true,
+      payer,
+      seller: "network",
+      amount: row.charged_tx_fee,
+      counterparty: "in-house",
+    },
+    { loanId: "1" },
+  );
+}
+const records = process.argv.includes("--scheduled-fee")
+  ? [await callbackFee()]
+  : books
+    ? firstLoanBooks
+    : [outcome];
+for (const record of records) {
   console.log(JSON.stringify(await publish(record)));
 }

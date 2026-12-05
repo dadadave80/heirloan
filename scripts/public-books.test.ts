@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { messagesFor, type JournalRecord } from "../agent/src/journal";
-import { applicationPaymentBook } from "../agent/src/books";
+import { applicationPaymentBook, book } from "../agent/src/books";
 import { firstLoanBooks } from "./first-loan-books";
 import { readPublicBooks, topic, mirror } from "../web/lib/books";
 const path = "/api/v1/topics/" + topic + "/messages";
@@ -161,14 +161,12 @@ test("journal creation and submission expenses use distinct successful Mirror re
             charged_tx_fee: 68069913,
           },
         ]
-      : times
-          .slice(0, omit ? 1 : 2)
-          .map((ts, i) => ({
-            ...base,
-            consensus_timestamp: ts,
-            name: "CONSENSUSSUBMITMESSAGE",
-            charged_tx_fee: 100 + i,
-          }));
+      : times.slice(0, omit ? 1 : 2).map((ts, i) => ({
+          ...base,
+          consensus_timestamp: ts,
+          name: "CONSENSUSSUBMITMESSAGE",
+          charged_tx_fee: 100 + i,
+        }));
     return Response.json({ transactions: rows, links: { next: null } });
   }) as typeof fetch;
   expect(await readJournalCosts(times, stub)).toEqual({
@@ -178,4 +176,43 @@ test("journal creation and submission expenses use distinct successful Mirror re
   });
   omit = true;
   await expect(readJournalCosts(times, stub)).rejects.toThrow("missing");
+});
+
+test("scheduled loan expense needs the correct native receipt class and exact payer debit", async () => {
+  const amount = 6229140,
+    payer = "0.0.11737219",
+    timestamp = "1796438725.027004208",
+    transactionId = "0.0.7314364-1796431514-002569833";
+  const fee = book(
+    "network",
+    {
+      amount,
+      payer,
+      seller: "network",
+      transactionId,
+      timestamp,
+      nonce: 54,
+      scheduled: true,
+      counterparty: "in-house",
+    },
+    { loanId: "1" },
+  );
+  const rows = [...history, row(history.length + 1, JSON.stringify(fee))];
+  const native = {
+    transaction_id: transactionId,
+    consensus_timestamp: timestamp,
+    nonce: 54,
+    scheduled: true,
+    result: "SUCCESS",
+    name: "CONTRACTCALL",
+    memo_base64: "",
+    charged_tx_fee: amount,
+    token_transfers: [],
+    transfers: [{ account: payer, amount: -amount }],
+  };
+  const replay = (n: typeof native) =>
+    readPublicBooks(fixture(rows, { receipt: { transactions: [n] } }).request);
+  expect((await replay(native)).laterNetworkFees).toBe(amount);
+  await expect(replay({ ...native, scheduled: false })).rejects.toThrow();
+  await expect(replay({ ...native, transfers: [] })).rejects.toThrow();
 });
