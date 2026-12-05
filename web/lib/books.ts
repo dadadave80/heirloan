@@ -1,4 +1,4 @@
-import { isolatedDiamond } from "../../agent/src/books";
+import { isolatedCapitalGrant, isolatedDiamond } from "../../agent/src/books";
 import { readRecord, type JournalRecord } from "../../agent/src/journal";
 import { toEventSelector } from "viem";
 import { deployment } from "../generated/heirloan";
@@ -205,6 +205,10 @@ export async function readPublicBooks(request = fetch) {
   const pending = new Set(
     [...receipts].filter(([, g]) => g.count < g.expected).map(([ts]) => ts),
   );
+  const grantRows = isolatedCapitalGrant.lines.filter((line) =>
+    receipts.has(line.timestamp),
+  );
+  if (grantRows.length === 1) pending.add(grantRows[0]!.timestamp);
   const entries = posted.filter(
     (e) => !pending.has((e.record as Book).body.timestamp),
   );
