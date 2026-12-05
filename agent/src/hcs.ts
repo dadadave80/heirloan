@@ -59,6 +59,23 @@ export async function prepareHcs(payer:string, operator:PrivateKeyAccount, actio
   return {id:payer+"-"+seconds+"-"+String(nanos).padStart(9,"0"),method:action.type==="create"?"createTopic":"submitMessage",transactions,expires:seconds+120};
 }
 
+// Read back the signed body before relaying any recovered local journal entry.
+export function verifyPreparedSubmit(prepared:PreparedHcs,payer:string,topic:string,message:string,fee:number){
+ if(prepared.method!=="submitMessage"||prepared.transactions.length!==nodes.length)throw Error("Unexpected saved HCS request");
+ for(const [index,wire] of prepared.transactions.entries()){
+  const tx=proto.Transaction.decode(Buffer.from(wire,"base64"));
+  const signed=proto.SignedTransaction.decode(tx.signedTransactionBytes!);
+  const body=proto.TransactionBody.decode(signed.bodyBytes!);
+  const account=body.transactionID?.accountID, start=body.transactionID?.transactionValidStart;
+  const actualPayer=account&&[account.shardNum,account.realmNum,account.accountNum].map(n=>n?.toString()??"0").join(".");
+  const tid=body.consensusSubmitMessage?.topicID;
+  const actualTopic=tid&&[tid.shardNum,tid.realmNum,tid.topicNum].map(n=>n?.toString()??"0").join(".");
+  if(!start||actualPayer!==payer||actualTopic!==topic||prepared.id!==payer+"-"+start.seconds+"-"+String(start.nanos).padStart(9,"0")||
+    body.nodeAccountID?.accountNum?.toString()!==String(nodes[index]!.number)||
+    body.transactionFee?.toString()!==String(fee)||Buffer.from(body.consensusSubmitMessage?.message??[]).toString("utf8")!==message)
+    throw Error("Saved HCS body differs from the verified submission");
+ }
+}
 export async function hcsReceipt(id:string) {
   if (!/^0\.0\.[1-9]\d*-\d+-\d{9}$/.test(id)) throw Error("Invalid transaction ID");
   const response=await fetch(mirror+"/transactions/"+id,{signal:AbortSignal.timeout(10000)});

@@ -7,6 +7,7 @@ import type { Hex } from "viem";
 import { messagesFor, type JournalRecord } from "../agent/src/journal";
 import {
   prepareHcs,
+  verifyPreparedSubmit,
   hcsReceipt,
   verifyTopic,
   verifyMessage,
@@ -202,8 +203,16 @@ export async function publishVerified(
           }),
         );
       }
+      verifyPreparedSubmit(
+        prepared,
+        "0.0.11736783",
+        topic,
+        message,
+        cappedStageFour ? messageCap : 20_000_000,
+      );
       let receipt = await hcsReceipt(prepared.id);
       if (!receipt) {
+        if (cappedStageFour) await checkSeedBudget();
         await broadcastHcs(prepared);
         for (let i = 0; i < 30 && !receipt; i++) {
           await Bun.sleep(2000);
