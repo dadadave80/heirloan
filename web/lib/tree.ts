@@ -15,6 +15,7 @@ type CreditRow = {
   outgoing: bigint;
   earned: bigint;
   debt: bigint;
+  activeLoan: bigint;
   limit: bigint;
 };
 

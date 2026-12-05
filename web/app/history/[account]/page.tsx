@@ -59,7 +59,9 @@ export default async function History({
             {rows.map((r) => (
               <li key={r.time + "-" + r.index}>
                 <div>
-                  <strong>{r.title}</strong>
+                  <strong>
+                    {r.terms ? <a href={r.terms}>{r.title}</a> : r.title}
+                  </strong>
                   <br />
                   <a href={"https://hashscan.io/testnet/transaction/" + r.time}>
                     Settlement receipt
