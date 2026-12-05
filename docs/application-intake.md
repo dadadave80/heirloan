@@ -2,6 +2,8 @@
 
 The configured application endpoint is `https://agent.heirloan.workers.dev/apply`. The service runs on Cloudflare Workers with SQLite-backed Durable Objects. It quotes and reconciles native Hedera testnet USDC (six decimals, token 0.0.429274). The seed pays an in-house account-age vendor when the underwriting policy values its observation above the quoted price. See [the evaluation and limitations](risk-evaluation.md).
 
+Read the ENS-published service URL with GET to discover the application price in base units, numeric recipient, native token, accepted fields and status URL template. GET /apply returns the same document. Verify those published terms against the signed payment challenge before authorizing a transfer.
+
 ## Submit and retrieve an application
 
 1. Resolve the applicant's ENS name and Hedera operating address. Use the normalized name, requested principal in smallest USDC units (1 through 100,000), term of 7,200 seconds, random 32-byte nonce and a Unix expiry within the next 24 hours.
