@@ -50,6 +50,11 @@ async function main() {
       observed.status === 404,
       "Child already exists; reconcile its original grant, never issue a replacement",
     );
+    check(
+      (await rpc.getBalance(child)) === 0n &&
+        (await rpc.getTransactionCount(child, "pending")) === 0,
+      "Child has existing EVM state; recover its original grant",
+    );
     const price = (await rpc.getFeeData()).gasPrice;
     check(price, "No testnet fee quote");
     const gas = paddedGas(
@@ -97,7 +102,8 @@ async function main() {
   }
   const signed = Transaction.from(intent.raw);
   check(
-    signed.chainId === 296n &&
+    signed.type === 0 &&
+      signed.chainId === 296n &&
       signed.from === funder &&
       signed.to === child &&
       signed.data === "0x" &&
@@ -131,7 +137,15 @@ async function main() {
     res.ok,
     "Funding confirmed; native receipt is awaiting Mirror indexing",
   );
-  const { timestamp } = (await res.json()) as { timestamp: string };
+  const { timestamp, hash, result } = (await res.json()) as {
+    timestamp: string;
+    hash: string;
+    result: string;
+  };
+  check(
+    hash?.toLowerCase() === intent.hash.toLowerCase() && result === "SUCCESS",
+    "Mirror EVM funding result mismatch",
+  );
   const q = await fetch(
     "https://testnet.mirrornode.hedera.com/api/v1/transactions?timestamp=" +
       timestamp,

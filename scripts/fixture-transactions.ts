@@ -157,7 +157,10 @@ export class FixtureTransactions {
     }
     const signed = Transaction.from(pending.raw);
     check(
-      signed.chainId === 296n &&
+      signed.type === 0 &&
+        signed.gasPrice !== null &&
+        signed.gasPrice > 0n &&
+        signed.chainId === 296n &&
         signed.from === signer.address &&
         signed.to === getAddress(to) &&
         signed.data === data &&

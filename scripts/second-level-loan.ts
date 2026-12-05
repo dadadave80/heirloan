@@ -91,13 +91,20 @@ type Native = {
   transfers: { account: string; amount: number }[];
 };
 async function read<T>(path: string, optional = false): Promise<T | null> {
-  const r = await fetch(mirror + path, {
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-  });
-  if (optional && r.status === 404) return null;
-  check(r.ok, "Mirror " + r.status + " for " + path);
-  return (await r.json()) as T;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const r = await fetch(mirror + path, {
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (optional && r.status === 404) return null;
+    if (r.ok) return (await r.json()) as T;
+    if (![404, 429, 500, 502, 503, 504].includes(r.status))
+      throw Error("Mirror " + r.status + " for " + path);
+    await Bun.sleep(1500);
+  }
+  throw Error(
+    "Mirror has not confirmed " + path + "; rerun with the same journal",
+  );
 }
 async function binding(address: string) {
   const info = await read<{
@@ -175,12 +182,28 @@ export function confirmedTokenLeg(
   );
   return matches[0]!;
 }
+export function inHousePremiumGrant(rows: Native[], recipient: string) {
+  const leg = confirmedTokenLeg(rows, undefined, recipient, 100);
+  const donor = leg.token_transfers.find((t) => t.amount === -100)!.account;
+  check(
+    [nativeSeed, nativeSponsor, "0.0.10499114"].includes(donor),
+    "Premium donor is not a registered in-house party",
+  );
+  return { leg, donor };
+}
 async function nativeRows(r: TransactionReceipt) {
-  const result = await read<{ timestamp: string }>(
-    "/contracts/results/" + r.hash,
+  const result = await read<{
+    timestamp: string;
+    hash: string;
+    result: string;
+  }>("/contracts/results/" + r.hash);
+  check(
+    result?.hash.toLowerCase() === r.hash.toLowerCase() &&
+      result.result === "SUCCESS",
+    "Mirror EVM receipt differs from signed transaction",
   );
   const tx = await read<{ transactions: Native[] }>(
-    "/transactions?timestamp=" + result!.timestamp,
+    "/transactions?timestamp=" + result.timestamp,
   );
   const parent = tx!.transactions.find(
     (t) =>
@@ -324,6 +347,19 @@ async function main() {
     .reduce((n, r) => n + BigInt(r.charged_tx_fee), 0n);
   const credited = BigInt(received[0]!.amount);
   check(
+    BigInt(who.hbar) <= credited,
+    "Unrecorded child HBAR funding; reconcile all receipts before continuing",
+  );
+  const sourceDebits = grantRows
+    .filter((r) => r.result === "SUCCESS")
+    .flatMap((r) => r.transfers)
+    .filter((t) => t.account === "0.0.10499114" && t.amount < 0);
+  check(
+    sourceDebits.reduce((n, t) => n - BigInt(t.amount), 0n) >= credited,
+    "Native grant does not debit the approved funding account",
+  );
+
+  check(
     credited > 0n && credited + activationFee <= grantCapTinybars,
     "Stage-3 grant and funding fee exceed 15 HBAR",
   );
@@ -414,7 +450,7 @@ async function main() {
     const proof = await read<{ transactions: Native[] }>(
       "/transactions/" + ref,
     );
-    confirmedTokenLeg(proof!.transactions, undefined, who.id, 100);
+    inHousePremiumGrant(proof!.transactions, who.id);
     const now = Math.floor(Date.now() / 1000);
     initial = await record(dir, "terms", {
       expiry: now + 86400,
@@ -466,7 +502,7 @@ async function main() {
   await record(dir, "ens-input", {
     name: childName(who.id),
     account: child,
-    expiresAt: initial.ensExpiry,
+    expiresAt: String(initial.ensExpiry),
     signature: ensSignature,
     applicationId: app,
     childAccountId: who.id,
@@ -513,7 +549,7 @@ async function main() {
     receipts.push({ step, by: by.address, receipt: r });
     return r;
   }
-  await send(
+  const edgeReceipt = await send(
     "sponsor",
     wallet,
     diamond,
@@ -524,6 +560,30 @@ async function main() {
       initial.expiry,
       signature,
     ]),
+  );
+  const edge = emitted(edgeReceipt, diamond, "DelegationChanged");
+  check(
+    edge.parent === sponsor &&
+      edge.child === child &&
+      edge.applicationId === app &&
+      edge.oldAmount === 0n &&
+      edge.newAmount === principal,
+    "Unexpected delegated edge",
+  );
+  const [p0, p1, c1, s0, s1] = await Promise.all([
+    account(sponsor, edgeReceipt.blockNumber - 1),
+    account(sponsor, edgeReceipt.blockNumber),
+    account(child, edgeReceipt.blockNumber),
+    account(seed, edgeReceipt.blockNumber - 1),
+    account(seed, edgeReceipt.blockNumber),
+  ]);
+  check(
+    BigInt(p0.limit) - BigInt(p1.limit) === principal &&
+      c1.limit === principal &&
+      c1.parent === sponsor &&
+      c1.depth === 2n &&
+      s0.limit === s1.limit,
+    "Stage-3 edge did not conserve existing capacity",
   );
   const offered = await send(
     "offer",
@@ -542,7 +602,11 @@ async function main() {
   check(
     offer.sponsor === sponsor &&
       offer.borrower === child &&
-      offer.applicationId === app,
+      offer.applicationId === app &&
+      offer.principal === principal &&
+      offer.interest === premium &&
+      offer.term === BigInt(term) &&
+      offer.expiresAt === BigInt(initial.expiry),
     "Unexpected offer",
   );
   await send(
@@ -628,6 +692,31 @@ async function main() {
   check(
     payerAccount && getAddress(payerAccount.evm_address) === scheduled.payer,
     "Missing Mirror schedule payer binding",
+  );
+  const scheduleId = "0.0." + BigInt(scheduled.schedule);
+  const nativeSchedule = await read<{
+    schedule_id: string;
+    payer_account_id: string;
+    creator_account_id: string;
+    expiration_time: string;
+    deleted: boolean;
+    wait_for_expiry: boolean;
+  }>("/schedules/" + scheduleId);
+  check(
+    nativeSchedule?.schedule_id === scheduleId &&
+      nativeSchedule.payer_account_id === payerAccount.contract_id &&
+      nativeSchedule.creator_account_id === who.id &&
+      nativeSchedule.expiration_time ===
+        String(scheduled.expiry) + ".000000000" &&
+      nativeSchedule.wait_for_expiry &&
+      !nativeSchedule.deleted,
+    "Native scheduled execution differs from the booked loan",
+  );
+  check(
+    (await usdc
+      .getFunction("allowance")
+      .staticCall(child, diamond, { blockTag: paid.blockNumber })) === 0n,
+    "Repayment left an allowance",
   );
   const publicReceipts = [],
     books: Book[] = [];
@@ -744,10 +833,10 @@ async function main() {
   const proof = await read<{ transactions: Native[] }>(
     "/transactions/" + initial.premiumGrant,
   );
-  const grant = confirmedTokenLeg(proof!.transactions, undefined, who.id, 100);
-  const grantPayer = grant.token_transfers.find(
-    (x) => x.amount === -100,
-  )!.account;
+  const { leg: grant, donor: grantPayer } = inHousePremiumGrant(
+    proof!.transactions,
+    who.id,
+  );
   if (grantPayer === nativeSeed)
     books.push(
       book(
@@ -795,6 +884,7 @@ async function main() {
     offerId: String(offer.offerId),
     loanId: String(loanId),
     schedule: scheduled.schedule,
+    nativeSchedule,
     payer: scheduled.payer,
     due: String(loan.due),
     name: childName(who.id),
@@ -813,6 +903,7 @@ async function main() {
       creditedTinybars: String(credited),
       fundingFeeTinybars: String(activationFee),
     },
+    sponsorNetUSDC: 20 - (grantPayer === nativeSponsor ? 100 : 0),
     sponsorClaimUnits: 20,
     treasuryClaimUnits: 40,
     earnedUnits: 40,
