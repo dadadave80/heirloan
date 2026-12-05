@@ -77,3 +77,15 @@ The depth-eight local test verified the callback arguments and surviving capacit
 ## Public outcome journal
 
 The dedicated underwriter created topic `0.0.11737491` with its own secp256k1 submit key. The creation cost 0.68069913 test HBAR. Its first message records loan 1 as repaid and identifies both parties as in-house. Reading the consensus timestamp returned sequence 1 and matched the original UTF-8 bytes. Publication cost 0.00743684 test HBAR. [Creation receipt](https://hashscan.io/testnet/transaction/1796432928.989992104) · [Public outcome](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/1) · [Publication receipt](https://hashscan.io/testnet/transaction/1796433095.909094104)
+
+
+## Loan 1 scheduled settlement
+
+Native schedule `0.0.11737220` executed successfully at `1796438725.027004208` in block 43,945,202. The scheduled transaction ID is `0.0.7314364-1796431514-002569833`. Its child payer `0.0.11737219` called `finalize(1)` on the product Diamond `0.0.11737004`. Loan 1 was already repaid. The callback used 31,620 gas, cost 0.06229140 test HBAR, and left 2.93770860 test HBAR of its original 3 HBAR reserve. The reserve belongs to the original seed funder. [Native schedule](https://testnet.mirrornode.hedera.com/api/v1/schedules/0.0.11737220) · [Consensus receipt](https://testnet.mirrornode.hedera.com/api/v1/transactions?timestamp=1796438725.027004208) · [HashScan](https://hashscan.io/testnet/transaction/1796438725.027004208)
+
+| Receipt field | Value |
+| --- | --- |
+| Native SHA-384 hash | `0x96500702cb082dc165910b3cce8173f44a8f04f15aaf7119d4aa9924036b5afd0c8372861c84321d99e38e6fde419831` |
+| Keccak-256 of the raw native hash | `0x3190dc386c0d00c047b3b9cb4357615ef72e3737096e6a125d777573d9f9e334` |
+
+The administrator attestation and funder withdrawal require their own confirmed receipts before the reserve can be recorded as returned.
