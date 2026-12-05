@@ -24,6 +24,8 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Verified
 
+- The dedicated project underwriter is [0.0.11736783](https://hashscan.io/testnet/account/0.0.11736783), EVM address `0x27948195325941D2Cb528c075338335EdF02c79C`. The owner funded it with 20 test HBAR and 1.000000 test USDC. Mirror Node showed 18.54596000 HBAR after its token association and 1.000000 USDC. These transfers are owner capital. The USDC is held by the account until the product vault deposit. [Activation](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xecbbf0aa3710e95063593eb7a403139f6b2f829e5d10932958cda5d117b6b5c6) · [Association](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0x328669e449b7ae89cd42283721791f06a7e258fa4f9493be51c5c0c7a3f1cbef) · [USDC funding](https://testnet.mirrornode.hedera.com/api/v1/contracts/results/0xe56bd3ba9996b72e08e4af9b386e5fe0184c8009a58080064421559a233e47f5)
+
 - S5 passed. The applicant’s ENSIP-26 record identifies it as in-house. Registration and address resolution passed for heirloan.eth, seed.heirloan.eth and applicant.seed.heirloan.eth. A separate read confirmed that all three registry owners and all three resolved addresses match the designated Sepolia owner. See [receipts](docs/spikes.md).
 
 - S4 passed. The in-house buyer paid 0.010000 test USDC through Blocky402 and obtained HTTP 200 after HTTP 402. Mirror Node confirmed both transfer amounts. See [settlement evidence](docs/spikes.md).
