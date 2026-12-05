@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { asset } from "../web/lib/borrower";
 import type { Address } from "viem";
 import { startApplicationFixture } from "./application-fixture";
+import { startScheduleMirrorFixture } from "./schedule-mirror-fixture";
 
 const declarations = Bun.file("web/next-env.d.ts");
 const before = await declarations.text();
@@ -14,6 +15,7 @@ const anvil = spawn(
 );
 const anvilClosed = once(anvil, "close");
 let applications: ReturnType<typeof startApplicationFixture> | undefined;
+let schedules: ReturnType<typeof startScheduleMirrorFixture> | undefined;
 try {
   const output = createInterface({ input: anvil.stdout });
   const rpc = await Promise.race([
@@ -42,6 +44,7 @@ try {
     throw Error("Unexpected local settlement token address.");
 
   applications = startApplicationFixture();
+  schedules = startScheduleMirrorFixture(rpc, fixture.diamond);
   const test = Bun.spawn(["bun", "x", "--no-install", "playwright", "test", ...process.argv.slice(2)], {
     stdin: "ignore",
     stdout: "inherit",
@@ -49,6 +52,7 @@ try {
     env: {
       ...process.env,
       HEIRLOAN_APPLICATION_FIXTURE_URL: applications.url,
+      HEIRLOAN_SCHEDULE_MIRROR_FIXTURE_URL: schedules.url,
       HEIRLOAN_E2E_BORROWER: fixture.borrower,
       HEIRLOAN_E2E_OFFER: String(fixture.offerId),
       NEXT_PUBLIC_HEIRLOAN_RPC: rpc,
@@ -60,6 +64,7 @@ try {
   anvil.kill();
   await anvilClosed;
   await applications?.stop();
+  await schedules?.stop();
   // Next dev rewrites these import paths even when the app code is unchanged.
   const devDeclarations = before.replaceAll('"./.next/types/', '"./.next/dev/types/');
   if (devDeclarations !== before && await declarations.text() === devDeclarations)

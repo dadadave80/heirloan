@@ -27,6 +27,7 @@ An applicant resolves the underwriter’s service through ENS, supplies consent 
 - All balances and transactions use testnet assets. The contracts are unaudited.
 - A funded Hedera schedule accompanies a loan. The application assessment fee and the loan premium are separate costs.
 - The browser signs applicant consent and the exact x402 payment locally using the applicant’s encrypted testnet keystore. Application status can be reopened by ID. The Manage workspace uses a Hedera testnet wallet for delegation, offers, schedule funding and refunds, and vault actions. Borrowers can draw, approve, and repay from their own wallet. The flow manifest records remaining browser verification.
+- The Admin tab reads the connected wallet’s on-chain authority before exposing privileged writes. An overdue loan can be finalized by any wallet. Releasing a schedule payer requires an admin attestation backed by the native Mirror receipt.
 - ENS identity and public receipts are evidence of account association and transactions. The recorded in-house activity is identified as project-controlled.
 
 ## Evidence on Hand

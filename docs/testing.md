@@ -34,6 +34,8 @@ The application suite runs the real intake and underwriting state machine agains
 
 The management specs use the Diamond and loan payer to check delegation, offers, schedule funding and refunds, token and share allowances, vault transfers, and premium claims. They verify recorded events and before-and-after contract state. The test fixture advances time and confirms a terminal schedule receipt to exercise the funder’s released-balance withdrawal.
 
+The admin browser specs use the same disposable chain for policy and role changes, Diamond cuts, overdue loan finalization, and schedule receipt attestation. Worker callback tests exercise the public router, Durable Object alarms, and SQLite state with fixture responses for external Hedera services. Run just those callbacks with `bun test agent/test/worker-callbacks.test.ts`.
+
 For package replay, use the [scaffold and spike briefs](replay/scaffold-and-spikes.md). Live writes use separate, explicitly invoked scripts and project testnet accounts.
 
 The storage namespace regression reads each product library’s actual Solidity storage pointer, recomputes its ERC-7201 root, and checks its entire 256-slot page against the other product roots and the imported Diamond and Lattice slots. Run `forge test --match-contract StorageNamespacesTest`.

@@ -42,6 +42,29 @@
 }
 .tabs a[aria-current] { border-bottom-color: var(--control); font-weight: 700; }
 .tabs a:hover { text-decoration: underline; }
+.adminNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.adminNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--control);
+  font: 500 13px/1.4 var(--mono);
+  text-decoration: none;
+}
+.adminNav a[aria-current] { background: white; border-color: var(--control); }
+.adminNav a:hover { text-decoration: underline; }
+.upgradeReview { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.upgradeTable { overflow-x: auto; margin-block: 12px; }
+.upgradeTable table { border-collapse: collapse; width: 100%; min-width: 34rem; text-align: left; }
+.upgradeTable :is(th, td) { border-bottom: 1px solid var(--rule); padding: 8px; font: 400 12px/1.45 var(--mono); overflow-wrap: anywhere; }
 
 .panel, .summary {
   min-width: 0;
@@ -86,6 +109,18 @@
   font: 400 16px/1.4 Inter, system-ui, sans-serif;
 }
 .workspace textarea { min-height: 80px; resize: vertical; }
+.workspace label:has(> input[type="checkbox"]) {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.workspace input[type="checkbox"] {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .wallet button, .workspace button {
   min-height: 46px;
   padding: 8px 20px;

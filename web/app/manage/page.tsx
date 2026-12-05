@@ -5,6 +5,10 @@ import Sponsorship from "./Sponsorship";
 import Offers from "./Offers";
 import Funding from "./Funding";
 import Vault from "./Vault";
+import AdminPolicy from "./AdminPolicy";
+import AdminRoles from "./AdminRoles";
+import AdminLoans from "./AdminLoans";
+import AdminUpgrade from "./AdminUpgrade";
 import { ManageWallet } from "./Wallet";
 
 const sections = [
@@ -12,15 +16,23 @@ const sections = [
   ["offers", "Offers"],
   ["funding", "Funding & refunds"],
   ["vault", "Vault"],
+  ["admin", "Admin"],
+] as const;
+const administration = [
+  ["policy", "Policy and seeds"],
+  ["roles", "Roles"],
+  ["loans", "Loan schedules"],
+  ["upgrade", "Diamond upgrade"],
 ] as const;
 
 export default async function Manage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; borrower?: string; application?: string; offer?: string }>;
+  searchParams: Promise<{ tab?: string; borrower?: string; application?: string; offer?: string; section?: string; loan?: string }>;
 }) {
   const params = await searchParams;
   const tab = sections.find(([id]) => id === params.tab)?.[0] ?? "sponsorship";
+  const section = administration.find(([id]) => id === params.section)?.[0] ?? "policy";
   return (
     <div className={applyStyles.surface}>
       <header className={applyStyles.header}>
@@ -52,6 +64,19 @@ export default async function Manage({
           />}
           {tab === "funding" && <Funding initialOffer={typeof params.offer === "string" ? params.offer : undefined} />}
           {tab === "vault" && <Vault />}
+          {tab === "admin" && <>
+            <nav className={styles.adminNav} aria-label="Admin sections">
+              {administration.map(([id, label]) => (
+                <Link key={id} href={"/manage?tab=admin&section=" + id} aria-current={section === id ? "page" : undefined}>
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            {section === "policy" && <AdminPolicy />}
+            {section === "roles" && <AdminRoles />}
+            {section === "loans" && <AdminLoans initialLoan={typeof params.loan === "string" ? params.loan : undefined} />}
+            {section === "upgrade" && <AdminUpgrade />}
+          </>}
         </ManageWallet>
         <footer className={applyStyles.footer}>
           <a href="/borrow">Find an offer or loan</a>

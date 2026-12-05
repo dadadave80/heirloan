@@ -302,7 +302,8 @@ export default function Controls({ initial }: { initial: Terms }) {
         <p>
           The repayment window closed at{" "}
           {new Date(Number(terms.deadline) * 1000).toUTCString()}. The contract
-          rejects repayment at or after the due time.
+          rejects repayment at or after the due time. {" "}
+          <a href={"/manage?tab=admin&section=loans&loan=" + terms.id}>Review overdue loan</a>
         </p>
       )}
       <section aria-label="Borrower actions" className="borrower-actions">
