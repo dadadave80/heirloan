@@ -32,7 +32,17 @@ export function groupResidual(
   const unused = value - expenses - fee;
   return unused > 0n ? (unused / TINY) * TINY : 0n;
 }
-async function nativeFee(hash: string, block: number) {
+async function accountId(address: string) {
+  const account = fields(await mirrorJson("/accounts/" + address));
+  check(
+    getAddress(
+      text(account.evm_address, /^0x[0-9a-f]{40}$/i, "funding identity"),
+    ) === address && account.deleted === false,
+    "Wrong native account alias",
+  );
+  return text(account.account, /^0\.0\.[1-9]\d*$/, "funding identity ID");
+}
+async function nativeFee(hash: string, block: number, sourceId: string) {
   const r = fields(await mirrorJson("/contracts/results/" + hash));
   check(
     r.hash === hash && r.block_number === block && r.result === "SUCCESS",
@@ -59,7 +69,7 @@ async function nativeFee(hash: string, block: number) {
   );
   const debits = rows(parent.transfers)
     .map(fields)
-    .filter((x) => x.account === "0.0.11736454");
+    .filter((x) => x.account === sourceId);
   check(
     debits.length === 1 && debits[0]!.amount === -fee,
     "Unexpected sponsor debit",
@@ -95,12 +105,17 @@ async function main() {
   });
   try {
     check((await rpc.getNetwork()).chainId === 296n, "Wrong chain");
+    const sourceId = await accountId(sponsor);
+    check(
+      sourceId === "0.0.11736454" && (await accountId(seed)) === "0.0.11736783",
+      "Changed sponsor or designated seed recipient",
+    );
     let indices: number[] | undefined;
     let firstBlock = 0,
       totalGrants = 0n;
     const names = (await readdir(funds))
       .filter((n) => /^fund-\d+\.json$/.test(n))
-      .sort();
+      .sort((a, b) => Number(a.slice(5, -5)) - Number(b.slice(5, -5)));
     for (const name of names) {
       const slot = fields(
         JSON.parse(await readFile(join(funds, name), "utf8")),
@@ -181,7 +196,7 @@ async function main() {
           tx.blockNumber > firstBlock,
         "Unexpected grouped operation",
       );
-      expenses += await nativeFee(e.hash, e.block);
+      expenses += await nativeFee(e.hash, e.block, sourceId);
     }
     const opening = await rpc.getBalance(sponsor, firstBlock - 1),
       closing = await rpc.getBalance(sponsor, evidence.afterBlock);
@@ -225,6 +240,7 @@ async function main() {
       await readFile(join(home, ".env-s4-buyer", "password"), "utf8"),
     );
     check(wallet.address === getAddress(sponsor), "Wrong sponsor");
+    // The final argument preserves the sponsor’s pre-grant balance when signing or relaying.
     await new FixtureTransactions(rpc, run, true).send(
       key,
       wallet,
