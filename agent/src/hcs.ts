@@ -21,7 +21,7 @@ export function compressedKey(operator: PrivateKeyAccount) {
   return ("0x" + (parseInt(key.slice(-2),16) % 2 ? "03" : "02") + key.slice(4,68)) as Hex;
 }
 
-export type TopicAction = { type:"create"; memo:string } | { type:"submit"; topic:string; message:string };
+export type TopicAction = { type:"create"; memo:string } | { type:"submit"; topic:string; message:string; maxFeeTinybars?:number };
 export type PreparedHcs = {
   id:string;
   method:"createTopic"|"submitMessage";
@@ -41,10 +41,12 @@ export async function prepareHcs(payer:string, operator:PrivateKeyAccount, actio
   const data = action.type === "create"
     ? {consensusCreateTopic:{memo:action.memo,adminKey:key,submitKey:key,autoRenewPeriod:{seconds:Long.fromNumber(7776000)},autoRenewAccount:{accountNum}}}
     : {consensusSubmitMessage:{topicID:{topicNum:numberOf(action.topic)},message:new TextEncoder().encode(action.message)}};
+  const maxFee = action.type === "create" ? 200000000 : (action.maxFeeTinybars ?? 20000000);
+  if (!Number.isSafeInteger(maxFee) || maxFee < 1 || (action.type==="submit" && maxFee>20000000)) throw Error("Invalid HCS transaction fee limit");
   const transactions = await Promise.all(nodes.map(async node => {
     const body = new proto.TransactionBody({
       transactionID:{accountID:{accountNum},transactionValidStart:{seconds:Long.fromNumber(seconds),nanos}},
-      nodeAccountID:{accountNum:Long.fromNumber(node.number)},transactionFee:Long.fromNumber(action.type === "create" ? 200000000 : 20000000),
+      nodeAccountID:{accountNum:Long.fromNumber(node.number)},transactionFee:Long.fromNumber(maxFee),
       transactionValidDuration:{seconds:Long.fromNumber(120)},...data,
     });
     const bodyBytes=proto.TransactionBody.encode(body, new Writer()).finish();
@@ -57,6 +59,23 @@ export async function prepareHcs(payer:string, operator:PrivateKeyAccount, actio
   return {id:payer+"-"+seconds+"-"+String(nanos).padStart(9,"0"),method:action.type==="create"?"createTopic":"submitMessage",transactions,expires:seconds+120};
 }
 
+// Read back the signed body before relaying any recovered local journal entry.
+export function verifyPreparedSubmit(prepared:PreparedHcs,payer:string,topic:string,message:string,fee:number){
+ if(prepared.method!=="submitMessage"||prepared.transactions.length!==nodes.length)throw Error("Unexpected saved HCS request");
+ for(const [index,wire] of prepared.transactions.entries()){
+  const tx=proto.Transaction.decode(Buffer.from(wire,"base64"));
+  const signed=proto.SignedTransaction.decode(tx.signedTransactionBytes!);
+  const body=proto.TransactionBody.decode(signed.bodyBytes!);
+  const account=body.transactionID?.accountID, start=body.transactionID?.transactionValidStart;
+  const actualPayer=account&&[account.shardNum,account.realmNum,account.accountNum].map(n=>n?.toString()??"0").join(".");
+  const tid=body.consensusSubmitMessage?.topicID;
+  const actualTopic=tid&&[tid.shardNum,tid.realmNum,tid.topicNum].map(n=>n?.toString()??"0").join(".");
+  if(!start||actualPayer!==payer||actualTopic!==topic||prepared.id!==payer+"-"+start.seconds+"-"+String(start.nanos).padStart(9,"0")||
+    body.nodeAccountID?.accountNum?.toString()!==String(nodes[index]!.number)||
+    body.transactionFee?.toString()!==String(fee)||Buffer.from(body.consensusSubmitMessage?.message??[]).toString("utf8")!==message)
+    throw Error("Saved HCS body differs from the verified submission");
+ }
+}
 export async function hcsReceipt(id:string) {
   if (!/^0\.0\.[1-9]\d*-\d+-\d{9}$/.test(id)) throw Error("Invalid transaction ID");
   const response=await fetch(mirror+"/transactions/"+id,{signal:AbortSignal.timeout(10000)});

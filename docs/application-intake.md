@@ -97,3 +97,29 @@ At Sepolia block 12,274,256 the dedicated operator held 0.000100 test ETH. Its r
 | [Fund dedicated operator](https://sepolia.etherscan.io/tx/0x93b9faa229583fad4afd6f589e0e12f4dc8b6e3c494b1a4c5528a9fe1a762a97) | 12,274,255 | 204,600 | 0.0000001306704498 |
 
 The first transfer used the 21,000 gas measured on the local fork and reverted. The fresh Sepolia account had an empty code and a zero balance after the failed attempt. A new estimate returned 207,391 gas. The successful retry transferred exactly 0.000100 test ETH. The six owner receipts charged 0.000001586894396180 test ETH in total, including the failed attempt.
+
+
+### First live nested registration
+
+The public Worker indexed the sponsorship of Hedera account `0.0.11740754` at block 43,951,198. The borrower signed ENSIP-28 consent for `agent-11740754.applicant.seed.heirloan.eth`. The Worker created its registry, registered the full name and published six identity records. The Sepolia owner is `dave1` at `0xDAdaDA4E8038641212262Fd94E816d4A57CDC751`. [Hedera sponsorship](https://hashscan.io/testnet/transaction/1796451029.279585104) · [Public name journal](https://agent.heirloan.workers.dev/name-sync/0x1B31942D4b8f6807F5d135911F3b8D3AE6E27E46)
+
+| Worker transaction | Sepolia block | Gas used | Fee in test ETH |
+|---|---:|---:|---:|
+| [Deploy child registry](https://sepolia.etherscan.io/tx/0x89042791897e976641a86f87acf62d6368e81f77384d4f59ed1f953b10e9fdac) | 12,274,294 | 1,017,771 | 0.000000672468779517 |
+| [Register name](https://sepolia.etherscan.io/tx/0xd77eff61ed0f97fde551553b9113e77fc36258bb4527b1c30be6857d621e21f5) | 12,274,340 | 718,895 | 0.000000419716062325 |
+| [Publish identity records](https://sepolia.etherscan.io/tx/0x5e66cf0912189663c0e3362989855e298ede0edab172bc5e652e1d7807fc2555) | 12,274,392 | 2,445,911 | 0.000001252612170875 |
+
+The public Worker journal marked the name succeeded after the final receipt reached a safe Sepolia checkpoint. It verified the nested name and signed account at Sepolia block 12,274,446 and Hedera block 43,952,424. All three transactions transferred zero value. Their combined 4,182,577 gas cost 0.000002344797012717 test ETH. The operator balance reconciled to 0.000097655202987283 test ETH after nonce 2. The child registry at `0xFA7d3cdED145f8E056B07057d20A46350D8E7cCd` grants the operator the registrar role. The dedicated resolver retains its address, text and data write roles.
+
+The normal discovery reader verified the signer and native test USDC recipient as `0x1B31942D4b8f6807F5d135911F3b8D3AE6E27E46` at Sepolia block 12,274,393 and Hedera block 43,952,085. Consent expires on 4 January 2027 at 06:10:24 UTC. The production identity view displayed the signed account at 320, 390 and 1440 pixels with no horizontal overflow. Its recorded endpoint opened the child's public credit row. [Live identity](https://heirloan.vercel.app/names?account=0x1B31942D4b8f6807F5d135911F3b8D3AE6E27E46#identity) · [Credit account](https://heirloan.vercel.app/#account-0x1b31942d4b8f6807f5d135911f3b8d3ae6e27e46)
+
+The 20 conservation aliases and eight public default-path aliases all returned HTTP 404 from Hedera Mirror’s account endpoint during the first child’s readback. Three conservation credit edges had already appeared in the public name journal. Their off-chain sponsorship signatures authorized credit but did not create native accounts. Naming each fixture requires a native account ID for its deterministic label, an indexed credit edge and ENSIP-28 consent from its operating address for the full nested name. The default fixture activates its path signers for Hedera transactions as needed.
+
+The operator has registrar rights under the existing seed and applicant child registries. Each new linked registry grants the operator its own registrar role for the next depth. Twenty-eight leaves at the first child’s observed fee would cost 0.000065654316356076 test ETH. Name length, current gas prices and the operator’s per-transaction simulation determine the actual expense. [Fixture execution and funding bounds](conservation-fixtures.md)
+
+
+## Second in-house paid application
+
+The applicant 0.0.11736454 received a separately authorized 0.001000 test USDC fee subsidy from the seed. Its own native checkout returned that amount to the seed. The underwriting Worker declined the request with a recorded 50% default prior. Both financial movements are in-house. Confirmed outside revenue remains zero. [Application status](https://agent.heirloan.workers.dev/applications/0xb605927997b11261ed5e62bb424db418a07a27ee347a7872765f771b3a18decf)
+
+The seed paid 0.07004920 test HBAR for the subsidy transfer. The native checkout charged 0.02464431 test HBAR to the facilitator, 0.0.7162784. The seed and applicant paid no HBAR in that checkout receipt. HCS messages 64 and 65 contain the separately verified seed fee and USDC subsidy. Publishing this pair cost the seed 0.01718468 test HBAR. [Subsidy parent receipt](https://hashscan.io/testnet/transaction/1796453709.209187104) · [USDC transfer child](https://hashscan.io/testnet/transaction/1796453709.209187105) · [Checkout fee payer](https://hashscan.io/testnet/transaction/1796453729.776446104) · [HCS 64](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/64) · [HCS 65](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/65)

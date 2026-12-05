@@ -444,3 +444,30 @@ test("only the exact independently attributed prior-stage receipt is exempt from
   ).toBe(12847610n * TINY);
   expect(fundingDebit(old, new Set(["0.0.802"]))).toBeGreaterThan(0n);
 });
+
+test("combined conservation funding counts one padding allowance, enforces each fee limit and excludes confirmed work", async () => {
+  const { combinedOperatingFees } = await import("./conservation");
+  const price = 2_000_000_000_000n,
+    gas = [172640n, 172654n];
+  expect(combinedOperatingFees(gas, price)).toBe(
+    (gas[0]! + paddedGas(gas[1]!, price)) * price,
+  );
+  expect(combinedOperatingFees([gas[0]!], price)).toBe(
+    paddedGas(gas[0]!, price) * price,
+  );
+  expect(() => combinedOperatingFees([], price)).toThrow("operation count");
+  expect(() => combinedOperatingFees([600000n], price)).toThrow("ceiling");
+});
+
+test("group recovery keeps the sponsor starting balance, pays its own fee, and rejects other balance movements", async () => {
+  const { groupResidual } = await import("./conservation-recovery");
+  expect(
+    groupResidual(100n * TINY, 75n * TINY, 14n * TINY, 39n * TINY, 3n * TINY),
+  ).toBe(22n * TINY);
+  expect(
+    groupResidual(100n * TINY, 101n * TINY, 14n * TINY, 13n * TINY, 3n * TINY),
+  ).toBe(0n);
+  expect(() =>
+    groupResidual(100n * TINY, 75n * TINY, 14n * TINY, 40n * TINY, 3n * TINY),
+  ).toThrow("other movements");
+});
