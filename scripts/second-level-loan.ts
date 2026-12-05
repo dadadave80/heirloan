@@ -764,7 +764,34 @@ async function main() {
         link,
       ),
     );
+  const repayReceipt = publicReceipts.find(
+    (receipt) => receipt.step === "repay",
+  );
+  check(repayReceipt, "Missing repayment settlement");
+  const outcome = {
+    v: 1,
+    type: "outcome",
+    id: "hedera-296:11737004:loan-" + String(loanId) + ":repaid",
+    loanId: String(loanId),
+    applicationId: app,
+    body: {
+      diamond: vault,
+      state: "repaid",
+      affiliation: "in-house",
+      sponsor: nativeSponsor,
+      borrower: who.id,
+      token: asset,
+      principalBaseUnits: String(principal),
+      interestBaseUnits: String(premium),
+      earnedCreditBaseUnits: "40",
+      cashClaimsBaseUnits: "60",
+      sponsorClaimBaseUnits: "20",
+      treasuryClaimBaseUnits: "40",
+      settlementReceipt: repayReceipt.timestamp,
+    },
+  };
   const report = {
+    outcome,
     offerId: String(offer.offerId),
     loanId: String(loanId),
     schedule: scheduled.schedule,
