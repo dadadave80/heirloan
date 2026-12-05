@@ -33,20 +33,24 @@ export async function allAccounts(read: (cursor: bigint) => Promise<Page>) {
   }
 }
 
-export async function readTree() {
-  if (!deployment || deployment.chainId !== hederaTestnet.id) throw Error("Missing testnet deployment");
-  const address = getAddress(deployment.diamond);
-  const rpc = createPublicClient({
-    chain: hederaTestnet,
-    transport: http(process.env.HEDERA_RPC_URL || "https://testnet.hashio.io/api"),
-  });
+async function latestConsensusBlock() {
   const response = await fetch("https://testnet.mirrornode.hedera.com/api/v1/blocks?order=desc&limit=1", {
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw Error("Mirror Node could not confirm a consensus block");
   const latest: { blocks: { number: number }[] } = await response.json();
-  const block = latest.blocks[0]?.number;
+  return latest.blocks[0]?.number;
+}
+
+export async function readTree(atBlock?: number) {
+  if (!deployment || deployment.chainId !== hederaTestnet.id) throw Error("Missing testnet deployment");
+  const address = getAddress(deployment.diamond);
+  const rpc = createPublicClient({
+    chain: hederaTestnet,
+    transport: http(process.env.HEDERA_RPC_URL || "https://testnet.hashio.io/api"),
+  });
+  const block = atBlock ?? await latestConsensusBlock();
   if (block === undefined || !Number.isSafeInteger(block) || block < 0) throw Error("Missing consensus block");
   const blockNumber = BigInt(block);
   const contract = { abi: heirloanAbi, address, blockNumber } as const;
