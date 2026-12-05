@@ -117,8 +117,20 @@ Loan 2 settled on Hedera testnet. The in-house borrower drew 0.001000 test USDC 
 
 ## Conservation fixture funding
 
+All twenty project-controlled children received 0.000100 test USDC of capacity each. The sponsor’s limit fell from 0.009400 to 0.007400. Total borrowing capacity across the tree remained 0.990440 test USDC. The twenty sponsorships cost 6.21012204 test HBAR. Their network expenses are recorded at HCS sequences 61–63 and 66–82. [Interactive replay](https://heirloan.vercel.app/conservation) · [Twenty native receipts](docs/replay/conservation-testnet.json)
+
 The first three of twenty sponsorships confirmed. The first charged 0.30771260 test HBAR. The signed 0.20572380 test-HBAR funding transfer for the fourth sponsorship settled at Hedera consensus timestamp 1796453631.364624743. Further fixture funding counts toward the existing 50 test-HBAR ceiling. [First sponsorship](https://hashscan.io/testnet/transaction/1796452894.606481001) · [Funding receipt](https://hashscan.io/testnet/transaction/1796453631.364624743)
 
 ## Fresh paid underwriting decision
 
 The in-house applicant received one authorized subsidy and paid the separate 0.001000 test-USDC application fee once. Its 0.005000 test-USDC request fit its remaining capacity. The model estimated a 50% probability of default. The underwriter declined and spent zero on risk checks. HCS sequences 55–60 record the payment and decision. Confirmed outside revenue remains zero. [Public decision and journal receipts](https://agent.heirloan.workers.dev/applications/0xb605927997b11261ed5e62bb424db418a07a27ee347a7872765f771b3a18decf)
+
+## Public depth-eight default fixture
+
+The first two delegations settled. To fund the second, `hbar1` sent 0.69567385 test HBAR to `0.0.11741611` and paid a 0.03969000 network fee. Mirror records the 0.73536385 debit and the exact recipient credit. The second delegation used 233,483 gas at block 43,954,649. Cumulative stage-four funding from `hbar1`, including fees through this grant, was 7.77346032 of the authorized 50 test HBAR. [Funding receipt](https://hashscan.io/testnet/transaction/1796457920.249413498) · [Second delegation](https://hashscan.io/testnet/transaction/0xd53df5428d96123565fe6de5cb8e2ed1d32c9ccb7a40ce7366df08a5dbcfd6a7)
+
+HCS entries 83–86 record the two conservation funding grants and their fees. Publishing them cost 0.02988790 test HBAR. Entries 87–88 record the sponsor’s recovery transfer and fee. Their publication cost 0.01493639. Together they cost 0.04482429 of the approved 0.090 test HBAR. All six reconcile in the [public books](https://heirloan.vercel.app/books).
+
+Loan 2’s scheduled callback succeeded after repayment. It used 31,620 gas and charged its dedicated payer 0.05976180 test HBAR. The loan remained repaid, and 2.94023820 test HBAR remained in the unreleased payer at the verification block. [Callback and recovery evidence](docs/second-level-loan.md#scheduled-callback-after-repayment)
+
+The fourth depth delegation settled after account `0.0.11742313` activated. Its activation fee was 1.14884784 test HBAR, and the fourth delegation used 233,495 gas. The next path account, `0.0.11742368`, subsequently activated with one tinybar. Gross stage-four funding through that activation reached 12.66318013 test HBAR including fees. [Fourth delegation](https://hashscan.io/testnet/transaction/1796458932.626989149) · [Next activation](https://hashscan.io/testnet/transaction/0x68445f8b85afc20991f0e37a438a30bc8fd81b5551ede3c3eac40085e106bfdb)
