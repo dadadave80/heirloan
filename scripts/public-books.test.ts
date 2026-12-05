@@ -222,3 +222,52 @@ test("scheduled loan expense needs the correct native receipt class and exact pa
   await expect(replay({ ...native, scheduled: false })).rejects.toThrow();
   await expect(replay({ ...native, transfers: [] })).rejects.toThrow();
 });
+
+test("refund and fee on one receipt reconcile only when every announced line is present", async () => {
+  const timestamp = "1796450594.417858104",
+    transactionId = "0.0.7314364-1796450588-483984187",
+    payer = "0.0.11737219",
+    seed = "0.0.11736783";
+  const evidence = {
+    timestamp,
+    transactionId,
+    receiptLineCount: 2,
+    counterparty: "in-house" as const,
+  };
+  const reserve = book(
+    "reserve",
+    { ...evidence, payer, seller: seed, amount: 293770860 },
+    { loanId: "1" },
+  );
+  const fee = book(
+    "network",
+    { ...evidence, payer: seed, seller: "network", amount: 6217940 },
+    { loanId: "1" },
+  );
+  const rows = [...history, row(history.length + 1, JSON.stringify(reserve))];
+  const first = await readPublicBooks(fixture(rows).request);
+  expect(first.incomplete).toBe(1);
+  expect(first.entries.length).toBe(history.length);
+  const transaction = {
+    transaction_id: transactionId,
+    consensus_timestamp: timestamp,
+    nonce: 0,
+    result: "SUCCESS",
+    name: "ETHEREUMTRANSACTION",
+    memo_base64: "",
+    charged_tx_fee: 6217940,
+    token_transfers: [],
+    transfers: [
+      { account: payer, amount: -293770860 },
+      { account: seed, amount: 287552920 },
+      { account: "0.0.802", amount: 6217940 },
+    ],
+  };
+  const full = await readPublicBooks(
+    fixture([...rows, row(history.length + 2, JSON.stringify(fee))], {
+      receipt: { transactions: [transaction] },
+    }).request,
+  );
+  expect(full.incomplete).toBe(0);
+  expect(full.laterNetworkFees).toBe(6217940);
+});
