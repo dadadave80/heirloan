@@ -27,12 +27,12 @@ test("records only the product receipt with complete selector coverage", () => {
   const run=fixture();
   expect(deploymentFromBroadcast(run,new Set([selector]))).toEqual({chainId:296,diamond:getAddress(diamond),transactionHash:hash,blockNumber:"240"});
   expect(()=>deploymentFromBroadcast(run,new Set(["0x11111111"]))).toThrow("selectors");
-  run.receipts[0].logs[0].removed=true;
+  run.receipts[0]!.logs[0]!.removed=true;
   expect(()=>deploymentFromBroadcast(run,new Set([selector]))).toThrow("creation");
 });
 test("rejects fork output without successful live receipts", () => {
   const run=fixture();
-  run.receipts[0].status="0x0";
+  run.receipts[0]!.status="0x0";
   expect(()=>deploymentFromBroadcast(run,new Set([selector]))).toThrow("successful");
   run.chain=295;
   expect(()=>deploymentFromBroadcast(run,new Set([selector]))).toThrow("testnet");

@@ -16,7 +16,8 @@ const client = createPublicClient({transport:http(process.env.HEDERA_RPC_URL || 
 if (!deployment || await client.getChainId() !== 296) throw new Error("Recorded product on chain 296 required");
 const asDeployed = Bun.argv.slice(2);
 if (asDeployed.length && (asDeployed.length !== 2 || asDeployed[0] !== "--broadcast")) throw new Error("Usage: verify-deployment.ts [--broadcast run.json]");
-const broadcast = asDeployed.length ? await Bun.file(asDeployed[1]).json() : undefined;
+const broadcastPath = asDeployed[1];
+const broadcast = broadcastPath ? await Bun.file(broadcastPath).json() : undefined;
 if (broadcast && (broadcast.chain !== 296 || broadcast.returns?.diamond_?.value.toLowerCase() !== deployment.diamond.toLowerCase())) throw new Error("Wrong broadcast");
 let blockNumber: bigint;
 if (broadcast) {
@@ -40,9 +41,10 @@ for (const contract of contracts) {
   const identifiers = artifact.methodIdentifiers as Record<string,string>;
   const expected = Object.entries(identifiers).filter(([name])=>name !== "exportSelectors()").map(([,id])=>"0x"+id).sort();
   const found = facets.filter(f => f.functionSelectors.length === expected.length && [...f.functionSelectors].sort().every((id,i)=>id===expected[i]));
-  if (found.length !== 1) throw new Error("Incorrect routing for "+contract);
-  const address = found[0].facetAddress;
-  const routes = await Promise.all(found[0].functionSelectors.map(selector =>
+  const [facet] = found;
+  if (found.length !== 1 || !facet) throw new Error("Incorrect routing for "+contract);
+  const address = facet.facetAddress;
+  const routes = await Promise.all(facet.functionSelectors.map(selector =>
     client.readContract({...proxy,functionName:"facetAddress",args:[selector]})));
   if (routes.some(route=>route.toLowerCase()!==address.toLowerCase())) throw new Error("Incorrect selector target for "+contract);
   const code = await client.getCode({address,blockNumber});
