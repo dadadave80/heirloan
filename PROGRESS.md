@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Depth fixture signer.** Three depth edges and the third path-account activation have settled. The active runner measured a 0.68189813 test HBAR top-up to `0xD6c9498441F80C7Ea6021BA3f59C6B32d4B1ac82` for edge four, with a 0.11440638 test HBAR top-up fee ceiling. The runner remains open. If it displays an `hbar1` unlock prompt and the grant is still unconfirmed, the owner can unlock it locally. Cumulative settled funding through the activation was 10.79274415 test HBAR. [Activation receipt](https://hashscan.io/testnet/transaction/0xd1bf2aa1f7276b64511eb0a1ea7b2728b1cceaeccd5bd7f79be456849057dd03)
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** The seed’s ENS endpoint and public payment flow are live. The owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -134,3 +132,5 @@ The first two delegations settled. To fund the second, `hbar1` sent 0.69567385 t
 HCS entries 83–86 record the two conservation funding grants and their fees. Publishing them cost 0.02988790 test HBAR. Entries 87–88 record the sponsor’s recovery transfer and fee. Their publication cost 0.01493639. Together they cost 0.04482429 of the approved 0.090 test HBAR. All six reconcile in the [public books](https://heirloan.vercel.app/books).
 
 Loan 2’s scheduled callback succeeded after repayment. It used 31,620 gas and charged its dedicated payer 0.05976180 test HBAR. The loan remained repaid, and 2.94023820 test HBAR remained in the unreleased payer at the verification block. [Callback and recovery evidence](docs/second-level-loan.md#scheduled-callback-after-repayment)
+
+The fourth depth delegation settled after account `0.0.11742313` activated. Its activation fee was 1.14884784 test HBAR, and the fourth delegation used 233,495 gas. The next path account, `0.0.11742368`, subsequently activated with one tinybar. Gross stage-four funding through that activation reached 12.66318013 test HBAR including fees. [Fourth delegation](https://hashscan.io/testnet/transaction/1796458932.626989149) · [Next activation](https://hashscan.io/testnet/transaction/0x68445f8b85afc20991f0e37a438a30bc8fd81b5551ede3c3eac40085e106bfdb)
