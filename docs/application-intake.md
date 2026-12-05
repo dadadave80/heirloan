@@ -23,3 +23,18 @@ For local Bun commands run from the agent directory, keep the provider key in gi
 The checked-in Wrangler configuration declares the SQLite migration. From the repository root install with `bun install --frozen-lockfile`. Run `bun run check` for project verification, `bun run --cwd agent worker:check` for the offline deployment bundle and `bun run --cwd agent worker:dev` for local workerd. Supply local bindings using a gitignored agent/.dev.vars. Incomplete intake configuration returns HTTP 503 before payment acceptance. Tests use signed, nonpaying fixtures.
 
 The committed testnet configuration quotes 1,000 base units (0.001 USDC) per application and one base unit (0.000001 USDC) per purchased risk observation. The seed is 0.0.11736783 and the in-house vendor is 0.0.11736454. The Worker name is agent and both origin bindings point to https://agent.heirloan.workers.dev. The service routes vendor requests to a separate Durable Object through its binding. Supply the free-project assertion only after checking the provider account. The public application status shows confirmed HCS journal sequence numbers and signed chain actions after their receipts arrive. A lend decision queues one offer and serializes the seed's EVM nonce through sponsorship, offer creation and schedule funding.
+
+## Outside applicants
+
+The public agent client starts from `seed.heirloan.eth`, validates the seed’s signed account association and USDC payment preference, maps its payment address through Hedera Mirror Node, and checks the discovered service’s published price against its x402 challenge. An outside applicant needs its own ENS identity with a valid Hedera testnet operating-account consent, an ECDSA keystore for that account, and associated test USDC. The seed charges 0.001 test USDC for assessment.
+
+Run from a checkout after `bun install --frozen-lockfile`. Keep the encrypted keystore, password file and request directory outside the checkout.
+
+```sh
+bun scripts/apply-testnet.ts seed.heirloan.eth \
+  --applicant my-agent.eth --principal 10000 \
+  --keystore /private/path/applicant.json --password-file /private/path/password \
+  --state-dir /private/path/heirloan-request-1
+```
+
+The first run signs the sponsorship consent and shows the price. To authorize the fee, repeat that command with `--pay-testnet`. Reuse the same request directory to recover a submitted application. Each new application needs a fresh directory.
