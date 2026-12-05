@@ -168,9 +168,10 @@ export async function readPublicBooks(request = fetch) {
     }
   }
   const all = Array.from(records.values());
-  const entries = all.filter((e) => e.record.type === "book");
-  const books = entries.map((e) => e.record as Book);
-  for (const r of books) {
+  const posted = all.filter((e) => e.record.type === "book");
+  const receipts = new Map<string, { count: number; expected: number }>();
+  for (const entry of posted) {
+    const r = entry.record as Book;
     const b = r.body;
     const envelope = book(b.kind, b, {
       ...(r.applicationId ? { applicationId: r.applicationId } : {}),
@@ -182,8 +183,20 @@ export async function readPublicBooks(request = fetch) {
       b.asset !== envelope.body.asset
     )
       throw Error("Invalid published book envelope");
+    const count = b.receiptLineCount ?? 0;
+    const group = receipts.get(b.timestamp) ?? { count: 0, expected: count };
+    if (group.expected !== count || (count && group.count >= count))
+      throw Error("Conflicting receipt line count");
+    group.count++;
+    receipts.set(b.timestamp, group);
   }
-
+  const pending = new Set(
+    [...receipts].filter(([, g]) => g.count < g.expected).map(([ts]) => ts),
+  );
+  const entries = posted.filter(
+    (e) => !pending.has((e.record as Book).body.timestamp),
+  );
+  const books = entries.map((e) => e.record as Book);
   const expected = period.lines.map((l) =>
     book(
       l.kind as BookKind,
@@ -226,9 +239,9 @@ export async function readPublicBooks(request = fetch) {
     totals.underwriterNetUSDC - throughClose.underwriterNetUSDC;
   const laterNetworkFees =
     totals.networkCostTinybars - throughClose.networkCostTinybars;
-  const incomplete = Array.from(chunks.values()).filter(
-    (g) => g.parts.size < g.count,
-  ).length;
+  const incomplete =
+    pending.size +
+    Array.from(chunks.values()).filter((g) => g.parts.size < g.count).length;
   const outcomes = all.filter((e) => e.record.type === "outcome");
   const decisions = all.filter((e) => e.record.type === "decision");
   return {

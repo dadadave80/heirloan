@@ -21,6 +21,7 @@ const kinds = {
 export type BookKind = keyof typeof kinds;
 export type Evidence = {
   scheduled?: true;
+  receiptLineCount?: number;
   beneficiary?: string;
   nonce?: number;
   leg?: number;
@@ -54,6 +55,10 @@ export function book(
 ): Book {
   if (
     !Object.hasOwn(kinds, kind) ||
+    (e.receiptLineCount !== undefined &&
+      (!Number.isSafeInteger(e.receiptLineCount) ||
+        e.receiptLineCount < 2 ||
+        e.receiptLineCount > 1000)) ||
     (e.scheduled !== undefined &&
       (e.scheduled !== true || e.nonce === undefined)) ||
     (e.beneficiary !== undefined && !account.test(e.beneficiary)) ||
@@ -97,6 +102,9 @@ export function book(
       schema: "heirloan-books-v1",
       kind,
       asset: kinds[kind],
+      ...(e.receiptLineCount === undefined
+        ? {}
+        : { receiptLineCount: e.receiptLineCount }),
       ...(e.scheduled ? { scheduled: true as const } : {}),
       ...(e.beneficiary === undefined ? {} : { beneficiary: e.beneficiary }),
       ...(e.nonce === undefined ? {} : { nonce: e.nonce }),
