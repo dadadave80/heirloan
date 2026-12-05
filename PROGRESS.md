@@ -2,7 +2,7 @@
 
 ## Needs you
 
-- **Depth fixture signer.** The sixth delegation settled. The next local `hbar1` request activates `0xA5A44ee59D295Af4d294803628f793a47C8EE696` with one tinybar. The funding fee ceiling is 1.65463848 test HBAR. Gross stage-four funding through the sixth sponsor’s final allowance is 15.29489424 of the authorized 50 test HBAR. Check the existing journal and signer before resuming. [Sixth delegation](https://hashscan.io/testnet/transaction/0x04368d4ef2aeca49109db1411a2fdaf1645e8bd591f5cbdd5248cd24415d1631)
+- **Depth fixture signer.** The sixth delegation settled. Its child activated as `0.0.11742469` with one tinybar and a 1.14884784 test-HBAR fee. Gross stage-four funding reached 16.44374209 of the authorized 50 test HBAR through that activation. Further funding uses the pending local `hbar1` signer when authentication is requested. Reconcile the existing journal before resuming. [Sixth delegation](https://hashscan.io/testnet/transaction/0x04368d4ef2aeca49109db1411a2fdaf1645e8bd591f5cbdd5248cd24415d1631) · [Activation](https://hashscan.io/testnet/transaction/0x26677a47c155bd674c694934811653a079f92889c278ab99af0c2552a91632a9)
 
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
