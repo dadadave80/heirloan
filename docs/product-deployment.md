@@ -88,4 +88,4 @@ Native schedule `0.0.11737220` executed successfully at `1796438725.027004208` i
 | Native SHA-384 hash | `0x96500702cb082dc165910b3cce8173f44a8f04f15aaf7119d4aa9924036b5afd0c8372861c84321d99e38e6fde419831` |
 | Keccak-256 of the raw native hash | `0x3190dc386c0d00c047b3b9cb4357615ef72e3737096e6a125d777573d9f9e334` |
 
-The administrator attestation and funder withdrawal require their own confirmed receipts before the reserve can be recorded as returned.
+The administrator confirmed the receipt digest at consensus time `1796450547.067848956`, using 67,619 gas and paying 0.12847610 test HBAR. The seed withdrew the payer’s 2.93770860 test HBAR at `1796450594.417858104`. The 32,726-gas withdrawal cost the seed 0.06217940 test HBAR. The native transfers show a 2.93770860 debit to payer `0.0.11737219`, a 2.87552920 net credit to seed `0.0.11736783` and a 0.06217940 network fee. The withdrawal event reports tinybars. The JSON-RPC balance reports wei with 10¹⁰ wei per tinybar. [Administrator attestation](https://hashscan.io/testnet/transaction/1796450547.067848956) · [Withdrawal](https://hashscan.io/testnet/transaction/1796450594.417858104)
