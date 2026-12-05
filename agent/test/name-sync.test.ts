@@ -211,3 +211,35 @@ test("invalidated unsent bytes can be discarded but a relay attempt holds its no
   expect(s.pending()).toEqual(attempted);
   db.close();
 });
+
+test("first public status read starts one initial scan before a cron is registered", async () => {
+  const db = new Database(":memory:"),
+    alarms: number[] = [];
+  const ctx = {
+    storage: {
+      sql: {
+        exec: (q: string, ...v: (string | number | null)[]) =>
+          db.query(q).all(...v),
+      },
+      transactionSync: <T>(f: () => T) => db.transaction(f)(),
+      getAlarm: async () => alarms.at(-1) ?? null,
+      setAlarm: async (t: number) => {
+        alarms.push(t);
+      },
+    },
+  };
+  const { NameSync } = await import("../src/name-sync/worker");
+  const worker = new NameSync(ctx as never, { NAME_SYNC_MODE: "read-only" });
+  const request = () =>
+    worker.fetch(new Request("https://worker.test/name-sync"));
+  expect((await request()).status).toBe(200);
+  expect((await request()).status).toBe(200);
+  expect(alarms).toHaveLength(1);
+  expect(await (await request()).json()).toEqual({
+    cursor: null,
+    complete: false,
+    edges: [],
+    next: null,
+  });
+  db.close();
+});

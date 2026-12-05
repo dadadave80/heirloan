@@ -79,6 +79,9 @@ async function Register({
   }
   return (
     <>
+      {!info.cursor && (
+        <p role="status">Waiting for the first confirmed Hedera event page.</p>
+      )}
       {info.cursor && (
         <p className="meta">
           {info.complete
@@ -147,8 +150,9 @@ async function Register({
             </>
           ) : (
             <p>
-              The selected identity could not be verified from its current
-              resolver records.
+              {!selectedRow && picked !== seed
+                ? "No confirmed delegation has been indexed for this account."
+                : "The selected identity could not be verified from its current resolver records."}
             </p>
           )}
         </section>

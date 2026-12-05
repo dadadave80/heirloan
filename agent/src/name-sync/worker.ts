@@ -116,6 +116,9 @@ export class NameSync {
       return response({ status: "scheduled" });
     }
     if (req.method === "GET") {
+      // Cron registration can lag the first deployment. An empty object schedules one initial scan.
+      if (!this.store.cursor() && (await this.ctx.storage.getAlarm()) === null)
+        await this.ctx.storage.setAlarm(Date.now() + 500);
       if (path === "/name-sync") {
         const after = new URL(req.url).searchParams.get("after");
         if (after && !/^\d{10}\.\d{9}-\d{8}$/.test(after))
