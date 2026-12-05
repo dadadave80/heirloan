@@ -114,3 +114,70 @@ test("the settlement receipt binds the repayment, borrower and exact premium spl
     receiptOutcome(receipt, { ...t, delegation: 21n }, "repay"),
   ).toThrow();
 });
+
+test("credit register rows preserve the active loan ID returned by the deployed account ABI", async () => {
+  const { readTree } = await import("../web/lib/tree");
+  const { encodeFunctionResult } = await import("viem");
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => {
+    const url = String(input);
+    if (url.includes("mirrornode"))
+      return Response.json({ blocks: [{ number: 55 }] });
+    const q = JSON.parse(String(init?.body));
+    if (q.method !== "eth_call")
+      throw Error("Unexpected test RPC method " + q.method);
+    const f = decodeFunctionData({ abi: heirloanAbi, data: q.params[0].data });
+    const block = q.params[1];
+    expect(block).toBe("0x37");
+    let result;
+    switch (f.functionName) {
+      case "account":
+        result = encodeFunctionResult({
+          abi: heirloanAbi,
+          functionName: "account",
+          result: {
+            parent: zeroAddress,
+            depth: 0,
+            incoming: 0n,
+            outgoing: 0n,
+            base: 1000n,
+            earned: 0n,
+            debt: 10n,
+            limit: 1000n,
+            activeLoan: 2n,
+          },
+        });
+        break;
+      case "totals":
+        result = encodeFunctionResult({
+          abi: heirloanAbi,
+          functionName: "totals",
+          result: [1000n, 0n, 10n, 0n, 0n],
+        });
+        break;
+      case "seeds":
+        result = encodeFunctionResult({
+          abi: heirloanAbi,
+          functionName: "seeds",
+          result: [[borrower], 1n],
+        });
+        break;
+      case "children":
+        result = encodeFunctionResult({
+          abi: heirloanAbi,
+          functionName: "children",
+          result: [[], 0n],
+        });
+        break;
+      default:
+        throw Error("Unexpected read " + f.functionName);
+    }
+    return Response.json({ id: q.id, jsonrpc: "2.0", result });
+  }) as typeof fetch;
+  try {
+    const snapshot = await readTree();
+    expect(snapshot.rows[0]?.activeLoan).toBe(2n);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
