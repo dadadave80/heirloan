@@ -11,6 +11,7 @@ import {VaultLib} from "../../src/vault/VaultLib.sol";
 import {TreeLib} from "../../src/tree/TreeLib.sol";
 import {ERC20} from "@lattice/tokens/ERC20/ERC20.sol";
 import {ERC20Lib} from "@lattice/tokens/ERC20/libraries/ERC20Lib.sol";
+import {IAccessControl} from "@lattice/interfaces/access/IAccessControl.sol";
 import {AccessControlLib} from "@lattice/access/libraries/AccessControlLib.sol";
 import {InitializableLib} from "@lattice/utils/libraries/InitializableLib.sol";
 import {IHederaScheduleService} from "@lattice/interfaces/external/hedera/IHederaScheduleService.sol";
@@ -488,5 +489,46 @@ contract LoansTest is Test {
         h.refundUnusedFunding(a, payable(ROOT));
         h.refundUnusedFunding(b, payable(ROOT));
         assertEq(ROOT.balance, RESERVE);
+    }
+
+    function testRefundAuthorityEventsAndFailedReceiverAtEligibleTimes() public {
+        uint256 id = take(makeOffer(SPONSOR, USER, 100, 9, "closed"), USER);
+        uint256 unused = makeOffer(SPONSOR, USER, 200, 9, "unused");
+        LoanPayer payer = LoanPayer(h.loan(id).payer);
+        bytes32 receipt = keccak256("terminal");
+        vm.warp(payer.expiry());
+        h.finalize(id);
+        vm.expectRevert(LoanPayer.RefundUnavailable.selector);
+        h.confirmTerminalReceipt(id, receipt);
+        vm.warp(h.offerTerms(unused).expiresAt);
+        vm.prank(USER);
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, USER, bytes32(0))
+        );
+        h.confirmTerminalReceipt(id, receipt);
+        vm.expectRevert(LoanPayer.RefundUnavailable.selector);
+        payer.release();
+        vm.expectEmit(true, true, true, true, address(h));
+        emit ILoans.TerminalReceiptConfirmed(id, address(payer), receipt);
+        h.confirmTerminalReceipt(id, receipt);
+        vm.recordLogs();
+        h.confirmTerminalReceipt(id, receipt);
+        assertEq(vm.getRecordedLogs().length, 0);
+        vm.prank(USER);
+        vm.expectRevert(ILoans.InvalidFunding.selector);
+        h.refundUnusedFunding(unused, payable(USER));
+        vm.expectRevert(ILoans.NativeTransferFailed.selector);
+        h.refundUnusedFunding(unused, payable(address(token)));
+        assertEq(h.offerTerms(unused).funder, address(this));
+        vm.expectEmit(true, true, true, true, address(h));
+        emit ILoans.UnusedFundingReturned(unused, address(this), ROOT, RESERVE);
+        h.refundUnusedFunding(unused, payable(ROOT));
+        vm.expectRevert(ILoans.NativeTransferFailed.selector);
+        payer.withdrawRefund(payable(address(token)));
+        assertEq(address(payer).balance, RESERVE);
+        vm.expectEmit(true, true, false, true, address(payer));
+        emit LoanPayer.RefundWithdrawn(address(this), ROOT, RESERVE);
+        payer.withdrawRefund(payable(ROOT));
+        assertEq(ROOT.balance, 2 * RESERVE);
     }
 }
