@@ -277,7 +277,7 @@ export const ceiling = (millihbar: number) =>
 export const feeCeilings = {
   conservation: ceiling(720),
   edge: ceiling(750),
-  deploy: ceiling(12800),
+  deploy: ceiling(12300),
   configure: ceiling(550),
   approve: ceiling(2000),
   deposit: ceiling(500),
@@ -288,6 +288,7 @@ export const feeCeilings = {
   associate: ceiling(2100),
   reset: ceiling(300),
   topup: ceiling(220),
+  isolatedTopup: ceiling(120),
 };
 
 type Scope = "public" | "isolated" | "conservation";
@@ -300,6 +301,14 @@ type Req = {
   value: string;
 };
 export const firstFundingFee = ceiling(1800);
+export function fundingFeeCeiling(isolated: boolean, fresh: boolean) {
+  check(
+    !isolated || !fresh,
+    "Isolated seed must already have a native account",
+  );
+  if (fresh) return firstFundingFee;
+  return isolated ? feeCeilings.isolatedTopup : feeCeilings.topup;
+}
 const selectors: Record<string, string> = {
   sponsor: "sponsor(address,uint256,bytes32,uint64,bytes)",
   offer: "offer(address,uint256,uint64,uint256,uint64,bytes32)",
@@ -377,12 +386,22 @@ export function bindRequest(
     );
   else check(req.data === "0x", "Unexpected activation calldata");
   if (scope === "public" && action === "offer") {
-    check(path.length === 8 && req.from === path[6], "Wrong depth offer sponsor");
+    check(
+      path.length === 8 && req.from === path[6],
+      "Wrong depth offer sponsor",
+    );
     const abi = new Interface(["function " + selectors.offer]);
     const [, , , , expiry] = abi.decodeFunctionData("offer", req.data);
     const leaf = path[7]!;
     const app = id("Heirloan public depth fixture v1:" + diamond + ":" + leaf);
-    const expected = abi.encodeFunctionData("offer", [leaf, 1, 120, 1, expiry, app]);
+    const expected = abi.encodeFunctionData("offer", [
+      leaf,
+      1,
+      120,
+      1,
+      expiry,
+      app,
+    ]);
     check(req.data === expected, "Wrong depth offer terms");
   }
   return fee;
@@ -433,7 +452,9 @@ export function openingAllowances(
     ...path.map((address, i) => ({
       address,
       cost:
-        i === 7 ? f.associate + f.borrow : f.edge + (i === 6 ? f.publicOffer : 0n),
+        i === 7
+          ? f.associate + f.borrow
+          : f.edge + (i === 6 ? f.publicOffer : 0n),
       topups: i === 6 || i === 7 ? 3 : 2,
       fresh: true,
     })),
@@ -453,12 +474,13 @@ export async function requireAffordable(
     const balance = await rpc.getBalance(a.address);
     gross += a.cost;
     const deficit = valueNeeded(a.cost, balance);
+    const ordinaryFee = fundingFeeCeiling(scope === "isolated", false);
     if (deficit > 0n) {
       const creation =
-        a.fresh && balance === 0n ? firstFundingFee - feeCeilings.topup : 0n;
+        a.fresh && balance === 0n ? firstFundingFee - ordinaryFee : 0n;
       need +=
         deficit +
-        BigInt(a.topups) * feeCeilings.topup +
+        BigInt(a.topups) * ordinaryFee +
         creation +
         (creation > 0n ? TINY : 0n);
     }
