@@ -2,8 +2,6 @@
 
 ## Needs you
 
-- **Live inference.** The owner selected Groq. The service still needs its GROQ_API_KEY secret and confirmation of a Free-plan organization or an explicit paid budget. Keep credentials outside Git. Until then, live underwriting is gated and deterministic policy checks can run locally.
-
 - **Eligibility.** Confirm ETHGlobal’s ruling on the author’s pre-event Lattice library and the AI contribution rules. The README discloses both. Add the original screenshots under `docs/prizes/` when available.
 
 - **Independent applicant.** Once the public application and payment flow passes end to end, the owner can post the invitation below. A payment from another team must settle before the ledger can report outside revenue. The S4 buyer was in-house.
@@ -25,6 +23,9 @@ Finish and verify all of sections 2.2 and 2.4. Build the core in demo-path order
 Keep tests and invariants ahead of features. Investigate difficult cases and refactor incorrect designs. Keep main green and deployed after every slice. SPEC.md and the stretch list bound product scope. The prize criteria, integrity rules, owner stop list and blocker reporting remain in force.
 
 ## Verified
+
+- The funded register is [live without a wallet](https://heirloan.vercel.app). It showed the seed limit of 0.980000 USDC, the borrower limit of 0.010400 USDC, and zero outstanding. The hosted page passed automated accessibility checks and width checks at 320, 390 and 1440 pixels. Four fresh throttled laptop runs measured LCP of 2.836, 2.236, 2.068 and 2.152 seconds (sample p75 2.236 s), CLS 0 and sampled interactions of 16–24 ms. These are lab measurements. Field INP remains unmeasured.
+- The owner confirmed a Free-plan Groq organization, and the local project credential authenticated to the model-list endpoint. Live inference is restricted to that free allowance. Cloudflare device sign-in for the worker succeeded.
 
 - The first in-house loan was sponsored, drawn and repaid on chain 296. The vault held 0.991000 test USDC after repayment and the borrower earned 0.000400 credit. Outside revenue was zero. [Receipts and gas](docs/product-deployment.md#first-live-loan)
 
@@ -57,6 +58,6 @@ Keep tests and invariants ahead of features. Investigate difficult cases and ref
 
 ## Next
 
-Verify the funded register on the public production URL, then run the feedback-loop slice and open the application path by ENS name.
+Ship the common verification command and continue the application, ENS discovery and underwriting path.
 
 At product block 43941266 the per-edge delegation cap was 0.100000 USDC, the daily cap was 0.500000 USDC, and the loss threshold was 0.050000 USDC over 86,400 seconds. The configured native schedule uses an eight-second margin, 600,000 callback gas and a 3 HBAR reserve. Premiums accrue to the dedicated underwriter. All five accounting totals were zero at this checkpoint. [Schedule configuration](https://hashscan.io/testnet/transaction/0xb8586d9dfdc289730aecdf8cf435cf2ffa4f1e9b99315925ada72dcd734f146c) · [Treasury](https://hashscan.io/testnet/transaction/0x1e46136674d059dcfdc37a1f1caaaef36b72e8ca277e974af0b9c733903532a6) · [Caps](https://hashscan.io/testnet/transaction/0x295295db243130d40317372583e9935da96093f7d38d5ef3399214c44f0ea209)
