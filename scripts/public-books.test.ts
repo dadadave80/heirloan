@@ -271,3 +271,49 @@ test("refund and fee on one receipt reconcile only when every announced line is 
   expect(full.incomplete).toBe(0);
   expect(full.laterNetworkFees).toBe(6217940);
 });
+
+test("isolated fixture HBAR expenses have their own deployment identity and operating totals", async () => {
+  const address = "0x34ef74aa32727e6f1579458fe59646f1ed9af698",
+    timestamp = "1796459800.000000001",
+    transactionId = "0.0.7314364-1796459799-000000001";
+  const payer = "0.0.11736783",
+    amount = 500;
+  const b = book("network", {
+    fixture: "isolated-breaker",
+    payer,
+    seller: "network",
+    amount,
+    timestamp,
+    transactionId,
+    nonce: 0,
+    counterparty: "in-house",
+  });
+  const receipt = {
+    transaction_id: transactionId,
+    consensus_timestamp: timestamp,
+    nonce: 0,
+    result: "SUCCESS",
+    name: "ETHEREUMTRANSACTION",
+    memo_base64: "",
+    charged_tx_fee: amount,
+    token_transfers: [],
+    transfers: [{ account: payer, amount: -amount }],
+  };
+  const fallback = fixture(
+    [...history, row(history.length + 1, JSON.stringify(b))],
+    { receipt: { transactions: [receipt] } },
+  ).request;
+  const read = (alias: string) =>
+    readPublicBooks((async (input, init) =>
+      new URL(String(input)).pathname === "/api/v1/contracts/" + address
+        ? Response.json({ contract_id: "0.0.12999999", evm_address: alias })
+        : fallback(input, init)) as typeof fetch);
+  const d = await read(address);
+  expect(d.isolatedTotals?.networkCostTinybars).toBe(amount);
+  expect(d.laterNetworkFees).toBe(0);
+  expect(d.totals.networkCostTinybars).toBe(
+    (await readPublicBooks(fixture(history).request)).totals
+      .networkCostTinybars,
+  );
+  await expect(read(payer)).rejects.toThrow("deployment identity");
+});

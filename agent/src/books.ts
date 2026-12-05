@@ -19,7 +19,9 @@ const kinds = {
   network: "HBAR",
 } as const;
 export type BookKind = keyof typeof kinds;
+export const isolatedDiamond = "0x34ef74aa32727e6f1579458fe59646f1ed9af698";
 export type Evidence = {
+  fixture?: "isolated-breaker";
   scheduled?: true;
   receiptLineCount?: number;
   beneficiary?: string;
@@ -55,6 +57,17 @@ export function book(
 ): Book {
   if (
     !Object.hasOwn(kinds, kind) ||
+    (e.fixture !== undefined &&
+      (e.fixture !== "isolated-breaker" ||
+        e.counterparty !== "in-house" ||
+        ![
+          "network",
+          "gasFunding",
+          "reserve",
+          "capital",
+          "draw",
+          "loss",
+        ].includes(kind))) ||
     (e.receiptLineCount !== undefined &&
       (!Number.isSafeInteger(e.receiptLineCount) ||
         e.receiptLineCount < 2 ||
@@ -101,6 +114,7 @@ export function book(
     body: {
       schema: "heirloan-books-v1",
       kind,
+      ...(e.fixture ? { fixture: e.fixture } : {}),
       asset: kinds[kind],
       ...(e.receiptLineCount === undefined
         ? {}
@@ -143,6 +157,7 @@ export function replayBooks(
   records: readonly Book[],
   opening: Balances = {},
   closing?: Balances,
+  isolatedVault?: string,
 ) {
   const balances = structuredClone(opening);
   for (const [id, b] of Object.entries(balances))
@@ -178,7 +193,12 @@ export function replayBooks(
     lossCost = 0,
     independentInterest = 0;
   const seed = historic.accounts.seed,
-    vault = historic.accounts.vault;
+    vault = isolatedVault ?? historic.accounts.vault;
+  if (
+    isolatedVault !== undefined &&
+    (!account.test(isolatedVault) || isolatedVault === historic.accounts.vault)
+  )
+    throw Error("Invalid isolated fixture vault");
   const scope = new Set(Object.keys(opening));
   let outsideFees = 0,
     inHouseFees = 0,
@@ -189,6 +209,14 @@ export function replayBooks(
   };
   for (const r of chronological) {
     const { body: b, applicationId, loanId } = r;
+    if ((b.fixture === "isolated-breaker") !== (isolatedVault !== undefined))
+      throw Error("Wrong accounting perimeter");
+    if (
+      isolatedVault &&
+      ["reserve", "capital"].includes(b.kind) &&
+      ![b.payer, b.seller].includes(isolatedVault)
+    )
+      throw Error("Movement outside isolated vault");
     const normalized = book(b.kind, b, {
       ...(applicationId === undefined ? {} : { applicationId }),
       ...(loanId === undefined ? {} : { loanId }),
@@ -297,7 +325,8 @@ export function replayBooks(
     if (b.kind === "risk") riskCost = checkInteger(riskCost + b.amount);
     if (b.kind === "loss") {
       if (!b.beneficiary) throw Error("Missing loss beneficiary");
-      if (b.beneficiary === seed) lossCost = checkInteger(lossCost + b.amount);
+      if (b.beneficiary === seed && b.seller !== seed)
+        lossCost = checkInteger(lossCost + b.amount);
     }
     seen.set(r.id, key);
     totals[b.kind] = checkInteger(totals[b.kind] + b.amount);
