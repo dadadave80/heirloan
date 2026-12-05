@@ -49,6 +49,9 @@ function publicStatus(row: Row, store: Store, http = 200) {
       name: row.application.name,
       status: row.status,
       offer: store.publicOffer(row.application.id),
+      ...(store.outcomeNeedsReview(row.application.id)
+        ? { loanOutcomeStatus: "review-required" }
+        : {}),
       journal: store.publicJournal(row.application.id),
       receipt: row.receipt,
       decision: row.decision,

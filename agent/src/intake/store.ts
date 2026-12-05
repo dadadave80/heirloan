@@ -44,7 +44,13 @@ export type Sql = {
     ...args: (string | number | null)[]
   ) => Iterable<Record<string, unknown>>;
 };
-export type EventKind = "application-paid" | "risk-paid" | "decision" | "offer";
+export type EventKind =
+  | "application-paid"
+  | "risk-paid"
+  | "decision"
+  | "offer"
+  | "loan-active"
+  | "loan-terminal";
 export type EventLease = {
   applicationId: string;
   kind: EventKind;
@@ -65,10 +71,33 @@ export class Store {
     sql.exec(
       "CREATE TABLE IF NOT EXISTS events(app TEXT NOT NULL,kind TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'null',next INTEGER,generation INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(app,kind))",
     );
+    this.queueLoanWatches();
     sql.exec("CREATE INDEX IF NOT EXISTS event_due ON events(next)");
     sql.exec("CREATE INDEX IF NOT EXISTS due ON apps(next)");
     sql.exec(
       "CREATE TABLE IF NOT EXISTS proofs(tx TEXT PRIMARY KEY, app TEXT NOT NULL)",
+    );
+  }
+  private queueLoanWatches(app?: string) {
+    // Completed rows from earlier Worker versions are eligible on the first cold start.
+    const source =
+      " FROM events WHERE next IS NULL AND " + (app ? "app=? AND " : "");
+    const args = app ? [app] : [];
+    const insert =
+      "INSERT OR IGNORE INTO events(app, kind, state, next) SELECT app, ";
+    this.sql.exec(
+      insert +
+        "'loan-active',json_object('offerId',json_extract(state,'$.offerId')),0" +
+        source +
+        "kind='offer' AND json_extract(state,'$.status')='funded'",
+      ...args,
+    );
+    this.sql.exec(
+      insert +
+        "'loan-terminal',json_object('offerId',json_extract(state,'$.offerId'),'activePublished',json('true')),0" +
+        source +
+        "kind='loan-active' AND json_extract(state,'$.record.body.state')='active'",
+      ...args,
     );
   }
   get(id: string): Row | undefined {
@@ -171,18 +200,26 @@ export class Store {
     };
   }
   saveEvent(lease: EventLease, state: unknown, next: number | null) {
-    return (
-      Array.from(
-        this.sql.exec(
-          "UPDATE events SET state=?,next=?,generation=generation+1 WHERE app=? AND kind=? AND generation=? RETURNING app",
-          JSON.stringify(state),
-          next,
-          lease.applicationId,
-          lease.kind,
-          lease.version,
-        ),
-      ).length === 1
-    );
+    return this.atomic(() => {
+      const saved =
+        Array.from(
+          this.sql.exec(
+            "UPDATE events SET state=?,next=?,generation=generation+1 WHERE app=? AND kind=? AND generation=? RETURNING app",
+            JSON.stringify(state),
+            next,
+            lease.applicationId,
+            lease.kind,
+            lease.version,
+          ),
+        ).length === 1;
+      if (
+        saved &&
+        next === null &&
+        (lease.kind === "offer" || lease.kind === "loan-active")
+      )
+        this.queueLoanWatches(lease.applicationId);
+      return saved;
+    });
   }
   publicJournal(id: string) {
     const records = [];
@@ -209,6 +246,16 @@ export class Store {
         }
     }
     return records;
+  }
+  outcomeNeedsReview(id: string) {
+    return (
+      Array.from(
+        this.sql.exec(
+          "SELECT 1 FROM events WHERE app=? AND kind IN ('loan-active','loan-terminal') AND json_extract(state,'$.status')='review-required' LIMIT 1",
+          id,
+        ),
+      ).length > 0
+    );
   }
   publicOffer(id: string) {
     const saved = Array.from(
