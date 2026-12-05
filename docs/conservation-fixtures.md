@@ -41,3 +41,16 @@ bun scripts/loan-refund.ts \
 ```
 
 The stage-four funding scan excludes three earlier transactions whose native hashes, targets, fees, consensus timestamps and hbar1 debits were independently matched to their signed calldata. The first confirmed the already-repaid loan’s callback. The other two funded the distinct stage-three borrower with 12.5 HBAR and 100 test-USDC base units. A changed record or a credit to a stage-four beneficiary remains chargeable. [Loan-one confirmation](https://hashscan.io/testnet/transaction/1796450547.067848956) · [Stage-three borrower gas](https://hashscan.io/testnet/transaction/1796450708.997400104) · [Stage-three repayment premium](https://hashscan.io/testnet/transaction/1796450996.039107104)
+
+
+## Verified partial conservation receipts
+
+The first 3 of 20 planned public delegations moved 100 capacity units each to distinct in-house children. No USDC changed hands. The underwriting sponsor 0.0.11736454 paid 0.92320620 test HBAR in total network fees. These three receipts alone do not establish the final twenty-child conservation invariant.
+
+| Child | Settlement block | Sponsor fee (test HBAR) | Native proof | HCS book entry |
+|---|---:|---:|---|---|
+| 0xfEAa70d204ed5351E9340069637a8Dc22454d45a | 43,952,111 | 0.30771260 | [Receipt](https://hashscan.io/testnet/transaction/1796452894.606481001) | [#61](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/61) |
+| 0x844b7f48d844a4Cd67650CB6f2532F2be258a591 | 43,952,118 | 0.30773540 | [Receipt](https://hashscan.io/testnet/transaction/1796452909.156139137) | [#62](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/62) |
+| 0x4281Fa2961e91A2E7e62a87B0847AaFB6a53F7c6 | 43,952,126 | 0.30775820 | [Receipt](https://hashscan.io/testnet/transaction/1796452924.156707471) | [#63](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/63) |
+
+Publishing these three expense entries cost the seed 0.02527428 test HBAR, 0.00842476 per message. The first hbar1 top-up funded 0.20572380 test HBAR to the sponsor and cost 0.03990000 test HBAR, a 0.24562380 debit against the separate 50-HBAR fixture funding ceiling. [Native top-up](https://hashscan.io/testnet/transaction/1796453631.364624743)
