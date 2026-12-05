@@ -47,3 +47,15 @@ To group the remaining sponsorship gas into one hbar1 transfer, use `bun scripts
 After all twenty receipts verify, `bun scripts/conservation-recovery.ts GROUP_FUNDING_HASH` reconciles the actual native fees for the quoted suffix. It checks the sponsor's opening and closing balances and subtracts the fee for recovery itself. Add `--broadcast-testnet` to transfer only that unused portion to the dedicated seed. The earlier gross hbar1 transfer continues to count against the 50-HBAR cap.
 
 Use the earliest successful grouped funding hash even if a changed quote later required a supplementary sponsor top-up. Recovery includes every subsequent verified conservation grant through the final sponsorship. Before a new sweep it requires today’s balance and pending nonce to agree with the verified closing state. The first three native conservation receipts charged the sponsor for 161,954, 161,966 and 161,978 gas against signed EVM gas limits of 245,785, 245,800 and 245,817. In each case the native debit equaled the reported charged fee at the receipt price of 1.9 trillion wei per gas. [First receipt](https://hashscan.io/testnet/transaction/0x094cbf80c069fd9d72d448e481b7124c19b0d163561d40a09f60c058d801eb91)
+
+## Verified partial conservation receipts
+
+The first 3 of 20 planned public delegations moved 100 capacity units each to distinct in-house children. No USDC changed hands. The underwriting sponsor 0.0.11736454 paid 0.92320620 test HBAR in total network fees. These three receipts alone do not establish the final twenty-child conservation invariant.
+
+| Child | Settlement block | Sponsor fee (test HBAR) | Native proof | HCS book entry |
+|---|---:|---:|---|---|
+| 0xfEAa70d204ed5351E9340069637a8Dc22454d45a | 43,952,111 | 0.30771260 | [Receipt](https://hashscan.io/testnet/transaction/1796452894.606481001) | [#61](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/61) |
+| 0x844b7f48d844a4Cd67650CB6f2532F2be258a591 | 43,952,118 | 0.30773540 | [Receipt](https://hashscan.io/testnet/transaction/1796452909.156139137) | [#62](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/62) |
+| 0x4281Fa2961e91A2E7e62a87B0847AaFB6a53F7c6 | 43,952,126 | 0.30775820 | [Receipt](https://hashscan.io/testnet/transaction/1796452924.156707471) | [#63](https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11737491/messages/63) |
+
+Publishing these three expense entries cost the seed 0.02527428 test HBAR, 0.00842476 per message. The first hbar1 top-up funded 0.20572380 test HBAR to the sponsor and cost 0.03990000 test HBAR, a 0.24562380 debit against the separate 50-HBAR fixture funding ceiling. [Native top-up](https://hashscan.io/testnet/transaction/1796453631.364624743)
